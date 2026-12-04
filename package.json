@@ -1,0 +1,42 @@
+{
+  "name": "reroot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.23.2", "npm": "11.21.3" },
+  "packageManager": "npm@11.21.3",
+  "dependencies": {
+    "hono": "^4",
+    "jose": "^6",
+    "react": "^19",
+    "react-dom": "^19",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1",
+    "@eslint/js": "^9",
+    "@playwright/test": "^1",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^5",
+    "eslint": "^9",
+    "typescript": "~5.9.0",
+    "typescript-eslint": "^8",
+    "vite": "^7",
+    "vitest": "^4.1.12",
+    "wrangler": "^4"
+  },
+  "overrides": { "ws": "^8.23.0" },
+  "scripts": {
+    "verify": "npm run typecheck && npm run lint && npm test && npm run db:migrate:local && npm run build && npm run test:e2e",
+    "dev": "vite --host 127.0.0.1 --strictPort",
+    "preview": "vite preview --host 127.0.0.1 --strictPort",
+    "build": "vite build",
+    "typecheck": "wrangler types .wrangler/worker.d.ts --strict-vars=false && tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local"
+  }
+}

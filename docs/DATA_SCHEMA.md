@@ -1,0 +1,48 @@
+# REROOT — Data schema and ownership
+v0.1 · D1/SQLite logical schema; implement incrementally through migrations
+
+## Conventions
+UUID text primary keys (server generated), UTC ISO timestamps, explicit foreign keys/indexes, integer micro-USD for budget, version counters for mutable profiles. All user-private rows have non-null user_id and owner-scoped repository methods; use composite foreign keys `(user_id,id)` for private relationships, not just application checks. Global jobs may be visible only under source license. No client-controlled owner IDs. Use transactions/atomic D1 batch where supported. JSON fields are validated by versioned Zod schemas; do not make all data an unstructured conversation blob.
+
+## Identity and private memory
+| Table | Core columns and invariants |
+|---|---|
+| users | id, auth_issuer, auth_subject, email(optional), timezone, created_at; unique issuer+subject |
+| profiles | user_id PK, version, goals_json, summary, updated_at |
+| experiences | id, user_id, type, title, organization, dates, description, verification_state |
+| skills | id, user_id, label, canonical_key, level, status (proposed/confirmed/rejected), updated_at; unique owner+key |
+| skill_evidence | id, user_id, skill_id, experience_id, excerpt, explanation, confirmed_at; owner-scoped FK |
+| preferences | id, user_id, key, value_json, strength (must/prefer/exclude), confirmed_at, version |
+| profile_proposals | id, user_id, base_version, payload_json, status, created_at |
+| feedback | id, user_id, job_id, action, reason, created_at; append-only until deletion request |
+
+Evidence is a user-provided statement or document excerpt, not an independently verified professional credential. User confirmation distinguishes assertions from model inference. A language level is self-reported unless a credential is explicitly recorded. Profile edits invalidate affected matches and drafts.
+
+## Market data
+| Table | Core columns and invariants |
+|---|---|
+| sources | id, name, policy_version, attribution, retention_rule, commercial_status, enabled |
+| jobs | id, visibility (shared/private), owner_id nullable only for shared, title, company, location, employment_type, language, canonical_url, status, posted_at nullable, first_seen, last_seen, last_verified, description_text if permitted, content_hash |
+| job_sources | id, job_id, source_id, external_id, source_url, fetched_at, status, snapshot_hash; unique source+external_id scoped as required |
+| job_requirements | id, job_id, snapshot_hash, normalized_skill, requirement_type, quote, evidence_offset, language, extractor_version |
+| occupation_taxonomy | id, scheme, concept_uri, label, locale, version; optional ESCO |
+
+Statuses: candidate/unverified, active_observed, closed_observed, unknown. 403/429/timeouts become unknown, never closed. Canonicalization removes known tracking parameters only; preserve identifiers. Cross-source merge only with high confidence (employer/title/location/requisition or canonical URL); retain source alternatives and allow correction. Never merge merely by title. Manual pasted jobs private by default. Access to shared or private jobs checked in every join. Source removal and retention deletion propagate derived caches per policy.
+
+## User-specific results and execution
+| Table | Core columns and invariants |
+|---|---|
+| job_matches | id, user_id, job_id, profile_version, snapshot_hash, config_version, fit_band, score nullable, evidence_json, created_at; unique owner/job/version tuple |
+| growth_tasks | id, user_id, title, skill_key, evidence_job_ids_json, action, status, priority, updated_at |
+| applications | id, user_id, job_id, status, notes, applied_at nullable, updated_at; unique owner/job |
+| application_drafts | id, user_id, application_id, profile_version, language, body, evidence_json, created_at |
+| briefings | id, user_id, run_id, local_date, result_json, created_at; unique run_id |
+| agent_runs | id, user_id, kind, idempotency_key, status, stage, pinned_profile_version, config_version, lease_until, error_code, timestamps; unique owner/kind/key |
+| run_steps | id, run_id, stage, chunk_key, attempt, status, result_ref, timestamps; unique run/stage/chunk/attempt |
+| usage_periods | user_id, month_utc, spent_microusd, reserved_microusd, hard_limit_microusd; composite PK; global app period tracked separately |
+| usage_events | id, user_id, run_id, operation_id, provider, model, input/output/cached/reasoning usage as reported, tool_calls, pricing_version, reservation, actual_cost, state, created_at; unique operation_id |
+
+Match evidence references both confirmed skill evidence IDs and specific job requirement IDs. If the underlying job snapshot or profile changes, display stale until re-analysis. Store timestamps for each observation and don't overwrite historical briefing meaning. One active run per user/kind guarded by an atomic lease (or a unique active key); recover expired leases. For usage reservations use conditional atomic updates and enforce both per-user and global cap before external requests. See SECURITY.
+
+## Indexes and lifecycle
+Indexes on user_id + updated_at, user_id + status, jobs status + last_seen, source external key, job match ranking per owner, application status, run idempotency and usage period. Test FK enforcement and D1 query plans. Implement owner export and cascade deletion; explicitly handle JSON references, R2 objects, cache and backups. No silent production migration. Keep schema diagram and actual migrations synchronized. Seed only fictitious users and clearly marked test jobs in local/test environments.

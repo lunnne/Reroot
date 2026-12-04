@@ -1,0 +1,14 @@
+import { fileURLToPath } from 'node:url';
+import { cloudflare } from '@cloudflare/vite-plugin';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+// Keep the local Worker registry writable in managed workspaces.
+process.env.CLOUDFLARE_DEV_REGISTRY_PATH ??= fileURLToPath(
+  new URL('./.wrangler/dev-registry', import.meta.url),
+);
+process.env.WRANGLER_LOG_PATH ??= fileURLToPath(new URL('./.wrangler/logs', import.meta.url));
+// No application behavior depends on simulated request geolocation.
+process.env.CLOUDFLARE_CF_FETCH_ENABLED ??= 'false';
+
+export default defineConfig({ plugins: [react(), cloudflare()] });
