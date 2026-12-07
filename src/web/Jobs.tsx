@@ -390,6 +390,7 @@ export function Jobs(props: PanelProps) {
       </div>
       <Shortlist
         state={state}
+        track={(id) => run(() => save({ action: 'application_create', job: id }))}
         open={(id) => {
           select(id);
           document
@@ -650,6 +651,22 @@ function Match({ job, state, save, run }: PanelProps & { job: Job }) {
           onChange={(e) => setNotes(e.target.value)}
         />
       </label>
+      {state.applications.some((a) => a.jobId === job.id) ? (
+        <p>
+          <small>이 공고는 지원 관리에 기록되어 있습니다.</small>
+        </p>
+      ) : (
+        <p>
+          <button
+            onClick={() =>
+              run(() => save({ action: 'application_create', job: job.id }))
+            }
+          >
+            지원 기록 만들기
+          </button>{' '}
+          <small>검토가 끝나지 않았어도 실제로 지원했다면 기록할 수 있습니다.</small>
+        </p>
+      )}
       <button
         onClick={() =>
           run(() =>

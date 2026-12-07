@@ -48,7 +48,7 @@ Statuses: candidate/unverified, active_observed, closed_observed, unknown. 403/4
 |---|---|
 | job_matches | id, user_id, job_id, profile_version, snapshot_hash, config_version, fit_band, score nullable, evidence_json, created_at; unique owner/job/version tuple |
 | growth_tasks | id, user_id, title, skill_key, evidence_job_ids_json, action, status, priority, updated_at |
-| applications | id, user_id, job_id, status, notes, applied_at nullable, updated_at; unique owner/job |
+| applications | Implemented in `migrations/0004_applications.sql`: id (server UUID), user_id, job_id, status (preparing, applied, interview, offer, rejected, withdrawn; owner-reported), applied_on and due_on (nullable Berlin calendar dates `YYYY-MM-DD`), next_action (<=500), notes (<=2000), created_at, updated_at. `UNIQUE(user_id,job_id)` and composite FK `(user_id,job_id)` to `opportunities(user_id,id)`. Independent of the job disposition. Removing a record leaves the job snapshot, review and facts. No history table. |
 | application_drafts | id, user_id, application_id, profile_version, language, body, evidence_json, created_at |
 | briefings | id, user_id, run_id, local_date, result_json, created_at; unique run_id |
 | agent_runs | id, user_id, kind, idempotency_key, status, stage, pinned_profile_version, config_version, lease_until, error_code, timestamps; unique owner/kind/key |

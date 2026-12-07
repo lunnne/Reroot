@@ -82,6 +82,11 @@ api.onError((cause, context) => {
     return context.json(error('INVALID_INPUT', 'Invalid request.'), 400);
   if (/journal_revision_conflict/.test(cause.message))
     return context.json(error('STALE_REVISION', 'Reload the workspace.'), 409);
+  if (/applications.user_id, applications.job_id/.test(cause.message))
+    return context.json(
+      error('DUPLICATE_APPLICATION', 'This job is already tracked.'),
+      409,
+    );
   if (/opportunities.user_id, opportunities.fingerprint/.test(cause.message))
     return context.json(
       error('DUPLICATE_JOB', 'This snapshot is already saved.'),

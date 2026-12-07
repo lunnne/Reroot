@@ -3,10 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { journalSchema, type Command, type Journal } from '../shared/journal';
 import { Profile, Interview, Library } from './Profile';
 import { Jobs } from './Jobs';
+import { Applications } from './Applications';
 import { request } from './client';
 import './styles.css';
 
-const pages = ['경력 노트', '인터뷰', '강점과 진로', '공고 연구'] as const;
+const pages = ['경력 노트', '인터뷰', '강점과 진로', '공고 연구', '지원 관리'] as const;
 function Workspace() {
   const [state, setState] = useState<Journal>(),
     [page, setPage] = useState<(typeof pages)[number]>('경력 노트');
@@ -94,8 +95,10 @@ function Workspace() {
                 <Interview {...{ state, save, run, refresh }} />
               ) : page === '강점과 진로' ? (
                 <Library {...{ state, save, run, refresh }} />
-              ) : (
+              ) : page === '공고 연구' ? (
                 <Jobs {...{ state, save, run, refresh }} />
+              ) : (
+                <Applications {...{ state, save, run, refresh }} />
               )}
             </fieldset>
           </main>

@@ -87,3 +87,16 @@ Branch `feature/personal-shortlist`. Targeted checks only, on Windows. Main CI f
 | `npm run build` then `REROOT_TEST_PORT=4290 npx playwright test --config playwright.journal.config.ts` | Build exit 0. 2 passed (CV import and synthetic journal reload journey). The default port 4176 was already in use on this machine, so another port was used. |
 
 NOT RUN: `npm run verify` and the foundation Playwright suite (left to CI). NOT VERIFIED: any real job, real evidence or live AI. The owner protocol in [OWNER_EVALUATION.md](OWNER_EVALUATION.md) has not been run, and no UI screenshot was reviewed. No paid AI calls, provider requests or schema changes.
+
+## Milestone 2E — private application tracker
+
+Branch `feature/application-tracker`. Targeted checks only, on Windows. Main CI for PR #9 had passed before work started.
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | Exit 0. |
+| `npx eslint src tests` | Clean. |
+| `npx vitest run tests/unit` | 131 passed, 2 skipped (live-feed tests are skipped by default). New `applications.test.ts` (12 tests) runs the real migrations on SQLite and the real routes: migration over existing journal rows, database constraints (owner FK, uniqueness, status, date format, field length), create and reload persistence, duplicate and stale-revision protection, update with Berlin dates, transition, correction and date validation, removal with confirmation that keeps the job, independence from job disposition, tracking an incomplete review, cross-owner create, update and remove denied, client-supplied owner and unknown fields rejected. `history.test.ts` now applies migration 0004 as well. |
+| `npm run build` then `REROOT_TEST_PORT=4290 npx playwright test --config playwright.journal.config.ts` | Build exit 0. 3 passed: the new tracker journey (create from a job, edit, reload, delete, job remains, 390 px width), the CV import journey and the journal journey. The default port 4176 was occupied locally. The setup applied all four migrations with Wrangler's local D1. |
+
+NOT RUN: `npm run verify` and the foundation Playwright suite (CI). NOT VERIFIED: production-like D1 behaviour of the foreign key, any real owner use, and live AI or providers. No paid AI calls and no external requests.

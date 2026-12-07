@@ -35,3 +35,25 @@ Verified offline: typecheck, eslint and 91 unit tests. Not verified: live provid
 A pure `assessment-v1` (src/shared/assessment.ts) now drives the review's recommendation text and a new "내 후보 목록" section. The section shows up to five owner-recorded, reviewed jobs whose mandatory requirements and must-have conditions all have confirmed evidence, with requirement quotes, linked evidence excerpts, source link, reasons, limitations and one next action. Jobs with a known mandatory gap or condition conflict, unknown or unclassified items, a stale profile or no review are listed separately and never as eligible. Dismissed jobs are hidden. Search results are not used, and discovery ordering is unchanged. No migration, no AI call, nothing persisted.
 
 Verified: typecheck, eslint, 119 unit tests including 14 synthetic evaluation cases, and the journal Playwright journey (2 passed). Not verified: real-owner evaluation ([protocol](docs/OWNER_EVALUATION.md)), live AI, `npm run verify` (CI). Issue #1 stays open. Limitations: keyword-based evidence suggestions remain suggestions, the list depends on the owner's own review, and the source of every snapshot is unverified. Next recommended task: run the owner protocol on 5–10 real listings, then a minimal application tracker or evidence-backed drafts, or fix the gaps the evaluation finds.
+
+## Milestone 2E — private application tracker (branch `feature/application-tracker`, issue #10)
+
+The owner can create one application record from any recorded job (from the shortlist or the job review), then track it on the new "지원 관리" page: owner-reported status, optional application and due dates (Berlin calendar dates), next action and notes, status filters with counts, warnings for an unverified vacancy, a stale review or missing evidence, and a confirmed delete that removes only the tracker row. Data is in the new `applications` table (migration 0004) with an owner-scoped composite foreign key, one record per job, and revision-checked atomic writes. The app sends nothing to employers and has no AI or provider calls here. See [DECISIONS.md](DECISIONS.md) and [DATA_SCHEMA.md](docs/DATA_SCHEMA.md).
+
+Verified: typecheck, eslint, 131 unit tests, and the three local Playwright journeys. Not verified: `npm run verify` (CI), real owner use, live AI. Issue #1 stays open. Limitations: no status history, no reminders or notifications, no calendar export, and a record cannot move to another job. Next task: evidence-backed application preparation and drafts using only confirmed facts and explicit owner approval, then Growth Navigation.
+
+## Handoff to Codex Cloud (issue #10, PR #11)
+
+State: branch `feature/application-tracker`, PR #11 open for owner review, not merged, nothing deployed. Issue #1 remains open. Do not start another issue from this branch.
+
+Actual local results on Windows (2026-12-07): `npm run typecheck` exit 0. `npx eslint src tests` clean. `npx vitest run tests/unit` 131 passed, 2 skipped. After `npm run build`, `REROOT_TEST_PORT=4290 npx playwright test --config playwright.journal.config.ts` passed 3 of 3. Not run locally: `npm run verify` as a whole and the foundation Playwright suite. GitHub Actions on PR #11 (commit before this handoff note) ran `verify` on ubuntu-latest and windows-latest for the push and the pull request event: all 4 jobs passed (runs 47864535994 and 47864556402). That is the first Ubuntu result for the tracker. This documentation-only handoff commit triggers another run that was not read.
+
+Run in Codex Cloud: set the setup command to `bash scripts/setup-cloud.sh`, then run `npm run verify` from the repository root with empty Access settings and no provider credentials. The new migration `0004_applications.sql` is applied by the verify step's `db:migrate:local`. Use `REROOT_TEST_PORT` if port 4175 or 4176 is occupied. No Codex Cloud task has been run against this revision.
+
+Remaining blockers and unverified items:
+- Owner acceptance of issue #1: a real vacancy with real career evidence, and the real-owner evaluation in [docs/OWNER_EVALUATION.md](docs/OWNER_EVALUATION.md). This needs the owner's own inputs, which stay in the ignored `private/` folder.
+- Live provider checks: Arbeitnow's current first-page shape and Adzuna with authorized credentials (`ADZUNA_APP_ID`, `ADZUNA_APP_KEY`). Neither has been called live. Adzuna's terms require a licence for commercial use.
+- Paid AI quality and billing, remote Cloudflare Access, private staging and D1 behaviour of the new composite foreign key on a real D1 database.
+- A visual review of the shortlist and tracker screens at 360, 768 and 1440 px.
+
+Next recommended task, only after the owner reviews and merges this PR: evidence-backed application drafts using confirmed facts and explicit owner approval, then Growth Navigation.

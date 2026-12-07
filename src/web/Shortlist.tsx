@@ -32,10 +32,14 @@ function Row({
   entry,
   open,
   detail,
+  tracked,
+  track,
 }: {
   entry: Entry;
   open: (id: string) => void;
   detail?: boolean;
+  tracked: boolean;
+  track: (id: string) => void;
 }) {
   const { job, assessment: a } = entry;
   return (
@@ -83,7 +87,14 @@ function Row({
       )}
       <button type="button" onClick={() => open(job.id)}>
         검토 열기
-      </button>
+      </button>{' '}
+      {tracked ? (
+        <small>지원 관리에 기록됨</small>
+      ) : (
+        <button type="button" onClick={() => track(job.id)}>
+          지원 기록 만들기
+        </button>
+      )}
     </div>
   );
 }
@@ -91,10 +102,14 @@ function Row({
 export function Shortlist({
   state,
   open,
+  track,
 }: {
   state: Journal;
   open: (id: string) => void;
+  track: (id: string) => void;
 }) {
+  const tracked = (id: string) =>
+    state.applications.some((a) => a.jobId === id);
   const list = buildShortlist(state.jobs, state.facts, state.profileKey);
   const rest = list.needsCheck.length + list.blocked.length;
   return (
@@ -121,7 +136,14 @@ export function Shortlist({
             </small>
           </p>
           {list.shortlist.map((e) => (
-            <Row key={e.job.id} entry={e} open={open} detail />
+            <Row
+              key={e.job.id}
+              entry={e}
+              open={open}
+              detail
+              tracked={tracked(e.job.id)}
+              track={track}
+            />
           ))}
         </>
       )}
@@ -132,11 +154,23 @@ export function Shortlist({
           </summary>
           {list.blocked.length > 0 && <h3>알려진 필수 차이</h3>}
           {list.blocked.map((e) => (
-            <Row key={e.job.id} entry={e} open={open} />
+            <Row
+              key={e.job.id}
+              entry={e}
+              open={open}
+              tracked={tracked(e.job.id)}
+              track={track}
+            />
           ))}
           {list.needsCheck.length > 0 && <h3>확인 필요 · 미검토 · 재검토</h3>}
           {list.needsCheck.map((e) => (
-            <Row key={e.job.id} entry={e} open={open} />
+            <Row
+              key={e.job.id}
+              entry={e}
+              open={open}
+              tracked={tracked(e.job.id)}
+              track={track}
+            />
           ))}
         </details>
       )}
