@@ -163,6 +163,17 @@ export const researchSchema = z.object({
   excerpt: z.string(),
   sourceId: z.string().max(300).optional(),
   posted: z.string().max(40).optional(),
+  // Other sources that returned the exact same vacancy URL; kept so every attribution survives.
+  alsoAt: z
+    .array(
+      z.object({
+        provider: z.enum(['arbeitnow', 'adzuna']),
+        sourceId: z.string().max(300).optional(),
+        url: sourceUrl,
+      }),
+    )
+    .max(5)
+    .optional(),
 });
 export const providerSchema = z.enum(['arbeitnow', 'adzuna']);
 export type Provider = z.infer<typeof providerSchema>;
@@ -197,3 +208,26 @@ export const feedSchema = z.object({
   coverage: coverageSchema,
 });
 export type Feed = z.infer<typeof feedSchema>;
+export const sourceOutcome = z.object({
+  provider: providerSchema,
+  status: z.enum(['ok', 'partial', 'empty', 'failed', 'disabled']),
+  error: z.string().max(60).optional(),
+  collected: z.string().optional(),
+  items: z.array(researchSchema),
+  returned: z.number().int().min(0),
+  coverage: coverageSchema.optional(),
+});
+export const unifiedSchema = z.object({
+  mode: z.literal('all'),
+  // Terms for combined re-ranking are unclear, so results stay in separate provider groups.
+  ordering: z.literal('grouped'),
+  collected: z.string(),
+  sources: z.array(sourceOutcome).max(4),
+  counts: z.object({
+    sourceReturned: z.number().int().min(0),
+    duplicatesMerged: z.number().int().min(0),
+    displayed: z.number().int().min(0),
+  }),
+});
+export type Unified = z.infer<typeof unifiedSchema>;
+export type SourceOutcome = z.infer<typeof sourceOutcome>;

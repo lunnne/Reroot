@@ -47,11 +47,15 @@ const errors: Record<string, string> = {
   ADZUNA_RATE_LIMIT: 'Adzuna 요청 한도에 도달했습니다. 잠시 후 다시 시도하세요.',
   ADZUNA_UNAVAILABLE:
     'Adzuna 응답을 확인할 수 없습니다. 다시 시도하거나 Arbeitnow 또는 직접 입력을 사용하세요.',
+  DISCOVERY_DEADLINE: '조회 시간 한도에 도달했습니다. 잠시 후 다시 시도하세요.',
   BUDGET_LIMIT: '사용 한도에 도달했습니다. 수동 작업은 계속할 수 있습니다.',
   CALL_LIMIT: '이 모델의 최대 요청 비용이 건별 한도를 넘습니다.',
   INVALID_INPUT: '입력 길이와 형식을 확인하세요.',
   SPLIT_REQUIREMENTS: '원문을 요건별 줄로 나누어 입력하세요.',
 };
+export function errorMessage(code: string) {
+  return errors[code] ?? '출처에서 결과를 가져오지 못했습니다. (' + code + ')';
+}
 export async function request(path: string, body?: unknown): Promise<unknown> {
   const res = await fetch(
     '/api/journal' + path,

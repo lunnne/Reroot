@@ -62,3 +62,15 @@ Branch `feature/adzuna-discovery`. Only targeted checks were run on Windows. Mai
 | `npx vitest run tests/unit` | 77 passed, 2 skipped (live-feed tests are skipped by default). New: `tests/unit/adzuna.test.ts` covers missing or malformed credentials without any request, German query and location encoding, ID and link validation, empty and malformed responses, 401/403/429/404/5xx, timeout, size and row caps, no key or URL in errors, provider status and selection through the API, and unchanged Arbeitnow default. `tests/unit/arbeitnow.test.ts` adds a 300-row first-page fixture, truncation of an oversized page and preserved earlier results. |
 
 NOT RUN: `npm run verify`, Playwright and build (left to CI). NOT VERIFIED: any live Adzuna request (no credentials were created or requested), any live Arbeitnow request, and the new selector in a browser. No paid AI calls.
+
+## Milestone 2C — unified discovery
+
+Branch `feature/unified-job-discovery`. Targeted checks only, on Windows. Main CI for PR #5 had passed before work started.
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | Exit 0. |
+| `npx eslint src tests` | Clean. |
+| `npx vitest run tests/unit` | 91 passed, 2 skipped (live-feed tests are skipped by default). New `tests/unit/discovery.test.ts` (13 tests): combined success with source labels and counts, one request per provider, disabled provider with no request, one-sided failures with fixed error codes only, total failure, empty versus partial, overall deadline, unexpected exceptions, exact-URL merging with kept attribution, case-different paths, ports, extra parameters and identical titles staying separate, API shape for `all` and unchanged single-provider and default behaviour. `tests/unit/arbeitnow.test.ts` adds case-sensitive canonicalization checks. |
+
+NOT RUN: `npm run verify`, Playwright and build (CI). The manual job form was not changed, and the existing manual-input tests were part of the unit run. NOT VERIFIED: live Adzuna and Arbeitnow requests, and the new UI in a browser. No credentials were requested and no paid AI call was made.

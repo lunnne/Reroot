@@ -1,17 +1,29 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import {
   feedSchema,
   jobInput,
   providerStatus,
+  unifiedSchema,
   type Provider,
+  type SourceOutcome,
   requirement,
   review,
   type Job,
 } from '../shared/journal';
 import { recommendation, suggestedEvidence } from '../shared/analysis';
-import { request, type PanelProps } from './client';
+import { errorMessage, request, type PanelProps } from './client';
 type Coverage = z.infer<typeof feedSchema>['coverage'];
+type SearchMode = Provider | 'all';
+type Item = z.infer<typeof feedSchema>['items'][number];
+const providerNames: Record<Provider, string> = {
+  arbeitnow: 'Arbeitnow',
+  adzuna: 'Adzuna',
+};
+const providerLinks: Record<Provider, string> = {
+  arbeitnow: 'https://www.arbeitnow.com/',
+  adzuna: 'https://www.adzuna.de/',
+};
 
 const empty = { title: '', company: '', description: '', url: '' };
 const statusNames = {
@@ -42,13 +54,108 @@ function coverageText(c: Coverage, provider: Provider) {
   const base = `${c.pagesSearched}/${c.maxPages}페이지 · ${c.recordsScanned}건 확인 · 중복 ${c.duplicatesRemoved}건 제외 · 일치 ${c.matched}건 중 ${c.returned}건 표시`;
   return `${c.status === 'partial' ? '일부 결과만 확인됨 · ' : ''}${base}. ${stopText[c.stop]}${c.matched > c.returned ? ' 일치 결과가 많아 관련도 순 상위만 표시합니다.' : ''}`;
 }
+function Attribution({ provider }: { provider: Provider }) {
+  return (
+    <p>
+      출처 ·{' '}
+      <a href={providerLinks[provider]} target="_blank" rel="noreferrer">
+        {providerNames[provider]}
+      </a>
+    </p>
+  );
+}
+function sourceStatusText(src: SourceOutcome) {
+  const name = providerNames[src.provider];
+  if (src.status === 'disabled')
+    return `${name}: 서버 설정이 없어 조회하지 않았습니다. 요청을 보내지 않았습니다.`;
+  if (src.status === 'failed')
+    return `${name}: 조회 실패 · ${errorMessage(src.error ?? 'SOURCE_ERROR')} 다른 출처의 결과는 그대로 표시됩니다.`;
+  const detail = src.coverage
+    ? coverageText(src.coverage, src.provider)
+    : '';
+  const lead =
+    src.status === 'empty'
+      ? `${name}: 결과 없음 (해당 조회 범위에서만)`
+      : src.status === 'partial'
+        ? `${name}: 일부만 확인됨`
+        : `${name}: 조회 완료`;
+  return `${lead} · ${src.collected ?? ''} · ${detail}`;
+}
+function ResultCard({
+  item: f,
+  provider,
+  pick,
+}: {
+  item: Item;
+  provider: Provider;
+  pick: (f: { title: string; company: string; url: string }) => void;
+}) {
+  return (
+    <div className="record">
+      <a href={f.url} target="_blank" rel="noreferrer">
+        {f.title}
+      </a>
+      <p>
+        {f.company} · {f.location}
+      </p>
+      <p>{f.excerpt}</p>
+      {provider === 'adzuna' && (
+        <p>
+          <a
+            href="https://www.adzuna.de/"
+            target="_blank"
+            rel="noreferrer"
+            style={{ display: 'inline-block', minWidth: 116, minHeight: 23 }}
+          >
+            Adzuna
+          </a>{' '}
+          <small>
+            요약만 제공 · 링크는 Adzuna 경유이며 고용주 원문이 아닐 수 있습니다
+            {f.posted ? ` · 게시 ${f.posted.slice(0, 10)}` : ''}
+          </small>
+        </p>
+      )}
+      {f.alsoAt?.map((o) => (
+        <p key={o.url}>
+          <small>
+            같은 링크의 다른 출처 ·{' '}
+            <a href={o.url} target="_blank" rel="noreferrer">
+              {providerNames[o.provider]}
+            </a>
+            {o.provider === 'adzuna' && (
+              <>
+                {' '}
+                <a
+                  href="https://www.adzuna.de/"
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    display: 'inline-block',
+                    minWidth: 116,
+                    minHeight: 23,
+                  }}
+                >
+                  Adzuna
+                </a>
+              </>
+            )}
+          </small>
+        </p>
+      ))}
+      <button onClick={() => pick(f)}>제목과 출처 가져오기</button>
+    </div>
+  );
+}
 export function Jobs(props: PanelProps) {
   const { run, save, state } = props;
   const [job, setJob] = useState(empty),
     [query, setQuery] = useState(''),
     [location, setLocation] = useState(''),
     [pages, setPages] = useState(3),
-    [provider, setProvider] = useState<Provider>('arbeitnow'),
+    [provider, setProvider] = useState<SearchMode>('arbeitnow'),
+    [searching, setSearching] = useState(false),
+    [all, setAll] = useState<z.infer<typeof unifiedSchema>>(),
+    latest = useRef(0),
     [enabled, setEnabled] = useState<Record<string, boolean>>({}),
     [feed, setFeed] = useState<z.infer<typeof feedSchema>>(),
     [selected, select] = useState('');
@@ -63,6 +170,15 @@ export function Jobs(props: PanelProps) {
       )
       .catch(() => setEnabled({}));
   }, []);
+  // Any input change invalidates an in-flight search so its response is ignored.
+  const reset = () => {
+    latest.current++;
+    setSearching(false);
+    setFeed(undefined);
+    setAll(undefined);
+  };
+  const pick = (f: { title: string; company: string; url: string }) =>
+    setJob({ ...empty, title: f.title, company: f.company, url: f.url });
   const current = state.jobs.find((j) => j.id === selected) ?? state.jobs[0];
   return (
     <>
@@ -122,27 +238,38 @@ export function Jobs(props: PanelProps) {
         <aside>
           <h2>독일 공고 검색</h2>
           <p>
-            {provider === 'adzuna'
-              ? 'Adzuna Germany 검색 결과 최대 25건을 한 번 조회합니다. 요약만 제공되며 지역은 해당 장소 중심의 반경 검색(기본 약 5km)입니다. '
-              : 'Arbeitnow 최근 목록을 최대 3페이지까지 순서대로 조회해 독일어·영어 검색어로 찾습니다. '}
+            {provider === 'all'
+              ? '설정된 모든 출처를 한 번씩 조회합니다(Arbeitnow 최대 3페이지, Adzuna 1페이지). 약관상 결과를 섞어 재정렬하지 않고 출처별로 나누어 각 출처의 자체 순서로 보여 줍니다. 출처마다 지역 검색 방식이 다릅니다. '
+              : provider === 'adzuna'
+                ? 'Adzuna Germany 검색 결과 최대 25건을 한 번 조회합니다. 요약만 제공되며 지역은 해당 장소 중심의 반경 검색(기본 약 5km)입니다. '
+                : 'Arbeitnow 최근 목록을 최대 3페이지까지 순서대로 조회해 독일어·영어 검색어로 찾습니다. '}
             목록에 있다고 현재 모집 중이라는 뜻은 아니므로 원문에서 확인하세요.
           </p>
           <form
+            aria-busy={searching}
             onSubmit={(e) => {
               e.preventDefault();
+              if (searching) return;
+              const id = ++latest.current;
+              const sent = provider;
               setFeed(undefined);
-              run(async () =>
-                setFeed(
-                  feedSchema.parse(
-                    await request('/discover', {
-                      query,
-                      location,
-                      provider,
-                      ...(provider === 'arbeitnow' ? { pages } : {}),
-                    }),
-                  ),
-                ),
-              );
+              setAll(undefined);
+              setSearching(true);
+              run(async () => {
+                try {
+                  const data = await request('/discover', {
+                    query,
+                    location,
+                    provider: sent,
+                    ...(sent !== 'adzuna' ? { pages } : {}),
+                  });
+                  if (id !== latest.current) return; // inputs changed: drop stale response
+                  if (sent === 'all') setAll(unifiedSchema.parse(data));
+                  else setFeed(feedSchema.parse(data));
+                } finally {
+                  if (id === latest.current) setSearching(false);
+                }
+              });
             }}
           >
             <label>
@@ -150,13 +277,17 @@ export function Jobs(props: PanelProps) {
               <select
                 value={provider}
                 onChange={(e) => {
-                  setProvider(e.target.value as Provider);
-                  setFeed(undefined);
+                  setProvider(e.target.value as SearchMode);
+                  reset();
                 }}
               >
                 <option value="arbeitnow">Arbeitnow</option>
                 <option value="adzuna" disabled={!enabled.adzuna}>
                   Adzuna{enabled.adzuna ? '' : ' (서버 키 미설정 · 사용 불가)'}
+                </option>
+                <option value="all">
+                  설정된 모든 출처
+                  {enabled.adzuna ? '' : ' (Adzuna 미설정: Arbeitnow만 조회)'}
                 </option>
               </select>
             </label>
@@ -165,7 +296,10 @@ export function Jobs(props: PanelProps) {
               <input
                 value={query}
                 maxLength={120}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  reset();
+                }}
               />
             </label>
             <label>
@@ -173,40 +307,32 @@ export function Jobs(props: PanelProps) {
               <input
                 value={location}
                 maxLength={100}
-                onChange={(e) => setLocation(e.target.value)}
+                onChange={(e) => {
+                  setLocation(e.target.value);
+                  reset();
+                }}
               />
             </label>
-            {provider === 'arbeitnow' && (
-            <label>
-              조회 페이지 수 (최대 3)
-              <select
-                value={pages}
-                onChange={(e) => setPages(Number(e.target.value))}
-              >
-                <option value={1}>1페이지</option>
-                <option value={2}>2페이지</option>
-                <option value={3}>3페이지</option>
-              </select>
-            </label>
+            {provider !== 'adzuna' && (
+              <label>
+                Arbeitnow 조회 페이지 수 (최대 3)
+                <select
+                  value={pages}
+                  onChange={(e) => {
+                    setPages(Number(e.target.value));
+                    reset();
+                  }}
+                >
+                  <option value={1}>1페이지</option>
+                  <option value={2}>2페이지</option>
+                  <option value={3}>3페이지</option>
+                </select>
+              </label>
             )}
-            <button>공고 검색</button>
+            <button disabled={searching}>
+              {searching ? '조회 중…' : '공고 검색'}
+            </button>
           </form>
-          <p>
-            출처 ·{' '}
-            {provider === 'adzuna' ? (
-              <a href="https://www.adzuna.de/" target="_blank" rel="noreferrer">
-                Adzuna
-              </a>
-            ) : (
-              <a
-                href="https://www.arbeitnow.com/"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Arbeitnow
-              </a>
-            )}
-          </p>
           {feed && (
             <>
               <small>조회 {feed.collected}</small>
@@ -219,48 +345,42 @@ export function Jobs(props: PanelProps) {
                   독일 전체에 해당 공고가 없다는 뜻은 아닙니다.
                 </p>
               )}
+              <Attribution provider={feed.provider} />
               {feed.items.map((f) => (
-                <div key={f.url} className="record">
-                  <a href={f.url} target="_blank" rel="noreferrer">
-                    {f.title}
-                  </a>
-                  <p>
-                    {f.company} · {f.location}
-                  </p>
-                  <p>{f.excerpt}</p>
-                  {feed.provider === 'adzuna' && (
-                    <p>
-                      <a
-                        href="https://www.adzuna.de/"
-                        target="_blank"
-                        rel="noreferrer"
-                        style={{
-                          display: 'inline-block',
-                          minWidth: 116,
-                          minHeight: 23,
-                        }}
-                      >
-                        Adzuna
-                      </a>{' '}
-                      <small>
-                        요약만 제공 · 링크는 Adzuna 경유이며 고용주 원문이 아닐 수
-                        있습니다{f.posted ? ` · 게시 ${f.posted.slice(0, 10)}` : ''}
-                      </small>
-                    </p>
+                <ResultCard
+                  key={f.sourceId ?? f.url}
+                  item={f}
+                  provider={feed.provider}
+                  pick={pick}
+                />
+              ))}
+            </>
+          )}
+          {all && (
+            <>
+              <small>조회 {all.collected}</small>
+              <p role="status">
+                출처 반환 {all.counts.sourceReturned}건 · 중복 병합{' '}
+                {all.counts.duplicatesMerged}건 · 표시 {all.counts.displayed}건.
+                출처별로 나누어 각 출처의 자체 순서로 표시하며, 서로 다른 출처
+                결과를 같은 공고로 추정해 합치지 않습니다.
+              </p>
+              {all.sources.map((src) => (
+                <section key={src.provider} aria-label={src.provider}>
+                  <h3>{providerNames[src.provider]}</h3>
+                  <p role="status">{sourceStatusText(src)}</p>
+                  {src.status !== 'disabled' && (
+                    <Attribution provider={src.provider} />
                   )}
-                  <button
-                    onClick={() =>
-                      setJob({
-                        ...empty,
-                        title: f.title,
-                        company: f.company,
-                        url: f.url,
-                      })
-                    }
-                  >
-                    제목과 출처 가져오기
-                  </button>
-                </div>
+                  {src.items.map((f) => (
+                    <ResultCard
+                      key={f.sourceId ?? f.url}
+                      item={f}
+                      provider={src.provider}
+                      pick={pick}
+                    />
+                  ))}
+                </section>
               ))}
             </>
           )}

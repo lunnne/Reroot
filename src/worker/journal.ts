@@ -14,6 +14,7 @@ import { extractLines, initialInsights } from '../shared/analysis';
 import { aiRequest, analyze, digest, policy, ServiceIssue } from './ai';
 import type { AIEnv } from './ai';
 import { discover } from './arbeitnow';
+import { discoverAll } from './discovery';
 import {
   adzunaConfigured,
   discoverAdzuna,
@@ -223,9 +224,13 @@ journal.post('/discover', async (c) => {
       query: z.string().max(120),
       location: z.string().max(100),
       pages: z.number().int().min(1).max(3).optional(),
-      provider: z.enum(['arbeitnow', 'adzuna']).default('arbeitnow'),
+      provider: z.enum(['arbeitnow', 'adzuna', 'all']).default('arbeitnow'),
     })
     .parse(await c.req.json());
+  if (provider === 'all')
+    return c.json(
+      await discoverAll(c.env, query.trim(), location.trim(), pages ? { pages } : {}),
+    );
   if (provider === 'adzuna')
     return c.json(await discoverAdzuna(c.env, query.trim(), location.trim()));
   return c.json(
