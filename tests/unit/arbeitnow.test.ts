@@ -79,7 +79,7 @@ describe('pagination', () => {
           body(
             [
               { ...same, url: 'https://other.example/x' }, // same slug, other URL
-              row('3', { slug: 'other', url: 'https://www.ARBEITNOW.com/view/slug-1/?utm_source=x#top' }),
+              row('3', { slug: 'other', url: 'https://ARBEITNOW.com/view/slug-1?utm_source=x#top' }),
               row('4', { title: 'Same title' }), // same title, different vacancy
             ],
             2,
@@ -93,8 +93,33 @@ describe('pagination', () => {
   });
   it('canonicalises URLs conservatively', () => {
     expect(canonicalUrl('https://WWW.Example.org/a/?utm_x=1&b=2&a=1#f')).toBe(
-      'https://example.org/a?a=1&b=2',
+      'https://www.example.org/a/?a=1&b=2',
     );
+    // case-sensitive path/query values, ports and unknown parameters are preserved
+    expect(canonicalUrl('https://example.org:8443/Job/AbC?req=X1&ref=7')).toBe(
+      'https://example.org:8443/Job/AbC?ref=7&req=X1',
+    );
+    expect(canonicalUrl('https://example.org:443/a')).toBe('https://example.org/a');
+  });
+  it('does not merge URLs that differ only by path or query case', async () => {
+    stubPages([
+      () =>
+        json(
+          body(
+            [
+              row('1', { slug: 'a', url: 'https://x.example/Job/AbC?id=Q1' }),
+              row('2', { slug: 'b', url: 'https://x.example/Job/abc?id=Q1' }),
+              row('3', { slug: 'c', url: 'https://x.example/Job/AbC?id=q1' }),
+              row('4', { slug: 'A', url: 'https://x.example/other' }),
+            ],
+            1,
+            null,
+          ),
+        ),
+    ]);
+    const feed = await discover('', '');
+    expect(feed.items).toHaveLength(4);
+    expect(feed.coverage.duplicatesRemoved).toBe(0);
   });
 });
 

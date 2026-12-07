@@ -1,7 +1,7 @@
-import { z } from "zod";
-import { ServiceIssue } from "./ai";
-import { plainText } from "./arbeitnow";
-import type { Feed } from "../shared/journal";
+import { z } from 'zod';
+import { ServiceIssue } from './ai';
+import { plainText } from './arbeitnow';
+import type { Feed } from '../shared/journal';
 
 /**
  * Optional Adzuna Germany adapter (official REST API, no scraping).
@@ -10,8 +10,8 @@ import type { Feed } from "../shared/journal";
  * parameters (the documented authentication; the URL is therefore a secret and is never
  * logged, returned or attached to errors). Results are snippets, not full descriptions.
  */
-const ORIGIN = "https://api.adzuna.com";
-const PATH = "/v1/api/jobs/de/search/1";
+const ORIGIN = 'https://api.adzuna.com';
+const PATH = '/v1/api/jobs/de/search/1';
 export const ADZUNA_LIMITS = {
   results: 25,
   maxRows: 50,
@@ -34,7 +34,7 @@ export const adzunaConfigured = (env: AdzunaEnv) =>
 const ad = z.object({
   id: z.union([z.string(), z.number()]).transform(String),
   title: z.string().max(500),
-  description: z.string().max(10000).optional().default(""),
+  description: z.string().max(10000).optional().default(''),
   created: z.string().max(40).optional(),
   redirect_url: z.string().max(2000),
   location: z.object({ display_name: z.string().optional() }).optional(),
@@ -51,13 +51,13 @@ export function safeAdzunaLink(raw: string): string | null {
   try {
     const u = new URL(raw);
     const host = u.hostname.toLowerCase();
-    return u.protocol === "https:" &&
+    return u.protocol === 'https:' &&
       !u.username &&
       !u.password &&
-      (host === "adzuna.de" ||
-        host.endsWith(".adzuna.de") ||
-        host === "adzuna.com" ||
-        host.endsWith(".adzuna.com"))
+      (host === 'adzuna.de' ||
+        host.endsWith('.adzuna.de') ||
+        host === 'adzuna.com' ||
+        host.endsWith('.adzuna.com'))
       ? u.toString()
       : null;
   } catch {
@@ -70,14 +70,14 @@ export function adzunaUrl(
   location: string,
 ) {
   const q = new URLSearchParams();
-  q.set("app_id", creds.id);
-  q.set("app_key", creds.key);
-  q.set("results_per_page", String(ADZUNA_LIMITS.results));
-  q.set("content-type", "application/json");
-  if (keywords) q.set("what_and", keywords);
-  if (location) q.set("where", location);
-  q.set("sort_by", keywords ? "relevance" : "date");
-  return `${ORIGIN}${PATH}?${q.toString().replace(/\+/g, "%20")}`;
+  q.set('app_id', creds.id);
+  q.set('app_key', creds.key);
+  q.set('results_per_page', String(ADZUNA_LIMITS.results));
+  q.set('content-type', 'application/json');
+  if (keywords) q.set('what_and', keywords);
+  if (location) q.set('where', location);
+  q.set('sort_by', keywords ? 'relevance' : 'date');
+  return `${ORIGIN}${PATH}?${q.toString().replace(/\+/g, '%20')}`;
 }
 
 export function mapAdzuna(raw: unknown) {
@@ -85,7 +85,7 @@ export function mapAdzuna(raw: unknown) {
   const seen = new Set<string>();
   let skipped = 0,
     duplicates = 0;
-  const items: Feed["items"] = [];
+  const items: Feed['items'] = [];
   for (const r of body.results) {
     const link = safeAdzunaLink(r.redirect_url);
     if (!link || !idPattern.test(r.id)) {
@@ -99,9 +99,9 @@ export function mapAdzuna(raw: unknown) {
     seen.add(r.id);
     items.push({
       title: r.title,
-      company: r.company?.display_name ?? "",
+      company: r.company?.display_name ?? '',
       url: link,
-      location: r.location?.display_name ?? "",
+      location: r.location?.display_name ?? '',
       excerpt: plainText(r.description).slice(0, 480),
       sourceId: `adzuna:${r.id}`,
       ...(r.created ? { posted: r.created } : {}),
@@ -123,32 +123,32 @@ export async function discoverAdzuna(
   options: { deadlineMs?: number } = {},
 ): Promise<Feed> {
   const creds = adzunaCredentials(env);
-  if (!creds) throw new ServiceIssue("ADZUNA_NOT_CONFIGURED", 409);
+  if (!creds) throw new ServiceIssue('ADZUNA_NOT_CONFIGURED', 409);
   let result: ReturnType<typeof mapAdzuna>;
   try {
     const res = await fetch(adzunaUrl(creds, keywords, location), {
-      headers: { Accept: "application/json" },
-      redirect: "error",
+      headers: { Accept: 'application/json' },
+      redirect: 'error',
       signal: AbortSignal.timeout(
         options.deadlineMs ?? ADZUNA_LIMITS.deadlineMs,
       ),
     });
     if (res.status === 401 || res.status === 403)
-      throw new ServiceIssue("ADZUNA_REJECTED", 502);
-    if (res.status === 429) throw new ServiceIssue("ADZUNA_RATE_LIMIT", 429);
-    if (!res.ok) throw new Error("status");
+      throw new ServiceIssue('ADZUNA_REJECTED', 502);
+    if (res.status === 429) throw new ServiceIssue('ADZUNA_RATE_LIMIT', 429);
+    if (!res.ok) throw new Error('status');
     const reader = res.body?.getReader();
-    if (!reader) throw new Error("body");
+    if (!reader) throw new Error('body');
     const decoder = new TextDecoder();
     let size = 0,
-      text = "";
+      text = '';
     for (;;) {
       const part = await reader.read();
       if (part.done) break;
       size += part.value.byteLength;
       if (size > ADZUNA_LIMITS.bytes) {
         await reader.cancel();
-        throw new Error("too large");
+        throw new Error('too large');
       }
       text += decoder.decode(part.value, { stream: true });
     }
@@ -156,11 +156,11 @@ export async function discoverAdzuna(
   } catch (e) {
     // Never forward the cause: its message or URL could contain the app key.
     if (e instanceof ServiceIssue) throw e;
-    throw new ServiceIssue("ADZUNA_UNAVAILABLE", 502);
+    throw new ServiceIssue('ADZUNA_UNAVAILABLE', 502);
   }
   const complete = result.count !== undefined && result.count <= result.scanned;
   return {
-    provider: "adzuna",
+    provider: 'adzuna',
     collected: new Date().toISOString(),
     items: result.items,
     coverage: {
@@ -172,8 +172,8 @@ export async function discoverAdzuna(
       returned: result.items.length,
       skipped: result.skipped,
       ...(result.count !== undefined ? { providerTotal: result.count } : {}),
-      status: complete ? "complete" : "limit",
-      stop: complete ? "end" : "page_limit",
+      status: complete ? 'complete' : 'limit',
+      stop: complete ? 'end' : 'page_limit',
     },
   };
 }
