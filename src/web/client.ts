@@ -41,6 +41,12 @@ const errors: Record<string, string> = {
   INVALID_USAGE: '사용량을 확인할 수 없어 비용 예약을 유지합니다.',
   SOURCE_UNAVAILABLE:
     'Arbeitnow 응답을 확인할 수 없습니다. 다시 시도하거나 공고를 직접 입력하세요.',
+  ADZUNA_NOT_CONFIGURED:
+    'Adzuna가 설정되지 않았습니다. 서버의 ADZUNA_APP_ID와 ADZUNA_APP_KEY를 설정하세요.',
+  ADZUNA_REJECTED: 'Adzuna가 요청을 거부했습니다. 서버 키와 이용 조건을 확인하세요.',
+  ADZUNA_RATE_LIMIT: 'Adzuna 요청 한도에 도달했습니다. 잠시 후 다시 시도하세요.',
+  ADZUNA_UNAVAILABLE:
+    'Adzuna 응답을 확인할 수 없습니다. 다시 시도하거나 Arbeitnow 또는 직접 입력을 사용하세요.',
   BUDGET_LIMIT: '사용 한도에 도달했습니다. 수동 작업은 계속할 수 있습니다.',
   CALL_LIMIT: '이 모델의 최대 요청 비용이 건별 한도를 넘습니다.',
   INVALID_INPUT: '입력 길이와 형식을 확인하세요.',

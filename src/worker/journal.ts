@@ -14,8 +14,13 @@ import { extractLines, initialInsights } from '../shared/analysis';
 import { aiRequest, analyze, digest, policy, ServiceIssue } from './ai';
 import type { AIEnv } from './ai';
 import { discover } from './arbeitnow';
+import {
+  adzunaConfigured,
+  discoverAdzuna,
+  type AdzunaEnv,
+} from './adzuna';
 
-export type Runtime = { Bindings: Env & AIEnv; Variables: { userId: string } };
+export type Runtime = { Bindings: Env & AIEnv & AdzunaEnv; Variables: { userId: string } };
 const journal = new Hono<Runtime>();
 const row = z.object({ content: z.string() });
 const readRows = <T>(rows: unknown[], schema: z.ZodType<T>) =>
@@ -204,14 +209,25 @@ journal.post('/', async (c) => {
   await mutate(db, user, state, command);
   return c.json(await load(db, user, c.env));
 });
+journal.get('/discover/providers', (c) =>
+  c.json({
+    providers: [
+      { id: 'arbeitnow', enabled: true },
+      { id: 'adzuna', enabled: adzunaConfigured(c.env) },
+    ],
+  }),
+);
 journal.post('/discover', async (c) => {
-  const { query, location, pages } = z
+  const { query, location, pages, provider } = z
     .strictObject({
       query: z.string().max(120),
       location: z.string().max(100),
       pages: z.number().int().min(1).max(3).optional(),
+      provider: z.enum(['arbeitnow', 'adzuna']).default('arbeitnow'),
     })
     .parse(await c.req.json());
+  if (provider === 'adzuna')
+    return c.json(await discoverAdzuna(c.env, query.trim(), location.trim()));
   return c.json(
     await discover(query.trim(), location.trim(), pages ? { pages } : {}),
   );

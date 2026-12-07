@@ -162,6 +162,12 @@ export const researchSchema = z.object({
   location: z.string(),
   excerpt: z.string(),
   sourceId: z.string().max(300).optional(),
+  posted: z.string().max(40).optional(),
+});
+export const providerSchema = z.enum(['arbeitnow', 'adzuna']);
+export type Provider = z.infer<typeof providerSchema>;
+export const providerStatus = z.object({
+  providers: z.array(z.object({ id: providerSchema, enabled: z.boolean() })),
 });
 export const coverageSchema = z.object({
   pagesSearched: z.number().int().min(0),
@@ -170,6 +176,8 @@ export const coverageSchema = z.object({
   duplicatesRemoved: z.number().int().min(0),
   matched: z.number().int().min(0),
   returned: z.number().int().min(0),
+  skipped: z.number().int().min(0).optional(),
+  providerTotal: z.number().int().min(0).optional(),
   status: z.enum(['complete', 'limit', 'partial']),
   stop: z.enum([
     'end',
@@ -183,6 +191,7 @@ export const coverageSchema = z.object({
   ]),
 });
 export const feedSchema = z.object({
+  provider: providerSchema,
   items: z.array(researchSchema),
   collected: z.string(),
   coverage: coverageSchema,
