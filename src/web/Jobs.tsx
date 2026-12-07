@@ -9,6 +9,7 @@ import {
 } from '../shared/journal';
 import { recommendation, suggestedEvidence } from '../shared/analysis';
 import { request, type PanelProps } from './client';
+type Coverage = z.infer<typeof feedSchema>['coverage'];
 
 const empty = { title: '', company: '', description: '', url: '' };
 const statusNames = {
@@ -23,11 +24,26 @@ const kindNames = {
   unclear: '분류 확인',
   responsibility: '담당 업무',
 };
+const stopText: Record<Coverage['stop'], string> = {
+  end: '목록 끝까지 확인했습니다.',
+  page_limit: '설정한 최대 페이지에서 멈췄고 더 오래된 목록이 남아 있을 수 있습니다.',
+  record_limit: '조회 건수 한도에 도달해 일부만 확인했습니다.',
+  byte_limit: '응답 크기 한도에 도달해 일부만 확인했습니다.',
+  deadline: '조회 시간 한도에 도달해 일부만 확인했습니다.',
+  error: '이후 페이지를 불러오지 못해 일부만 확인했습니다.',
+  invalid_next: '다음 페이지 정보를 확인할 수 없어 여기서 멈췄습니다.',
+  repeated: '같은 목록이 반복되어 여기서 멈췄습니다.',
+};
+function coverageText(c: Coverage) {
+  const base = `${c.pagesSearched}/${c.maxPages}페이지 · ${c.recordsScanned}건 확인 · 중복 ${c.duplicatesRemoved}건 제외 · 일치 ${c.matched}건 중 ${c.returned}건 표시`;
+  return `${c.status === 'partial' ? '일부 결과만 확인됨 · ' : ''}${base}. ${stopText[c.stop]}${c.matched > c.returned ? ' 일치 결과가 많아 관련도 순 상위만 표시합니다.' : ''}`;
+}
 export function Jobs(props: PanelProps) {
   const { run, save, state } = props;
   const [job, setJob] = useState(empty),
     [query, setQuery] = useState(''),
     [location, setLocation] = useState(''),
+    [pages, setPages] = useState(3),
     [feed, setFeed] = useState<z.infer<typeof feedSchema>>(),
     [selected, select] = useState('');
   const current = state.jobs.find((j) => j.id === selected) ?? state.jobs[0];
@@ -89,7 +105,8 @@ export function Jobs(props: PanelProps) {
         <aside>
           <h2>독일 공고 검색</h2>
           <p>
-            최근 목록 한 페이지에서 독일어·영어 검색어로 찾습니다. 공고 유효성은
+            Arbeitnow 최근 목록을 최대 3페이지까지 순서대로 조회해 독일어·영어
+            검색어로 찾습니다. 목록에 있다고 현재 모집 중이라는 뜻은 아니므로
             원문에서 확인하세요.
           </p>
           <form
@@ -99,7 +116,7 @@ export function Jobs(props: PanelProps) {
               run(async () =>
                 setFeed(
                   feedSchema.parse(
-                    await request('/discover', { query, location }),
+                    await request('/discover', { query, location, pages }),
                   ),
                 ),
               );
@@ -121,6 +138,17 @@ export function Jobs(props: PanelProps) {
                 onChange={(e) => setLocation(e.target.value)}
               />
             </label>
+            <label>
+              조회 페이지 수 (최대 3)
+              <select
+                value={pages}
+                onChange={(e) => setPages(Number(e.target.value))}
+              >
+                <option value={1}>1페이지</option>
+                <option value={2}>2페이지</option>
+                <option value={3}>3페이지</option>
+              </select>
+            </label>
             <button>최근 공고 검색</button>
           </form>
           <p>
@@ -136,8 +164,13 @@ export function Jobs(props: PanelProps) {
           {feed && (
             <>
               <small>조회 {feed.collected}</small>
+              <p role="status">{coverageText(feed.coverage)}</p>
               {!feed.items.length && (
-                <p>최근 목록에 일치하는 결과가 없습니다.</p>
+                <p>
+                  조회한 {feed.coverage.pagesSearched}페이지(
+                  {feed.coverage.recordsScanned}건)에는 일치하는 결과가 없습니다.
+                  독일 전체에 해당 공고가 없다는 뜻은 아닙니다.
+                </p>
               )}
               {feed.items.map((f) => (
                 <div key={f.url} className="record">
