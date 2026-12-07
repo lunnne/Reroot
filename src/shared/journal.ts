@@ -1,0 +1,168 @@
+import { z } from 'zod';
+
+export const kinds = [
+  'objective',
+  'education',
+  'employment',
+  'achievement',
+  'project',
+  'technical',
+  'transferable',
+  'language',
+  'certification',
+  'interest',
+  'industry',
+  'environment',
+  'location',
+  'hours',
+  'salary',
+  'transition',
+  'unwanted',
+] as const;
+export const modes = ['fact', 'mandatory', 'preferred', 'explore'] as const;
+export const factInput = z.strictObject({
+  kind: z.enum(kinds),
+  mode: z.enum(modes),
+  text: z.string().trim().min(1).max(2000),
+  quote: z.string().max(2000),
+  source: z.enum(['manual', 'cv', 'interview']),
+});
+export const factSchema = factInput.extend({ id: z.uuid() });
+export type Fact = z.infer<typeof factSchema>;
+export const turnSchema = z.object({
+  id: z.string(),
+  question: z.string(),
+  answer: z.string(),
+  skipped: z.boolean(),
+});
+export type Turn = z.infer<typeof turnSchema>;
+export const requirement = z.object({
+  quote: z.string().min(1).max(2000),
+  kind: z.enum(['mandatory', 'preferred', 'responsibility', 'unclear']),
+});
+export const review = z.object({
+  quote: z.string().min(1),
+  status: z.enum(['met', 'partial', 'gap', 'unknown']),
+  evidenceIds: z.array(z.uuid()).max(24),
+});
+export const sourceUrl = z.union([
+  z.literal(''),
+  z
+    .url({ protocol: /^https$/ })
+    .max(2000)
+    .refine((v) => {
+      const u = new URL(v);
+      return !u.username && !u.password;
+    }),
+]);
+const reviewedRequirement = review.extend({
+  kind: requirement.shape.kind.optional(),
+  reason: z.string().max(2000).optional(),
+});
+export const jobInput = z.strictObject({
+  title: z.string().trim().min(1).max(250),
+  company: z.string().trim().max(250),
+  url: sourceUrl,
+  description: z.string().trim().min(1).max(32000),
+});
+export const jobSchema = jobInput.extend({
+  id: z.uuid(),
+  collected: z.string(),
+  disposition: z.enum(['open', 'saved', 'dismissed']),
+  feedback: z.string().max(1000),
+  requirements: z.array(requirement),
+  reviews: z.array(reviewedRequirement),
+  profileKey: z.string(),
+  constraints: z.array(
+    z.object({ id: z.uuid(), status: z.enum(['met', 'gap', 'unknown']) }),
+  ),
+});
+export type Job = z.infer<typeof jobSchema>;
+export const insightSchema = z.object({
+  points: z
+    .array(
+      z.object({
+        title: z.string(),
+        description: z.string(),
+        ids: z.array(z.string()).min(1),
+        skill: z.string(),
+        value: z.string(),
+        limit: z.string(),
+        application: z.string(),
+      }),
+    )
+    .max(12),
+  directions: z
+    .array(
+      z.object({
+        title: z.string(),
+        band: z.enum(['ready', 'stretch', 'future']),
+        ids: z.array(z.string()).min(1),
+        reason: z.string(),
+        uncertainty: z.string(),
+        development: z.string(),
+        de: z.string(),
+        en: z.string(),
+      }),
+    )
+    .max(12),
+});
+export type Insights = z.infer<typeof insightSchema>;
+export const journalSchema = z.object({
+  revision: z.number(),
+  profileKey: z.string(),
+  facts: z.array(factSchema),
+  turns: z.array(turnSchema),
+  jobs: z.array(jobSchema),
+  insights: insightSchema,
+  usage: z.object({
+    spent: z.number(),
+    held: z.number(),
+    aiConfigured: z.boolean(),
+  }),
+});
+export type Journal = z.infer<typeof journalSchema>;
+const id = z.uuid();
+export const commandSchema = z.discriminatedUnion('action', [
+  z.strictObject({
+    action: z.literal('fact'),
+    id: id.optional(),
+    fact: factInput,
+  }),
+  z.strictObject({ action: z.literal('remove'), id }),
+  z.strictObject({
+    action: z.literal('turn'),
+    question: z.string().min(1).max(500),
+    answer: z.string().trim().max(2000),
+    skipped: z.boolean(),
+  }),
+  z.strictObject({ action: z.literal('job'), job: jobInput }),
+  z.strictObject({
+    action: z.literal('review'),
+    id,
+    reviews: z.array(reviewedRequirement).max(120),
+    constraints: jobSchema.shape.constraints.max(100),
+  }),
+  z.strictObject({
+    action: z.literal('disposition'),
+    id,
+    status: jobSchema.shape.disposition,
+    feedback: z.string().max(1000),
+  }),
+]);
+export type Command = z.infer<typeof commandSchema>;
+export const commandEnvelope = z.strictObject({
+  revision: z.int().nonnegative(),
+  command: commandSchema,
+});
+export const researchSchema = z.object({
+  title: z.string(),
+  company: z.string(),
+  url: sourceUrl,
+  location: z.string(),
+  excerpt: z.string(),
+});
+export const feedSchema = z.object({
+  items: z.array(researchSchema),
+  collected: z.string(),
+});

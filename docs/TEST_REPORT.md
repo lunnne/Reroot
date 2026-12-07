@@ -1,4 +1,17 @@
-# Milestone 0 verification
+# Verification history
+
+## Milestone 1, 2026-12-07
+
+| Command | Observed result |
+|---|---|
+| `npm run typecheck`, `npm run lint`, `npm test` | PASS on Windows. The offline suite passed 20 tests and skipped two opt-in network tests. Node reported that its SQLite API is experimental. |
+| `node node_modules/vitest/vitest.mjs run tests/unit/live-feed.test.ts` with `REROOT_LIVE_FEED=1` | PASS, one live connector test. The Windows host needed its system CA. No credentials were used. |
+| `node node_modules/vitest/vitest.mjs run tests/unit/history.test.ts` with `REROOT_LIVE_FEED=1` | The new live case was NOT VERIFIED. The follow-up network permission was declined. The offline cases ran in the default suite. |
+| `npm run build` and the two Playwright projects | Earlier standalone runs passed the production build, seven built-preview tests and two isolated journal tests. |
+
+The journal tests apply all migrations to a fresh local D1 directory. Only synthetic identity and CV data enter browser test storage. The optional real-job test reads two source lines into an in-memory SQLite fixture. Paid AI usage was $0. The provider reconciliation tests use controlled responses. Live OpenAI output, production Access and Codex Cloud execution were not verified.
+
+## Milestone 0 verification
 
 Date: 2026-12-04 (Europe/Berlin). Host: Windows with Node.js 22.23.2. The original foundation checks preceded Git initialization. The lockfile uses npm 11.21.3.
 

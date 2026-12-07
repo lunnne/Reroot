@@ -14,6 +14,7 @@ The owner wants to start job searching immediately and is willing to spend longe
 - Exit: actual owner can analyze a real job, inspect evidence, open original and save it; result persists after reload; tests run. Begin using it to apply manually.
 
 ## Milestone 2 — Days 4–6: search and application
+The first Arbeitnow page adapter was brought forward into Milestone 1 at the owner's request. Start the next phase with real-job acceptance and labeled examples. Broader discovery and application tracking remain in this milestone.
 - Evaluate a licensed connector (Arbeitnow candidate) for bilingual discovery, deduplication and a real shortlist. Add further sources only if licensing permits and measured coverage improves. Implement verification states, versioned ranking, hard filters, feedback and application tracker/draft.
 - Exit: source errors disclosed, no invented jobs, useful shortlist measured against first labeled examples, actual application workflow tested.
 

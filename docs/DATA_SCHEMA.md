@@ -1,7 +1,21 @@
 # REROOT — Data schema and ownership
 v0.1 · D1/SQLite logical schema; implement incrementally through migrations
 
-## Conventions
+## Implemented journal storage
+The tables below this implementation note describe the target schema. The implemented migrations through `0003_cached_usage.sql` are authoritative for the local journal.
+
+| Current table | Stored information |
+|---|---|
+| users, journal_changes | Access membership and per-owner revision sequence. A trigger enforces consecutive revisions in the same transaction as each write. |
+| career_facts, interview_turns | Confirmed typed facts, source excerpts and preference strengths. Answers and skips persist separately from facts. |
+| career_insights | Per-owner strengths and preliminary directions referencing profile IDs. Editing a fact recomputes deterministic insights. |
+| opportunities | Per-owner source snapshot, collection time, canonicalized content fingerprint, quoted requirements, evidence-linked reviews, constraints, profile hash, disposition and latest feedback. Exact duplicate snapshots are unique within each owner. |
+| ai_usage | Request ID, owner, UTC time, task and prompt revision, model, price revision, reservation, reconciled estimated charge, input, cached input and output tokens. A null actual charge retains the reservation. Eligible validated outputs are cached per owner and input digest. |
+
+Validated JSON aggregates keep the first journal transaction compact. Cross-record evidence references are validated against the authenticated owner's profile on write. A changed profile hash marks older reviews for re-evaluation. Feedback currently retains the latest note. Shared licensed listings, append-only feedback history, exports and administrative reconciliation are later work.
+
+## Target schema conventions
+
 UUID text primary keys (server generated), UTC ISO timestamps, explicit foreign keys/indexes, integer micro-USD for budget, version counters for mutable profiles. All user-private rows have non-null user_id and owner-scoped repository methods; use composite foreign keys `(user_id,id)` for private relationships, not just application checks. Global jobs may be visible only under source license. No client-controlled owner IDs. Use transactions/atomic D1 batch where supported. JSON fields are validated by versioned Zod schemas; do not make all data an unstructured conversation blob.
 
 ## Identity and private memory

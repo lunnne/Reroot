@@ -1,32 +1,118 @@
-import { StrictMode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { journalSchema, type Command, type Journal } from '../shared/journal';
+import { Profile, Interview, Library } from './Profile';
+import { Jobs } from './Jobs';
+import { request } from './client';
 import './styles.css';
 
-const root = document.getElementById('root');
-if (!root) throw new Error('Application root is missing.');
-
-const berlinDate = new Intl.DateTimeFormat('ko-KR', {
-  dateStyle: 'full',
-  timeZone: 'Europe/Berlin',
-}).format();
-
-createRoot(root).render(
-  <StrictMode>
+const pages = ['경력 노트', '인터뷰', '강점과 진로', '공고 연구'] as const;
+function Workspace() {
+  const [state, setState] = useState<Journal>(),
+    [page, setPage] = useState<(typeof pages)[number]>('경력 노트');
+  const [message, setMessage] = useState(''),
+    [busy, setBusy] = useState(true);
+  const lock = useRef(false);
+  async function refresh() {
+    setState(journalSchema.parse(await request('')));
+  }
+  async function handle(task: () => Promise<void>) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setMessage('');
+    try {
+      await task();
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : '연결을 확인하세요.');
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    void handle(refresh);
+  }, []);
+  const run = (task: () => Promise<void>) => {
+    void handle(task);
+  };
+  async function save(command: Command) {
+    if (!state) return;
+    const updated = journalSchema.parse(
+      await request('', { revision: state.revision, command }),
+    );
+    setState(updated);
+    setMessage('기록을 저장했습니다.');
+  }
+  const date = new Intl.DateTimeFormat('ko-KR', {
+    dateStyle: 'full',
+    timeZone: 'Europe/Berlin',
+  }).format();
+  return (
     <div className="edition">
       <header className="masthead">
-        <p className="wordmark" lang="en">REROOT</p>
-        <p>{berlinDate} · 베를린</p>
+        <p className="wordmark" lang="en">
+          REROOT
+        </p>
+        <p>{date} · 베를린</p>
       </header>
-      <main>
-        <div className="lead">
-          <h1>오늘의 커리어 탐색</h1>
-          <p>아직 공고를 분석한 기록이 없습니다.</p>
-        </div>
-        <section aria-labelledby="workspace-status">
-          <h2 id="workspace-status">작업 공간</h2>
-          <p>공고 입력과 경력 근거를 연결하는 기능을 준비 중입니다.</p>
-        </section>
-      </main>
+      <div role="status" aria-live="polite">
+        {busy ? '불러오는 중…' : message}
+      </div>
+      {!state ? (
+        <main>
+          <div>
+            <h1>오늘의 커리어 탐색</h1>
+            <p>개인 기록은 작업 공간에 연결한 뒤 열 수 있습니다.</p>
+            <button disabled={busy} onClick={() => run(refresh)}>
+              다시 연결
+            </button>
+          </div>
+        </main>
+      ) : (
+        <>
+          <nav aria-label="연구 노트">
+            {pages.map((p) => (
+              <button
+                key={p}
+                disabled={busy}
+                aria-current={page === p ? 'page' : undefined}
+                onClick={() => {
+                  setPage(p);
+                  setMessage('');
+                }}
+              >
+                {p}
+              </button>
+            ))}
+          </nav>
+          <main className="workspace">
+            <fieldset disabled={busy} aria-label={page}>
+              {page === '경력 노트' ? (
+                <Profile {...{ state, save, run, refresh }} />
+              ) : page === '인터뷰' ? (
+                <Interview {...{ state, save, run, refresh }} />
+              ) : page === '강점과 진로' ? (
+                <Library {...{ state, save, run, refresh }} />
+              ) : (
+                <Jobs {...{ state, save, run, refresh }} />
+              )}
+            </fieldset>
+          </main>
+          <footer>
+            AI 요청{' '}
+            {state.usage.aiConfigured
+              ? '사용 설정됨'
+              : '미설정 · 수동 분석 가능'}{' '}
+            · 이번 달 내 예상 사용액 ${(state.usage.spent / 1000000).toFixed(4)}{' '}
+            · 정산 대기 ${(state.usage.held / 1000000).toFixed(4)} · 전체 월
+            목표 $20 / 한도 $30
+          </footer>
+        </>
+      )}
     </div>
-  </StrictMode>,
-);
+  );
+}
+const root = document.getElementById('root');
+if (!root) throw new Error('Application root is missing.');
+createRoot(root).render(<Workspace />);

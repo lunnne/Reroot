@@ -2,9 +2,9 @@
 
 REROOT is a private career navigation workspace for immigrants changing careers in Germany. The Korean interface preserves German and English source material. The first release is for one owner, with explicit ownership in the data model.
 
-## Milestone 0
+## Current milestone
 
-The foundation contains a React editorial shell, a Hono API on Cloudflare Workers, and a local D1 migration for workspace membership. The shell can be opened locally without credentials. A request to the API requires a valid Cloudflare Access JWT and a provisioned membership. No local authentication bypass is implemented.
+The local career journal supports confirmed profile evidence, CV text and PDF input, a resumable interview, career directions and saved job reviews. The Arbeitnow connector reads a recent feed page on demand. A saved opportunity combines a user-provided job snapshot, source quotes, requirement decisions and evidence references. See [the Milestone 1 report](MILESTONE_1_REPORT.md) for what has been tested and the remaining acceptance checks.
 
 ## Development in Codex Desktop or Codex Cloud
 
@@ -18,10 +18,14 @@ For Codex Cloud, set the Linux environment setup command to `bash scripts/setup-
 npm install --global npm@11.21.3
 npm ci
 npm run db:migrate:local
-npm run dev
+npm run dev:journal
 ```
 
 Open [the local workspace](http://127.0.0.1:5173) on the machine running the server. In Cloud, use the task environment's browser or run the browser checks below. The server binds to loopback. Local D1 state is under `.wrangler/state` and is specific to the machine.
+
+Use `dev:journal` on a trusted local machine for a single local development identity. Use synthetic data on shared machines and in Cloud tests. Keep the journal port private. The default `npm run dev` and the built Worker require a verified Cloudflare Access token and a provisioned membership. Git transfers code and migrations between environments. Private career records remain in each environment's D1 database.
+
+To try the journal, confirm one CV excerpt in the profile, record an interview answer, and open the strengths library. Under job research, enter the title, an HTTPS source and the actual requirements on separate lines. Review mandatory conditions, select confirmed evidence for each supported requirement, save the review and the opportunity, then reload. Text PDFs are supported up to 5 MiB and 20 pages. For image-only PDFs or complex layouts paste reviewed text.
 
 ```sh
 npx playwright install chromium
@@ -32,12 +36,25 @@ On Linux images that need Chromium system libraries, use `npx playwright install
 
 If the managed shell cannot stop the preview subprocess, start it separately with `npm run preview -- --port 4175` and set `REROOT_TEST_REUSE_SERVER=1` for the test command. Set `REROOT_TEST_PORT` when using a different preview port.
 
+## Optional AI configuration
+
+The manual journal requires no key. For an approved AI evaluation, put `OPENAI_API_KEY` and a single-line JSON `AI_POLICY` in the ignored local `.dev.vars`, then restart the server. Use environment-specific Worker secrets for a future approved private release. The policy requires a `default` object and accepts separate `cv`, `interview`, `insights` and `match` overrides with the same fields.
+
+| Policy field | Value to supply |
+|---|---|
+| `model`, `contextTokens` | Exact project-accessible model ID and its verified full context window. |
+| `priceVersion`, `validUntil` | Operator's rate-sheet revision and UTC expiry in ISO 8601 format ending in Z. |
+| `inputPerMillion`, `cachedInputPerMillion`, `outputPerMillion` | Integer micro-USD per million tokens for the selected model, billing tier and context. For example, USD 1 per million is represented by 1000000. Supply conservative rates covering every supported input length. |
+
+Confirm model availability, supported structured output and current official prices before enabling the model. Choose reasoning models for interpretation and evaluate extraction accuracy before selecting a cheaper override. Keep one paid environment per dedicated provider project and ledger. Reservations assume standard text requests with no tools. [OpenAI pricing](https://developers.openai.com/api/docs/pricing)
+
 ## Repository layout
 
-- `src/web` contains the Korean workspace shell and editorial styles.
+- `src/web` contains the Korean workspace, local PDF reader and editorial styles.
+- `src/shared` contains journal contracts, evidence matching and recommendation rules.
 - `src/worker` contains the API and Access verification.
 - `migrations` contains versioned D1 SQL.
-- `tests` contains JWT verification and built-app browser checks.
+- `tests` covers JWT verification, SQLite repositories, provider boundaries, the built Worker and isolated local journal journeys. The journal suite uses the next port after the preview port.
 - `.github/workflows/ci.yml` verifies Windows and Linux without cloud credentials or a deployment.
 - `docs` contains the product specifications, milestone review, and test report.
 - [PROGRESS.md](PROGRESS.md) tracks milestone outcomes, verification and outstanding work.
@@ -47,7 +64,7 @@ If the managed shell cannot stop the preview subprocess, start it separately wit
 
 The checked-in configuration is local. It has a synthetic D1 ID, disables workers.dev and preview URLs, and defines no deployed route. A future private release requires separate D1 resources, an Access-protected hostname, issuer and application audience configuration, membership provisioning from verified claims, and anonymous/alternate-route denial checks. Keep local settings in the ignored `.dev.vars`; start with `.dev.vars.example`. Do not put keys or personal data in Git, chat, logs, or public assets.
 
-The GitHub workflow is ready for an authorized private repository. Repository creation, remote pushes, account verification, paid provider calls, and deployment require their respective access or approval. Cloudflare account settings and external provider access remain unverified.
+The private GitHub workflow builds and tests without deployment. Private staging Access, live model output and provider billing remain release checks. The free Arbeitnow endpoint has been exercised separately.
 
 Keep the tracked `.dev.vars.example` limited to setting names and empty values. Use an ignored `.dev.vars` for local Worker settings. Supply future staging and production provider keys through the corresponding Workers Secrets environment. Browser-exposed `VITE_*` variables must contain public values only.
 

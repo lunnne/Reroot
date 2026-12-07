@@ -72,7 +72,21 @@ Create run row with unique `(user_id, kind, idempotency_key)`. Workflow stages: 
 ## 7. Deployment and platform checks
 Local dev with simulated D1 bindings, nonpersonal fixtures; separate private staging and production resources. Worker secrets via Wrangler, `.dev.vars` ignored. Configure custom hostname behind Access, disable or protect alternate workers.dev/preview routes, check anonymous HTTP denial before uploading personal data. Apply migrations after backup. Deployment requires owner approval. Cloudflare plan already Paid per owner; account, domain, remaining quota and service bindings unverified. Confirm current pricing/limits and test actual endpoints.
 
+## Implemented journal slice, 2026-12-07
+
+React sends same-origin JSON commands to Hono. The API resolves the Access subject to a D1 user, reads an owner-scoped snapshot, validates a command and commits it with an expected revision. The browser never supplies the owner ID. Source URLs are links opened by the reader. The Worker fetches only fixed provider endpoints.
+
+| Route | Responsibility |
+|---|---|
+| GET /api/journal | Load profile facts, interview history, interpretations, opportunity reviews and personal spend. |
+| POST /api/journal | Confirm, edit or remove a fact, answer or skip a question, record a job snapshot, review or change its disposition. |
+| POST /api/journal/discover | Fetch one bounded Arbeitnow page. Normalize and filter locally to keep search terms private. Return source links and collection time. |
+| POST /api/journal/ai | Validate one explicitly requested task, reserve spend, call Responses, validate and reconcile. An insight write checks the original journal revision. |
+
+Profiles and pasted jobs are private D1 data. Provider leads are transient. Source verification remains manual. PDF.js extracts text locally and the UI sends only the selected text for an explicit AI request. The journal uses the same service and contracts in local development and production. Only the identity source changes in explicit loopback development mode. Browser journeys run against a fresh locally migrated D1 directory.
+
 ## 8. Official references checked 2026-12-04
+
 - https://developers.cloudflare.com/workers/framework-guides/web-apps/react/
 - https://developers.cloudflare.com/workers/vite-plugin/tutorial/
 - https://developers.cloudflare.com/workers/platform/limits/

@@ -3,11 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": "22.23.2", "npm": "11.21.3" },
+  "engines": {
+    "node": "22.23.2",
+    "npm": "11.21.3"
+  },
   "packageManager": "npm@11.21.3",
   "dependencies": {
     "hono": "^4",
     "jose": "^6",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19",
     "react-dom": "^19",
     "zod": "^4"
@@ -27,17 +31,20 @@
     "vitest": "^4.1.12",
     "wrangler": "^4"
   },
-  "overrides": { "ws": "^8.23.0" },
+  "overrides": {
+    "ws": "^8.23.0"
+  },
   "scripts": {
     "verify": "npm run typecheck && npm run lint && npm test && npm run db:migrate:local && npm run build && npm run test:e2e",
     "dev": "vite --host 127.0.0.1 --strictPort",
+    "dev:journal": "vite --mode journal --host 127.0.0.1 --strictPort",
     "preview": "vite preview --host 127.0.0.1 --strictPort",
     "build": "vite build",
     "pretypecheck": "node -e \"require('node:fs').mkdirSync('.wrangler', { recursive: true })\"",
     "typecheck": "wrangler types .wrangler/worker.d.ts --strict-vars=false && tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test && playwright test --config playwright.journal.config.ts",
     "db:migrate:local": "wrangler d1 migrations apply DB --local"
   }
 }

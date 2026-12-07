@@ -1,0 +1,311 @@
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { Hono } from 'hono';
+import { z } from 'zod';
+import { beforeEach, afterEach, expect, it, vi } from 'vitest';
+import journal, { type Runtime } from '../../src/worker/journal';
+import { journalSchema } from '../../src/shared/journal';
+import { ServiceIssue } from '../../src/worker/ai';
+
+// Exercise the actual Hono repositories over SQLite. Authentication is injected only in this test harness.
+let sql: DatabaseSync;
+beforeEach(() => {
+  sql = new DatabaseSync(':memory:');
+  for (const name of [
+    '0001_users.sql',
+    '0002_journal.sql',
+    '0003_cached_usage.sql',
+  ])
+    sql.exec(readFileSync('migrations/' + name, 'utf8'));
+  for (const user of ['owner', 'other'])
+    sql
+      .prepare(
+        'INSERT INTO users(id,auth_issuer,auth_subject,created_at) VALUES(?,?,?,?)',
+      )
+      .run(user, 'test', user, 'test');
+});
+afterEach(() => {
+  sql.close();
+  vi.unstubAllGlobals();
+});
+function client(
+  user: string,
+  route = '',
+  bindings: Record<string, string> = {},
+) {
+  const app = new Hono<Runtime>();
+  app.use('*', async (c, next) => {
+    c.set('userId', user);
+    await next();
+  });
+  app.route('/api/journal', journal);
+  app.onError((e, c) =>
+    c.json({ error: 'test' }, e instanceof ServiceIssue ? e.status : 400),
+  );
+  class Statement {
+    args: SQLInputValue[] = [];
+    constructor(readonly query: string) {}
+    bind(...args: SQLInputValue[]) {
+      this.args = args;
+      return this;
+    }
+    first(field: string) {
+      return sql.prepare(this.query).get(...this.args)?.[field] ?? null;
+    }
+    run() {
+      return { meta: sql.prepare(this.query).run(...this.args) };
+    }
+    execute() {
+      const stmt = sql.prepare(this.query);
+      if (this.query.startsWith('SELECT'))
+        return { results: stmt.all(...this.args) };
+      return { results: [], meta: stmt.run(...this.args) };
+    }
+  }
+  const db = {
+    prepare: (q: string) => new Statement(q),
+    batch: (statements: Statement[]) => {
+      sql.exec('BEGIN');
+      try {
+        const results = statements.map((s) => s.execute());
+        sql.exec('COMMIT');
+        return results;
+      } catch (e) {
+        sql.exec('ROLLBACK');
+        throw e;
+      }
+    },
+  };
+  return (revision?: number, command?: unknown, origin = 'http://localhost') =>
+    app.request(
+      'http://localhost/api/journal' + route,
+      revision === undefined
+        ? {}
+        : {
+            method: 'POST',
+            headers: { Origin: origin, 'Content-Type': 'application/json' },
+            body: JSON.stringify(
+              route === '/ai' ? command : { revision, command },
+            ),
+          },
+      { DB: db, ...bindings },
+    );
+}
+it('denies foreign job writes, foreign evidence, stale revisions, duplicate snapshots and cross-origin changes', async () => {
+  const owner = client('owner'),
+    other = client('other');
+  const job = {
+    title: 'Synthetic role',
+    company: '',
+    description: 'SQL required',
+    url: '',
+  };
+  const create = { action: 'job', job };
+  const first = await owner(0, create);
+  expect(first.status).toBe(200);
+  const snapshot = journalSchema.parse(await first.json());
+  const id = snapshot.jobs[0]!.id;
+  expect(journalSchema.parse(await (await other()).json()).jobs).toEqual([]);
+  expect(
+    (
+      await other(0, {
+        action: 'disposition',
+        id,
+        status: 'dismissed',
+        feedback: '',
+      })
+    ).status,
+  ).toBe(404);
+  expect((await owner(0, create)).status).toBe(409);
+  expect((await owner(1, create)).status).toBeGreaterThanOrEqual(400);
+  expect((await owner(1, create, 'https://foreign.example')).status).toBe(403);
+  const fact = {
+    kind: 'technical',
+    mode: 'fact',
+    text: 'SQL',
+    quote: '',
+    source: 'manual',
+  };
+  const foreign = journalSchema.parse(
+    await (await other(0, { action: 'fact', fact })).json(),
+  ).facts[0]!;
+  await owner(1, { action: 'fact', fact });
+  const bad = await owner(2, {
+    action: 'review',
+    id,
+    constraints: [],
+    reviews: [
+      { quote: 'SQL required', status: 'met', evidenceIds: [foreign.id] },
+    ],
+  });
+  expect(bad.status).toBe(422);
+  expect(journalSchema.parse(await (await owner()).json()).revision).toBe(2);
+});
+
+it.skipIf(process.env.REROOT_LIVE_FEED !== '1')(
+  'reviews and reopens actual source requirements with an isolated synthetic profile',
+  async () => {
+    const response = await fetch(
+      'https://www.arbeitnow.com/api/job-board-api',
+      { signal: AbortSignal.timeout(12000), redirect: 'error' },
+    );
+    expect(response.status).toBe(200);
+    const feed = z
+      .object({
+        data: z.array(
+          z.object({
+            title: z.string(),
+            company_name: z.string(),
+            url: z.url(),
+            description: z.string(),
+          }),
+        ),
+      })
+      .parse(await response.json());
+    // Use two actual list items transiently. Never write provider copy to fixtures or logs.
+    const candidates = feed.data.map((row) => ({
+      row,
+      quotes: [...row.description.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)]
+        .map((m) =>
+          m[1]!
+            .replace(/<[^>]*>/g, '')
+            .replace(/&nbsp;/g, ' ')
+            .replace(/&amp;/g, '&')
+            .trim(),
+        )
+        .filter(
+          (line) =>
+            line.length > 10 && line.length < 500 && !line.includes('\n'),
+        ),
+    }));
+    const selected = candidates.find(
+      ({ quotes }) => quotes.length >= 2 && quotes[0] !== quotes[1],
+    );
+    expect(selected).toBeDefined();
+    const { row, quotes } = selected!;
+    const owner = client('owner');
+    expect(
+      (
+        await owner(0, {
+          action: 'fact',
+          fact: {
+            kind: 'project',
+            mode: 'fact',
+            text: 'Documented software handovers',
+            quote: '',
+            source: 'manual',
+          },
+        })
+      ).status,
+    ).toBe(200);
+    const added = await owner(1, {
+      action: 'job',
+      job: {
+        title: row.title,
+        company: row.company_name,
+        url: row.url,
+        description: quotes.slice(0, 2).join('\n'),
+      },
+    });
+    const job = journalSchema.parse(await added.json()).jobs[0]!;
+    expect(job.requirements).toHaveLength(2);
+    const reviews = job.requirements.map((r) => ({
+      quote: r.quote,
+      status: 'unknown',
+      evidenceIds: [],
+    }));
+    expect(
+      (
+        await owner(2, {
+          action: 'review',
+          id: job.id,
+          reviews,
+          constraints: [],
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await owner(3, {
+          action: 'disposition',
+          id: job.id,
+          status: 'saved',
+          feedback: '',
+        })
+      ).status,
+    ).toBe(200);
+    const reopened = journalSchema.parse(await (await owner()).json()).jobs[0]!;
+    expect(reopened).toMatchObject({
+      title: row.title,
+      url: row.url,
+      reviews,
+      disposition: 'saved',
+    });
+    expect(reopened.profileKey).not.toBe('');
+  },
+  20000,
+);
+
+it('reserves before a provider call, reconciles cached tokens, reuses results and holds uncertain requests', async () => {
+  const bindings = {
+    OPENAI_API_KEY: 'synthetic',
+    AI_POLICY: JSON.stringify({
+      default: {
+        model: 'synthetic',
+        priceVersion: 'test',
+        validUntil: '2099-01-01T00:00:00Z',
+        contextTokens: 2000,
+        inputPerMillion: 1000000,
+        cachedInputPerMillion: 500000,
+        outputPerMillion: 2000000,
+      },
+    }),
+  };
+  const ask = client('owner', '/ai', bindings);
+  const provider = vi.fn((url: string) => {
+    if (url.endsWith('/models/synthetic'))
+      return Promise.resolve(Response.json({ id: 'synthetic' }));
+    expect(
+      sql.prepare('SELECT count(*) n FROM ai_usage WHERE actual IS NULL').get()
+        ?.n,
+    ).toBe(1);
+    return Promise.resolve(
+      Response.json({
+        status: 'completed',
+        usage: {
+          input_tokens: 100,
+          input_tokens_details: { cached_tokens: 20 },
+          output_tokens: 10,
+        },
+        output: [
+          {
+            type: 'message',
+            content: [
+              {
+                type: 'output_text',
+                text: JSON.stringify({ question: 'What was your role?' }),
+              },
+            ],
+          },
+        ],
+      }),
+    );
+  });
+  vi.stubGlobal('fetch', provider);
+  expect((await ask(0, { task: 'interview' })).status).toBe(200);
+  expect(
+    sql.prepare('SELECT actual,cached_tokens FROM ai_usage').get(),
+  ).toMatchObject({ actual: 110, cached_tokens: 20 });
+  expect((await ask(0, { task: 'interview' })).status).toBe(200);
+  expect(provider).toHaveBeenCalledTimes(2);
+  provider.mockImplementation((url: string) =>
+    url.endsWith('/models/synthetic')
+      ? Promise.resolve(Response.json({ id: 'synthetic' }))
+      : Promise.reject(new Error('synthetic timeout')),
+  );
+  expect((await ask(0, { task: 'cv', text: 'Sample' })).status).toBe(502);
+  expect(
+    sql.prepare('SELECT reservation FROM ai_usage WHERE actual IS NULL').get()
+      ?.reservation,
+  ).toBe(6400);
+});

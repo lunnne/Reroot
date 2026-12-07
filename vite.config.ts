@@ -7,8 +7,19 @@ import { defineConfig } from 'vite';
 process.env.CLOUDFLARE_DEV_REGISTRY_PATH ??= fileURLToPath(
   new URL('./.wrangler/dev-registry', import.meta.url),
 );
-process.env.WRANGLER_LOG_PATH ??= fileURLToPath(new URL('./.wrangler/logs', import.meta.url));
+process.env.WRANGLER_LOG_PATH ??= fileURLToPath(
+  new URL('./.wrangler/logs', import.meta.url),
+);
 // No application behavior depends on simulated request geolocation.
 process.env.CLOUDFLARE_CF_FETCH_ENABLED ??= 'false';
 
-export default defineConfig({ plugins: [react(), cloudflare()] });
+export default defineConfig({
+  plugins: [
+    react(),
+    cloudflare({
+      persistState: process.env.REROOT_TEST_STATE
+        ? { path: process.env.REROOT_TEST_STATE }
+        : true,
+    }),
+  ],
+});

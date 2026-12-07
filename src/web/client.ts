@@ -1,0 +1,78 @@
+import type { Command, Journal } from '../shared/journal';
+export const labels = {
+  objective: '커리어 목표',
+  education: '교육',
+  employment: '근무 이력',
+  achievement: '책임과 성과',
+  project: '프로젝트',
+  technical: '기술',
+  transferable: '전이 가능한 역량',
+  language: '언어와 실무 경험',
+  certification: '자격증',
+  interest: '관심 분야',
+  industry: '선호 산업',
+  environment: '근무 환경',
+  location: '근무 지역',
+  hours: '근무 시간',
+  salary: '희망 급여',
+  transition: '전환 목표',
+  unwanted: '원하지 않는 역할·조건',
+};
+export const modesKo = {
+  fact: '확인한 사실',
+  mandatory: '필수 조건',
+  preferred: '조정 가능한 선호',
+  explore: '탐색 관심사',
+};
+const errors: Record<string, string> = {
+  ACCESS_UNAVAILABLE: '비공개 작업 공간에 연결하려면 Access 설정이 필요합니다.',
+  UNAUTHORIZED: '로그인 후 다시 열어 주세요.',
+  FORBIDDEN: '등록된 작업 공간 멤버만 열 수 있습니다.',
+  STALE_REVISION: '다른 창에서 변경했습니다. 새로고침 후 다시 검토하세요.',
+  DUPLICATE_JOB: '같은 공고 원문이 이미 기록되어 있습니다.',
+  PROFILE_REQUIRED: '먼저 경력 근거를 한 개 이상 확인하세요.',
+  INVALID_EVIDENCE: '충족 또는 부분 충족에는 확인한 경력 근거가 필요합니다.',
+  AI_NOT_CONFIGURED: '검증된 모델·가격과 서버 키 설정이 필요합니다.',
+  MODEL_UNAVAILABLE: '설정한 모델에 대한 프로젝트 접근 권한을 확인할 수 없습니다.',
+  AI_PROVIDER_ERROR: 'AI 요청이 실패했습니다. 비용이 확인될 때까지 예약액이 유지됩니다.',
+  AI_UNAVAILABLE_OR_INVALID: '응답을 확인할 수 없습니다. 사용액과 예약액을 확인하세요.',
+  AI_INCOMPLETE: 'AI 응답이 완료되지 않았습니다. 기록은 수동으로 검토할 수 있습니다.',
+  INVALID_AI_OUTPUT: 'AI 결과의 원문 또는 경력 근거를 확인할 수 없어 반영하지 않았습니다.',
+  INVALID_USAGE: '사용량을 확인할 수 없어 비용 예약을 유지합니다.',
+  SOURCE_UNAVAILABLE:
+    'Arbeitnow 응답을 확인할 수 없습니다. 다시 시도하거나 공고를 직접 입력하세요.',
+  BUDGET_LIMIT: '사용 한도에 도달했습니다. 수동 작업은 계속할 수 있습니다.',
+  CALL_LIMIT: '이 모델의 최대 요청 비용이 건별 한도를 넘습니다.',
+  INVALID_INPUT: '입력 길이와 형식을 확인하세요.',
+  SPLIT_REQUIREMENTS: '원문을 요건별 줄로 나누어 입력하세요.',
+};
+export async function request(path: string, body?: unknown): Promise<unknown> {
+  const res = await fetch(
+    '/api/journal' + path,
+    body === undefined
+      ? { cache: 'no-store' }
+      : {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+  );
+  const data: unknown = await res.json();
+  if (!res.ok) {
+    const code =
+      data && typeof data === 'object' && 'code' in data
+        ? String(data.code)
+        : '';
+    throw new Error(
+      errors[code] ??
+        '작업을 완료하지 못했습니다. 다시 시도하세요. (' + code + ')',
+    );
+  }
+  return data;
+}
+export interface PanelProps {
+  state: Journal;
+  save: (cmd: Command) => Promise<void>;
+  run: (task: () => Promise<void>) => void;
+  refresh: () => Promise<void>;
+}

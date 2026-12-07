@@ -1,0 +1,232 @@
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { z } from 'zod';
+import {
+  commandEnvelope,
+  factSchema,
+  turnSchema,
+  jobSchema,
+  insightSchema,
+  journalSchema,
+} from '../shared/journal';
+import type { Command, Journal } from '../shared/journal';
+import { extractLines, initialInsights } from '../shared/analysis';
+import { aiRequest, analyze, digest, policy, ServiceIssue } from './ai';
+import type { AIEnv } from './ai';
+import { discover } from './arbeitnow';
+
+export type Runtime = { Bindings: Env & AIEnv; Variables: { userId: string } };
+const journal = new Hono<Runtime>();
+const row = z.object({ content: z.string() });
+const readRows = <T>(rows: unknown[], schema: z.ZodType<T>) =>
+  rows.map((v) => schema.parse(JSON.parse(row.parse(v).content)));
+const revisionSQL =
+  'SELECT coalesce(max(revision),0) AS n FROM journal_changes WHERE user_id=?';
+async function load(
+  db: D1Database,
+  user: string,
+  env: AIEnv,
+): Promise<Journal> {
+  const queries = [
+    revisionSQL,
+    'SELECT content FROM career_facts WHERE user_id=? ORDER BY id',
+    'SELECT content FROM interview_turns WHERE user_id=? ORDER BY rowid',
+    'SELECT content FROM opportunities WHERE user_id=? ORDER BY rowid DESC',
+    'SELECT content FROM career_insights WHERE user_id=?',
+    "SELECT coalesce(sum(CASE WHEN created_at >= strftime('%Y-%m-01','now') THEN actual END),0) AS spent,coalesce(sum(CASE WHEN actual IS NULL THEN reservation END),0) AS held FROM ai_usage WHERE user_id=?",
+  ];
+  const [rev, facts, turns, jobs, insights, usage] = await db.batch<
+    Record<string, unknown>
+  >(queries.map((q) => db.prepare(q).bind(user)));
+  const profile = readRows(facts!.results, factSchema);
+  return journalSchema.parse({
+    revision: rev!.results[0]?.n,
+    facts: profile,
+    profileKey: await digest(profile),
+    turns: readRows(turns!.results, turnSchema),
+    jobs: readRows(jobs!.results, jobSchema),
+    insights:
+      readRows(insights!.results, insightSchema)[0] ?? initialInsights(profile),
+    usage: { ...usage!.results[0], aiConfigured: !!policy(env) },
+  });
+}
+function bump(db: D1Database, user: string, revision: number) {
+  return db
+    .prepare('INSERT INTO journal_changes(user_id,revision) VALUES(?,?)')
+    .bind(user, revision + 1);
+}
+async function mutate(
+  db: D1Database,
+  user: string,
+  state: Journal,
+  cmd: Command,
+) {
+  const writes = [bump(db, user, state.revision)];
+  const put = (sql: string, ...args: (string | number)[]) =>
+    writes.push(db.prepare(sql).bind(user, ...args));
+  const missing = () => new ServiceIssue('NOT_FOUND', 404);
+  if (cmd.action === 'fact' || cmd.action === 'remove') {
+    if (cmd.id && !state.facts.some((f) => f.id === cmd.id)) throw missing();
+    const id = cmd.id ?? crypto.randomUUID();
+    const facts = state.facts.filter((f) => f.id !== id);
+    if (cmd.action === 'remove')
+      put('DELETE FROM career_facts WHERE user_id=? AND id=?', id);
+    else {
+      const fact = { ...cmd.fact, id };
+      facts.push(fact);
+      put(
+        'INSERT INTO career_facts(user_id,id,content) VALUES(?,?,?) ON CONFLICT(user_id,id) DO UPDATE SET content=excluded.content',
+        id,
+        JSON.stringify(fact),
+      );
+    }
+    put(
+      'INSERT INTO career_insights(user_id,content) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET content=excluded.content',
+      JSON.stringify(initialInsights(facts)),
+    );
+    put('UPDATE ai_usage SET result=NULL WHERE user_id=?');
+  } else if (cmd.action === 'turn') {
+    if (!cmd.skipped && !cmd.answer)
+      throw new ServiceIssue('ANSWER_REQUIRED', 422);
+    if (state.turns.some((t) => t.question === cmd.question))
+      throw new ServiceIssue('ALREADY_ANSWERED', 409);
+    const turn = {
+      id: crypto.randomUUID(),
+      question: cmd.question,
+      answer: cmd.skipped ? '' : cmd.answer,
+      skipped: cmd.skipped,
+    };
+    put(
+      'INSERT INTO interview_turns(user_id,id,content) VALUES(?,?,?)',
+      turn.id,
+      JSON.stringify(turn),
+    );
+  } else if (cmd.action === 'job') {
+    const hash = await digest(
+      [cmd.job.title, cmd.job.company, cmd.job.url, cmd.job.description].map(
+        (v) => v.trim().toLowerCase().replace(/\s+/g, ' '),
+      ),
+    );
+    const job = jobSchema.parse({
+      ...cmd.job,
+      id: crypto.randomUUID(),
+      collected: new Date().toISOString(),
+      disposition: 'open',
+      feedback: '',
+      requirements: extractLines(cmd.job.description),
+      reviews: [],
+      constraints: [],
+      profileKey: '',
+    });
+    if (!job.requirements.length)
+      throw new ServiceIssue('SPLIT_REQUIREMENTS', 422);
+    put(
+      'INSERT INTO opportunities(user_id,id,fingerprint,content) VALUES(?,?,?,?)',
+      job.id,
+      hash,
+      JSON.stringify(job),
+    );
+  } else {
+    const job = state.jobs.find((j) => j.id === cmd.id);
+    if (!job) throw missing();
+    if (cmd.action === 'review') {
+      if (!state.facts.length) throw new ServiceIssue('PROFILE_REQUIRED', 422);
+      const quotes = new Set(cmd.reviews.map((r) => r.quote));
+      if (
+        quotes.size !== cmd.reviews.length ||
+        quotes.size !== job.requirements.length ||
+        job.requirements.some((r) => !quotes.has(r.quote))
+      )
+        throw new ServiceIssue('INVALID_REQUIREMENTS', 422);
+      const ids = new Set(
+        state.facts.filter((f) => f.mode === 'fact').map((f) => f.id),
+      );
+      for (const r of cmd.reviews) {
+        if (
+          r.evidenceIds.some((id) => !ids.has(id)) ||
+          (['met', 'partial'].includes(r.status) && !r.evidenceIds.length)
+        )
+          throw new ServiceIssue('INVALID_EVIDENCE', 422);
+      }
+      const required = state.facts.filter((f) => f.mode === 'mandatory');
+      if (
+        required.length !== cmd.constraints.length ||
+        required.some((f) => !cmd.constraints.some((c) => c.id === f.id))
+      )
+        throw new ServiceIssue('INVALID_CONSTRAINTS', 422);
+      Object.assign(job, {
+        requirements: job.requirements.map((r) => ({
+          ...r,
+          kind: cmd.reviews.find((v) => v.quote === r.quote)?.kind ?? r.kind,
+        })),
+        reviews: cmd.reviews,
+        constraints: cmd.constraints,
+        profileKey: state.profileKey,
+      });
+    } else
+      Object.assign(job, { disposition: cmd.status, feedback: cmd.feedback });
+    writes.push(
+      db
+        .prepare('UPDATE opportunities SET content=? WHERE user_id=? AND id=?')
+        .bind(JSON.stringify(job), user, job.id),
+    );
+  }
+  await db.batch(writes);
+}
+journal.use('*', async (c, next) => {
+  if (
+    c.req.method !== 'GET' &&
+    (c.req.header('Origin') !== new URL(c.req.url).origin ||
+      !c.req.header('Content-Type')?.startsWith('application/json'))
+  )
+    throw new ServiceIssue('ORIGIN_DENIED', 403);
+  await next();
+});
+journal.use(
+  '*',
+  bodyLimit({
+    maxSize: 256 * 1024,
+    onError: () => {
+      throw new ServiceIssue('BODY_TOO_LARGE', 422);
+    },
+  }),
+);
+journal.get('/', async (c) =>
+  c.json(await load(c.env.DB, c.get('userId'), c.env)),
+);
+journal.post('/', async (c) => {
+  const user = c.get('userId'),
+    db = c.env.DB;
+  const { revision, command } = commandEnvelope.parse(await c.req.json());
+  const state = await load(db, user, c.env);
+  if (state.revision !== revision)
+    throw new ServiceIssue('STALE_REVISION', 409);
+  await mutate(db, user, state, command);
+  return c.json(await load(db, user, c.env));
+});
+journal.post('/discover', async (c) => {
+  const { query, location } = z
+    .strictObject({ query: z.string().max(120), location: z.string().max(100) })
+    .parse(await c.req.json());
+  return c.json(await discover(query.trim(), location.trim()));
+});
+journal.post('/ai', async (c) => {
+  const req = aiRequest.parse(await c.req.json());
+  const user = c.get('userId'),
+    db = c.env.DB,
+    state = await load(db, user, c.env);
+  const out = await analyze(db, user, c.env, req, state);
+  if (req.task === 'insights') {
+    const checked = insightSchema.parse(out);
+    await db.batch([
+      bump(db, user, state.revision),
+      db
+        .prepare(
+          'INSERT INTO career_insights(user_id,content) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET content=excluded.content',
+        )
+        .bind(user, JSON.stringify(checked)),
+    ]);
+  }
+  return c.json(out);
+});
+export default journal;
