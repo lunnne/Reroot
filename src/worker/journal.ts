@@ -11,6 +11,7 @@ import {
 } from '../shared/journal';
 import type { Command, Journal } from '../shared/journal';
 import { extractLines, initialInsights } from '../shared/analysis';
+import { applicationSchema, validateApplication } from '../shared/applications';
 import { aiRequest, analyze, digest, policy, ServiceIssue } from './ai';
 import type { AIEnv } from './ai';
 import { discover } from './arbeitnow';
@@ -24,6 +25,32 @@ import {
 export type Runtime = { Bindings: Env & AIEnv & AdzunaEnv; Variables: { userId: string } };
 const journal = new Hono<Runtime>();
 const row = z.object({ content: z.string() });
+const applicationRow = z.object({
+  id: z.string(),
+  job_id: z.string(),
+  status: z.string(),
+  applied_on: z.string().nullable(),
+  due_on: z.string().nullable(),
+  next_action: z.string(),
+  notes: z.string(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+const readApplications = (rows: unknown[]) =>
+  rows.map((v) => {
+    const r = applicationRow.parse(v);
+    return applicationSchema.parse({
+      id: r.id,
+      jobId: r.job_id,
+      status: r.status,
+      appliedOn: r.applied_on,
+      dueOn: r.due_on,
+      nextAction: r.next_action,
+      notes: r.notes,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    });
+  });
 const readRows = <T>(rows: unknown[], schema: z.ZodType<T>) =>
   rows.map((v) => schema.parse(JSON.parse(row.parse(v).content)));
 const revisionSQL =
@@ -40,8 +67,9 @@ async function load(
     'SELECT content FROM opportunities WHERE user_id=? ORDER BY rowid DESC',
     'SELECT content FROM career_insights WHERE user_id=?',
     "SELECT coalesce(sum(CASE WHEN created_at >= strftime('%Y-%m-01','now') THEN actual END),0) AS spent,coalesce(sum(CASE WHEN actual IS NULL THEN reservation END),0) AS held FROM ai_usage WHERE user_id=?",
+    'SELECT id,job_id,status,applied_on,due_on,next_action,notes,created_at,updated_at FROM applications WHERE user_id=? ORDER BY created_at DESC,id',
   ];
-  const [rev, facts, turns, jobs, insights, usage] = await db.batch<
+  const [rev, facts, turns, jobs, insights, usage, apps] = await db.batch<
     Record<string, unknown>
   >(queries.map((q) => db.prepare(q).bind(user)));
   const profile = readRows(facts!.results, factSchema);
@@ -51,6 +79,7 @@ async function load(
     profileKey: await digest(profile),
     turns: readRows(turns!.results, turnSchema),
     jobs: readRows(jobs!.results, jobSchema),
+    applications: readApplications(apps!.results),
     insights:
       readRows(insights!.results, insightSchema)[0] ?? initialInsights(profile),
     usage: { ...usage!.results[0], aiConfigured: !!policy(env) },
@@ -68,7 +97,7 @@ async function mutate(
   cmd: Command,
 ) {
   const writes = [bump(db, user, state.revision)];
-  const put = (sql: string, ...args: (string | number)[]) =>
+  const put = (sql: string, ...args: (string | number | null)[]) =>
     writes.push(db.prepare(sql).bind(user, ...args));
   const missing = () => new ServiceIssue('NOT_FOUND', 404);
   if (cmd.action === 'fact' || cmd.action === 'remove') {
@@ -132,6 +161,44 @@ async function mutate(
       hash,
       JSON.stringify(job),
     );
+  } else if (cmd.action === 'application_create') {
+    // The owner-scoped state, not the client, decides which jobs may be referenced.
+    if (!state.jobs.some((j) => j.id === cmd.job)) throw missing();
+    if (state.applications.some((a) => a.jobId === cmd.job))
+      throw new ServiceIssue('DUPLICATE_APPLICATION', 409);
+    const now = new Date().toISOString();
+    put(
+      "INSERT INTO applications(user_id,id,job_id,status,applied_on,due_on,next_action,notes,created_at,updated_at) VALUES(?,?,?,'preparing',NULL,NULL,'','',?,?)",
+      crypto.randomUUID(),
+      cmd.job,
+      now,
+      now,
+    );
+  } else if (cmd.action === 'application_update') {
+    const current = state.applications.find((a) => a.id === cmd.id);
+    if (!current) throw missing();
+    const problem = validateApplication(current, cmd);
+    if (problem) throw new ServiceIssue(problem, 422);
+    writes.push(
+      db
+        .prepare(
+          'UPDATE applications SET status=?,applied_on=?,due_on=?,next_action=?,notes=?,updated_at=? WHERE user_id=? AND id=?',
+        )
+        .bind(
+          cmd.status,
+          cmd.appliedOn,
+          cmd.dueOn,
+          cmd.nextAction,
+          cmd.notes,
+          new Date().toISOString(),
+          user,
+          cmd.id,
+        ),
+    );
+  } else if (cmd.action === 'application_remove') {
+    if (!state.applications.some((a) => a.id === cmd.id)) throw missing();
+    // Only the tracker record goes. The job snapshot, review and facts stay.
+    put('DELETE FROM applications WHERE user_id=? AND id=?', cmd.id);
   } else {
     const job = state.jobs.find((j) => j.id === cmd.id);
     if (!job) throw missing();

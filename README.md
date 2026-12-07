@@ -58,6 +58,8 @@ The search page can query all configured sources at once. It calls each provider
 
 The Jobs page also has a private shortlist ("내 후보 목록") built only from jobs you recorded and reviewed. It never uses search results. Real evaluation inputs belong under the ignored `private/evaluation/`. See [the owner evaluation protocol](docs/OWNER_EVALUATION.md).
 
+The "지원 관리" page is a private tracker for applications you made yourself. Statuses are your own reports, nothing is sent to employers, and deleting a tracker record keeps the job review and your career facts. The migration `0004_applications.sql` adds it, so run `npm run db:migrate:local` after updating.
+
 ## Repository layout
 
 - `src/web` contains the Korean workspace, local PDF reader and editorial styles.

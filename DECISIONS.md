@@ -62,3 +62,14 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | Wording is "worth reviewing after source verification" | Manual snapshots have an unverified source, so nothing is called ready or eligible. |
 | The shortlist uses owner-recorded, reviewed jobs only and holds at most five | Search results are neither copied nor analysed. Dismissed jobs are excluded. The list is not padded. Order: preferred met, preferred gaps or partials, distinct evidence facts, saved before open, newer snapshot, then ID. Nothing is persisted, so no migration was needed. |
 | Evaluation is a synthetic offline harness plus a private owner protocol | 14 synthetic non-personal cases check the rules. Real-owner evaluation needs permission and stays under ignored `private/`. It is not run, and it is only a preliminary baseline before the 30–50 listing golden set. |
+
+## Milestone 2E
+
+| Decision | Rationale and consequence |
+|---|---|
+| Store applications in their own table with real columns | Migration 0004 adds `applications` with a server-generated ID, non-null owner, `UNIQUE(user_id,job_id)`, a composite foreign key to `opportunities(user_id,id)`, CHECK constraints on status, date format and field length, and owner indexes. No existing table or row changes. A cross-owner reference fails in the database as well as in the Worker. |
+| Reuse the journal revision and atomic batch | Create, update and remove are commands in the existing envelope. The Worker resolves the owner and job from owner-scoped state. A stale client gets `STALE_REVISION`, and a second create for the same job gets `DUPLICATE_APPLICATION`. |
+| Status is owner-reported and separate from the job disposition | The six statuses are what the owner says, not an employer confirmation. Disposition (open, saved, dismissed) is unchanged by tracker edits and the reverse. No history is written, and no status or date is inferred. |
+| Forward moves are free, other moves need an explicit correction | Allowed without a flag: preparing to applied or withdrawn, applied to interview, offer, rejected or withdrawn, interview to offer, rejected or withdrawn, offer to rejected or withdrawn, and staying put. Anything else needs `correction: true`, which the UI asks the owner to confirm. The application date must be a real calendar date, not after today in Europe/Berlin, and not set while preparing. The due date is optional, never inferred from the job text, and may be in the past. |
+| Removal needs `confirm: true` and deletes only the tracker row | The job snapshot, review and career facts stay. The record can be created again afterwards. |
+| Incomplete, stale or unverified reviews warn but do not block | The owner may have applied for real. The card shows the unverified vacancy, stale review and missing evidence warnings. The app sends nothing to employers or anyone else. |

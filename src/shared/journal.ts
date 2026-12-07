@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { applicationFields, applicationSchema } from './applications';
 
 export const kinds = [
   'objective',
@@ -114,6 +115,7 @@ export const journalSchema = z.object({
   facts: z.array(factSchema),
   turns: z.array(turnSchema),
   jobs: z.array(jobSchema),
+  applications: z.array(applicationSchema).default([]),
   insights: insightSchema,
   usage: z.object({
     spent: z.number(),
@@ -142,6 +144,18 @@ export const commandSchema = z.discriminatedUnion('action', [
     id,
     reviews: z.array(reviewedRequirement).max(120),
     constraints: jobSchema.shape.constraints.max(100),
+  }),
+  z.strictObject({ action: z.literal('application_create'), job: id }),
+  z.strictObject({
+    action: z.literal('application_update'),
+    id,
+    ...applicationFields,
+    correction: z.boolean().default(false),
+  }),
+  z.strictObject({
+    action: z.literal('application_remove'),
+    id,
+    confirm: z.literal(true),
   }),
   z.strictObject({
     action: z.literal('disposition'),
