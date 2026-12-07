@@ -38,3 +38,15 @@ No Cloudflare account, live Access identity, OpenAI model, job connector, or pro
 ## Desktop and Cloud workflow follow-up
 
 On Windows, `npm run verify` exited 0 with generated types, lint, 8 unit tests, local D1 migration check, production build and 7 Playwright tests. The suite started and closed its own preview using Vite's Node API. The run selected an available port and the installed browser cache through environment variables. `bash -n scripts/setup-cloud.sh` passed using Git Bash. The Linux setup requires a clean Cloud run for end-to-end verification.
+
+## Milestone 2A — Arbeitnow bounded pagination and ranking
+
+Branch `feature/arbeitnow-search-coverage`. Only the relevant checks were run on Windows.
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | Exit 0. |
+| `npx eslint src tests` | Clean after fixing three findings. |
+| `npx vitest run tests/unit` | 49 passed, 2 skipped (live-feed tests skipped by default). 29 new tests in `tests/unit/arbeitnow.test.ts` use synthetic fetch stubs: page-2-only match, page limits, cross-page duplicates, hostile or invalid next links, malformed or schema-invalid responses, first and later page errors, byte, record and deadline limits, ranking, umlauts, filters and empty results. |
+
+NOT RUN: `npm run verify` (left to GitHub Actions on push), Playwright, `npm run build`. NOT VERIFIED: any live Arbeitnow request, since no owner network approval was given. The pagination contract was read from the provider's public documentation page. No AI call or paid spend. The Korean UI was type-checked but not viewed in a browser.

@@ -205,10 +205,16 @@ journal.post('/', async (c) => {
   return c.json(await load(db, user, c.env));
 });
 journal.post('/discover', async (c) => {
-  const { query, location } = z
-    .strictObject({ query: z.string().max(120), location: z.string().max(100) })
+  const { query, location, pages } = z
+    .strictObject({
+      query: z.string().max(120),
+      location: z.string().max(100),
+      pages: z.number().int().min(1).max(3).optional(),
+    })
     .parse(await c.req.json());
-  return c.json(await discover(query.trim(), location.trim()));
+  return c.json(
+    await discover(query.trim(), location.trim(), pages ? { pages } : {}),
+  );
 });
 journal.post('/ai', async (c) => {
   const req = aiRequest.parse(await c.req.json());

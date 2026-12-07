@@ -161,8 +161,30 @@ export const researchSchema = z.object({
   url: sourceUrl,
   location: z.string(),
   excerpt: z.string(),
+  sourceId: z.string().max(300).optional(),
+});
+export const coverageSchema = z.object({
+  pagesSearched: z.number().int().min(0),
+  maxPages: z.number().int().min(1),
+  recordsScanned: z.number().int().min(0),
+  duplicatesRemoved: z.number().int().min(0),
+  matched: z.number().int().min(0),
+  returned: z.number().int().min(0),
+  status: z.enum(['complete', 'limit', 'partial']),
+  stop: z.enum([
+    'end',
+    'page_limit',
+    'record_limit',
+    'byte_limit',
+    'deadline',
+    'error',
+    'invalid_next',
+    'repeated',
+  ]),
 });
 export const feedSchema = z.object({
   items: z.array(researchSchema),
   collected: z.string(),
+  coverage: coverageSchema,
 });
+export type Feed = z.infer<typeof feedSchema>;
