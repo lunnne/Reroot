@@ -1,5 +1,6 @@
 import type { Fact, Insights, Job, Turn } from './journal';
 import { requirement } from './journal';
+import { assess, assessmentText } from './assessment';
 import type { z } from 'zod';
 
 const concepts = [
@@ -202,32 +203,7 @@ export function initialInsights(facts: Fact[]): Insights {
   return { points, directions: directions.slice(0, 12) };
 }
 
-export function recommendation(job: Job, stale: boolean) {
-  if (stale) return '경력 변경 후 재검토 필요';
-  if (job.constraints.some((c) => c.status === 'gap'))
-    return '필수 근무 조건 불일치';
-  if (
-    job.requirements.some(
-      (r) =>
-        r.kind === 'mandatory' &&
-        job.reviews.find((v) => v.quote === r.quote)?.status === 'gap',
-    )
-  )
-    return '향후 준비 대상 · 필수 요건 차이';
-  if (
-    !job.reviews.length ||
-    job.constraints.some((c) => c.status === 'unknown') ||
-    job.requirements.some(
-      (r) =>
-        r.kind === 'unclear' ||
-        (r.kind === 'mandatory' &&
-          job.reviews.find((v) => v.quote === r.quote)?.status !== 'met'),
-    )
-  )
-    return '확인 필요';
-  if (!job.reviews.some((r) => r.status === 'met' && r.evidenceIds.length))
-    return '확인 필요';
-  if (job.reviews.some((r) => r.status === 'gap' || r.status === 'partial'))
-    return '도전 기회 · 연결된 근거로 지원을 준비하고 차이를 보완하세요';
-  return '현재 지원 검토 · 연결된 근거와 공고 유효성을 확인하세요';
+/** Current recommendation text; derived from the structured assessment. */
+export function recommendation(job: Job, facts: Fact[], profileKey: string) {
+  return assessmentText(assess(job, facts, profileKey));
 }
