@@ -11,7 +11,9 @@ import {
   review,
   type Job,
 } from '../shared/journal';
-import { recommendation, suggestedEvidence } from '../shared/analysis';
+import { suggestedEvidence } from '../shared/analysis';
+import { assess, assessmentText } from '../shared/assessment';
+import { Shortlist } from './Shortlist';
 import { errorMessage, request, type PanelProps } from './client';
 type Coverage = z.infer<typeof feedSchema>['coverage'];
 type SearchMode = Provider | 'all';
@@ -386,7 +388,16 @@ export function Jobs(props: PanelProps) {
           )}
         </aside>
       </div>
-      <h2>내 공고 기록</h2>
+      <Shortlist
+        state={state}
+        open={(id) => {
+          select(id);
+          document
+            .getElementById('job-records')
+            ?.scrollIntoView({ behavior: 'smooth' });
+        }}
+      />
+      <h2 id="job-records">내 공고 기록</h2>
       {!current ? (
         <p>저장된 공고가 없습니다.</p>
       ) : (
@@ -418,6 +429,7 @@ export function Jobs(props: PanelProps) {
 }
 function Match({ job, state, save, run }: PanelProps & { job: Job }) {
   const stale = !!job.profileKey && job.profileKey !== state.profileKey;
+  const assessment = assess(job, state.facts, state.profileKey);
   const [reviews, setReviews] = useState<Job['reviews']>(
     job.requirements.map(
       (r) =>
@@ -592,7 +604,12 @@ function Match({ job, state, save, run }: PanelProps & { job: Job }) {
         매칭 검토 저장
       </button>
       <h3>지원 판단</h3>
-      <p>{recommendation(job, stale)}</p>
+      <p>{assessmentText(assessment)}</p>
+      <ul>
+        {assessment.reasons.map((r) => (
+          <li key={r}>{r}</li>
+        ))}
+      </ul>
       {job.reviews.length > 0 && !stale && (
         <>
           <h3>지원 전략과 다음 행동</h3>

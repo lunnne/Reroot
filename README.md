@@ -56,6 +56,8 @@ Adzuna's documented authentication places the credentials in the request query s
 
 The search page can query all configured sources at once. It calls each provider at most once per click, shows results in separate provider groups without cross-provider re-ranking, and skips Adzuna without any request when it is not configured.
 
+The Jobs page also has a private shortlist ("내 후보 목록") built only from jobs you recorded and reviewed. It never uses search results. Real evaluation inputs belong under the ignored `private/evaluation/`. See [the owner evaluation protocol](docs/OWNER_EVALUATION.md).
+
 ## Repository layout
 
 - `src/web` contains the Korean workspace, local PDF reader and editorial styles.

@@ -74,3 +74,16 @@ Branch `feature/unified-job-discovery`. Targeted checks only, on Windows. Main C
 | `npx vitest run tests/unit` | 91 passed, 2 skipped (live-feed tests are skipped by default). New `tests/unit/discovery.test.ts` (13 tests): combined success with source labels and counts, one request per provider, disabled provider with no request, one-sided failures with fixed error codes only, total failure, empty versus partial, overall deadline, unexpected exceptions, exact-URL merging with kept attribution, case-different paths, ports, extra parameters and identical titles staying separate, API shape for `all` and unchanged single-provider and default behaviour. `tests/unit/arbeitnow.test.ts` adds case-sensitive canonicalization checks. |
 
 NOT RUN: `npm run verify`, Playwright and build (CI). The manual job form was not changed, and the existing manual-input tests were part of the unit run. NOT VERIFIED: live Adzuna and Arbeitnow requests, and the new UI in a browser. No credentials were requested and no paid AI call was made.
+
+## Milestone 2D — personal shortlist and synthetic evaluation
+
+Branch `feature/personal-shortlist`. Targeted checks only, on Windows. Main CI for PR #7 had passed before work started.
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | Exit 0. |
+| `npx eslint src tests` | Clean. |
+| `npx vitest run tests/unit` | 119 passed, 2 skipped (live-feed tests are skipped by default). New: `shortlist-eval.test.ts` runs 14 synthetic cases (transferable skill, preferred gaps, missing German level, unknown credential, schedule conflict, unknown salary, undecided condition, stale profile, no evidence, removed evidence, false keyword overlap, injection-like text, unrelated role, unclassified lines) plus determinism, shortlist membership, suggestion-only and injection checks. `shortlist.test.ts` covers the five-item limit without padding, dismissed exclusion, tie-break order independent of input order, stale and removed evidence, unconfirmed facts not used as evidence, next-action references, undecided conditions, and unchanged recommendation wording. |
+| `npm run build` then `REROOT_TEST_PORT=4290 npx playwright test --config playwright.journal.config.ts` | Build exit 0. 2 passed (CV import and synthetic journal reload journey). The default port 4176 was already in use on this machine, so another port was used. |
+
+NOT RUN: `npm run verify` and the foundation Playwright suite (left to CI). NOT VERIFIED: any real job, real evidence or live AI. The owner protocol in [OWNER_EVALUATION.md](OWNER_EVALUATION.md) has not been run, and no UI screenshot was reviewed. No paid AI calls, provider requests or schema changes.
