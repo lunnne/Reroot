@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import {
   feedSchema,
   jobInput,
+  providerStatus,
+  type Provider,
   requirement,
   review,
   type Job,
@@ -34,7 +36,9 @@ const stopText: Record<Coverage['stop'], string> = {
   invalid_next: '다음 페이지 정보를 확인할 수 없어 여기서 멈췄습니다.',
   repeated: '같은 목록이 반복되어 여기서 멈췄습니다.',
 };
-function coverageText(c: Coverage) {
+function coverageText(c: Coverage, provider: Provider) {
+  if (provider === 'adzuna')
+    return `Adzuna 한 번 조회 · ${c.returned}건 표시${c.providerTotal !== undefined ? ` (Adzuna 보고 총 ${c.providerTotal}건)` : ''}${c.skipped ? ` · 링크나 ID를 확인할 수 없어 ${c.skipped}건 제외` : ''}${c.duplicatesRemoved ? ` · 중복 ${c.duplicatesRemoved}건 제외` : ''}. ${c.status === 'complete' ? '조회 결과를 모두 표시했습니다.' : '더 많은 결과가 있을 수 있습니다.'} 최신·유효 여부는 보장되지 않습니다.`;
   const base = `${c.pagesSearched}/${c.maxPages}페이지 · ${c.recordsScanned}건 확인 · 중복 ${c.duplicatesRemoved}건 제외 · 일치 ${c.matched}건 중 ${c.returned}건 표시`;
   return `${c.status === 'partial' ? '일부 결과만 확인됨 · ' : ''}${base}. ${stopText[c.stop]}${c.matched > c.returned ? ' 일치 결과가 많아 관련도 순 상위만 표시합니다.' : ''}`;
 }
@@ -44,8 +48,21 @@ export function Jobs(props: PanelProps) {
     [query, setQuery] = useState(''),
     [location, setLocation] = useState(''),
     [pages, setPages] = useState(3),
+    [provider, setProvider] = useState<Provider>('arbeitnow'),
+    [enabled, setEnabled] = useState<Record<string, boolean>>({}),
     [feed, setFeed] = useState<z.infer<typeof feedSchema>>(),
     [selected, select] = useState('');
+  useEffect(() => {
+    request('/discover/providers')
+      .then((r) =>
+        setEnabled(
+          Object.fromEntries(
+            providerStatus.parse(r).providers.map((p) => [p.id, p.enabled]),
+          ),
+        ),
+      )
+      .catch(() => setEnabled({}));
+  }, []);
   const current = state.jobs.find((j) => j.id === selected) ?? state.jobs[0];
   return (
     <>
@@ -105,9 +122,10 @@ export function Jobs(props: PanelProps) {
         <aside>
           <h2>독일 공고 검색</h2>
           <p>
-            Arbeitnow 최근 목록을 최대 3페이지까지 순서대로 조회해 독일어·영어
-            검색어로 찾습니다. 목록에 있다고 현재 모집 중이라는 뜻은 아니므로
-            원문에서 확인하세요.
+            {provider === 'adzuna'
+              ? 'Adzuna Germany 검색 결과 최대 25건을 한 번 조회합니다. 요약만 제공되며 지역은 해당 장소 중심의 반경 검색(기본 약 5km)입니다. '
+              : 'Arbeitnow 최근 목록을 최대 3페이지까지 순서대로 조회해 독일어·영어 검색어로 찾습니다. '}
+            목록에 있다고 현재 모집 중이라는 뜻은 아니므로 원문에서 확인하세요.
           </p>
           <form
             onSubmit={(e) => {
@@ -116,12 +134,32 @@ export function Jobs(props: PanelProps) {
               run(async () =>
                 setFeed(
                   feedSchema.parse(
-                    await request('/discover', { query, location, pages }),
+                    await request('/discover', {
+                      query,
+                      location,
+                      provider,
+                      ...(provider === 'arbeitnow' ? { pages } : {}),
+                    }),
                   ),
                 ),
               );
             }}
           >
+            <label>
+              검색 출처
+              <select
+                value={provider}
+                onChange={(e) => {
+                  setProvider(e.target.value as Provider);
+                  setFeed(undefined);
+                }}
+              >
+                <option value="arbeitnow">Arbeitnow</option>
+                <option value="adzuna" disabled={!enabled.adzuna}>
+                  Adzuna{enabled.adzuna ? '' : ' (서버 키 미설정 · 사용 불가)'}
+                </option>
+              </select>
+            </label>
             <label>
               검색어
               <input
@@ -138,6 +176,7 @@ export function Jobs(props: PanelProps) {
                 onChange={(e) => setLocation(e.target.value)}
               />
             </label>
+            {provider === 'arbeitnow' && (
             <label>
               조회 페이지 수 (최대 3)
               <select
@@ -149,26 +188,34 @@ export function Jobs(props: PanelProps) {
                 <option value={3}>3페이지</option>
               </select>
             </label>
-            <button>최근 공고 검색</button>
+            )}
+            <button>공고 검색</button>
           </form>
           <p>
             출처 ·{' '}
-            <a
-              href="https://www.arbeitnow.com/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Arbeitnow
-            </a>
+            {provider === 'adzuna' ? (
+              <a href="https://www.adzuna.de/" target="_blank" rel="noreferrer">
+                Adzuna
+              </a>
+            ) : (
+              <a
+                href="https://www.arbeitnow.com/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Arbeitnow
+              </a>
+            )}
           </p>
           {feed && (
             <>
               <small>조회 {feed.collected}</small>
-              <p role="status">{coverageText(feed.coverage)}</p>
+              <p role="status">{coverageText(feed.coverage, feed.provider)}</p>
               {!feed.items.length && (
                 <p>
-                  조회한 {feed.coverage.pagesSearched}페이지(
-                  {feed.coverage.recordsScanned}건)에는 일치하는 결과가 없습니다.
+                  {feed.provider === 'adzuna'
+                    ? 'Adzuna가 이 검색에 결과를 반환하지 않았습니다.'
+                    : `조회한 ${feed.coverage.pagesSearched}페이지(${feed.coverage.recordsScanned}건)에는 일치하는 결과가 없습니다.`}{' '}
                   독일 전체에 해당 공고가 없다는 뜻은 아닙니다.
                 </p>
               )}
@@ -181,6 +228,26 @@ export function Jobs(props: PanelProps) {
                     {f.company} · {f.location}
                   </p>
                   <p>{f.excerpt}</p>
+                  {feed.provider === 'adzuna' && (
+                    <p>
+                      <a
+                        href="https://www.adzuna.de/"
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          display: 'inline-block',
+                          minWidth: 116,
+                          minHeight: 23,
+                        }}
+                      >
+                        Adzuna
+                      </a>{' '}
+                      <small>
+                        요약만 제공 · 링크는 Adzuna 경유이며 고용주 원문이 아닐 수
+                        있습니다{f.posted ? ` · 게시 ${f.posted.slice(0, 10)}` : ''}
+                      </small>
+                    </p>
+                  )}
                   <button
                     onClick={() =>
                       setJob({

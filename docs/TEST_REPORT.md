@@ -50,3 +50,15 @@ Branch `feature/arbeitnow-search-coverage`. Only the relevant checks were run on
 | `npx vitest run tests/unit` | 49 passed, 2 skipped (live-feed tests skipped by default). 29 new tests in `tests/unit/arbeitnow.test.ts` use synthetic fetch stubs: page-2-only match, page limits, cross-page duplicates, hostile or invalid next links, malformed or schema-invalid responses, first and later page errors, byte, record and deadline limits, ranking, umlauts, filters and empty results. |
 
 NOT RUN: `npm run verify` (left to GitHub Actions on push), Playwright, `npm run build`. NOT VERIFIED: any live Arbeitnow request, since no owner network approval was given. The pagination contract was read from the provider's public documentation page. No AI call or paid spend. The Korean UI was type-checked but not viewed in a browser.
+
+## Milestone 2B — Adzuna provider and Arbeitnow 300-row regression
+
+Branch `feature/adzuna-discovery`. Only targeted checks were run on Windows. Main CI for the merged PR #3 had passed before work started.
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | Exit 0. |
+| `npx eslint src tests` | Clean. |
+| `npx vitest run tests/unit` | 77 passed, 2 skipped (live-feed tests are skipped by default). New: `tests/unit/adzuna.test.ts` covers missing or malformed credentials without any request, German query and location encoding, ID and link validation, empty and malformed responses, 401/403/429/404/5xx, timeout, size and row caps, no key or URL in errors, provider status and selection through the API, and unchanged Arbeitnow default. `tests/unit/arbeitnow.test.ts` adds a 300-row first-page fixture, truncation of an oversized page and preserved earlier results. |
+
+NOT RUN: `npm run verify`, Playwright and build (left to CI). NOT VERIFIED: any live Adzuna request (no credentials were created or requested), any live Arbeitnow request, and the new selector in a browser. No paid AI calls.

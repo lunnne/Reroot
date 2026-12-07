@@ -48,6 +48,12 @@ The manual journal requires no key. For an approved AI evaluation, put `OPENAI_A
 
 Confirm model availability, supported structured output and current official prices before enabling the model. Choose reasoning models for interpretation and evaluate extraction accuracy before selecting a cheaper override. Keep one paid environment per dedicated provider project and ledger. Reservations assume standard text requests with no tools. [OpenAI pricing](https://developers.openai.com/api/docs/pricing)
 
+## Optional Adzuna Germany provider
+
+Adzuna is off by default. The job search shows it as disabled until the Worker has both `ADZUNA_APP_ID` and `ADZUNA_APP_KEY`. For local evaluation, register yourself at developer.adzuna.com, then put the two values in the ignored `.dev.vars` (see `.dev.vars.example`) and restart the server. Never put them in Git, chat, screenshots or `VITE_*` variables. For a future private release, use `wrangler secret put ADZUNA_APP_ID` and `wrangler secret put ADZUNA_APP_KEY` for that environment.
+
+Adzuna's documented authentication places the credentials in the request query string. The Worker therefore never logs or returns its request URL or error causes. One search makes one request for up to 25 results. Results are short snippets, and links go through Adzuna rather than the employer. Each result shows the required "Adzuna" attribution link. The documented permitted uses are personal job search and publishing Adzuna listings. Commercial use needs Adzuna's written agreement or licence, so keep the provider disabled for any commercial deployment until that is settled. Live behaviour is NOT VERIFIED until an authorized key is exercised once.
+
 ## Repository layout
 
 - `src/web` contains the Korean workspace, local PDF reader and editorial styles.

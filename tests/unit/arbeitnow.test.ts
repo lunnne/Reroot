@@ -183,6 +183,29 @@ describe('failures, limits and partial results', () => {
     expect(feed.coverage.stop).toBe('record_limit');
     expect(feed.items).toHaveLength(25);
   });
+  it('accepts a real-shaped 300-row first page and still follows the next page', async () => {
+    const first = Array.from({ length: 300 }, (_, i) => row(`a${i}`));
+    const calls = stubPages([() => json(body(first, 1, nextOf(2)))]);
+    const feed = await discover('', '');
+    expect(feed.coverage).toMatchObject({ recordsScanned: 300, pagesSearched: 1, stop: 'record_limit', status: 'partial' });
+    expect(feed.items).toHaveLength(25);
+    expect(calls).toHaveLength(1); // the record cap is reached, so no further request
+  });
+  it('truncates an oversized first page instead of failing the search', async () => {
+    stubPages([() => json(body(Array.from({ length: 450 }, (_, i) => row(`b${i}`)), 1, nextOf(2)))]);
+    const feed = await discover('', '');
+    expect(feed.coverage).toMatchObject({ recordsScanned: 300, stop: 'record_limit' });
+  });
+  it('still rejects an absurdly large page and keeps earlier pages when a later page fails', async () => {
+    stubPages([() => json(body(Array.from({ length: 1001 }, (_, i) => row(`c${i}`)), 1, null))]);
+    await expect(discover('', '')).rejects.toMatchObject({ code: 'SOURCE_UNAVAILABLE' });
+    stubPages([
+      () => json(body(Array.from({ length: 100 }, (_, i) => row(`d${i}`)), 1, nextOf(2))),
+      () => new Response('x', { status: 500 }),
+    ]);
+    const feed = await discover('', '');
+    expect(feed.coverage).toMatchObject({ recordsScanned: 100, stop: 'error', status: 'partial' });
+  });
   it('enforces the overall deadline on a later page and keeps earlier results', async () => {
     vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
       url.endsWith('page=1')
