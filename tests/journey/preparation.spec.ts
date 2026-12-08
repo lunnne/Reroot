@@ -105,9 +105,9 @@ test('prepares, reviews, exports and reopens a private draft', async ({
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByRole('button', { name: '본문 복사' }).click();
   await expect(page.getByText('현재 본문을 복사했습니다.')).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    content,
-  );
+  const clipboardText = await page.evaluate(() => navigator.clipboard.readText());
+  // Windows clipboard text uses CRLF. The fixture uses LF.
+  expect(clipboardText.replace(/\r\n/g, '\n')).toBe(content);
   const downloadEvent = page.waitForEvent('download');
   await page.getByRole('button', { name: '텍스트 다운로드' }).click();
   const download = await downloadEvent;
