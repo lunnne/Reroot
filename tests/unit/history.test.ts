@@ -18,6 +18,8 @@ beforeEach(() => {
     '0004_applications.sql',
     '0005_application_drafts.sql',
     '0006_growth_navigation.sql',
+    '0007_manual_briefings.sql',
+    '0008_scheduled_briefings.sql',
   ])
     sql.exec(readFileSync('migrations/' + name, 'utf8'));
   for (const user of ['owner', 'other'])

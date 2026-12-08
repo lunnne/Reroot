@@ -92,7 +92,9 @@ Open "성장 탐색" to select private job snapshots with current reviews. Check
 
 Select an offline German, English, SQL, Python or Excel exercise, then edit, complete, reject or delete it. Completed work can be recorded separately through the profile's evidence confirmation form. Run `npm run db:migrate:local` for `0006_growth_navigation.sql`. The "커리어 브리핑" tab builds a bounded manual summary from the current journal. Completed results stay in the private archive, and a failed or interrupted run can resume from its last checkpoint. Journal edits make older results stale. Run `npm run db:migrate:local` for `0007_manual_briefings.sql`.
 
-The default run uses D1 directly. Set `REROOT_LOCAL_BRIEFING_WORKFLOW=1` for the journal Playwright command to validate the isolated local Workflow binding with a fresh test database. The default Worker build uses its original Wrangler configuration. Scheduling remains disabled. The next milestone is opt-in Berlin-local scheduling and a bounded discovery integration, subject to provider permissions.
+The default run uses D1 directly. Set `REROOT_LOCAL_BRIEFING_WORKFLOW=1` for the journal Playwright command to validate the isolated local Workflow binding with a fresh test database. The default Worker build uses its original Wrangler configuration. Apply migration `0008_scheduled_briefings.sql` with `npm run db:migrate:local` for Berlin-local scheduling. In "커리어 브리핑", opt in, choose a local hour and minute, save, then use "예약 실행 시뮬레이션" from the loopback journal. The control checks the current Berlin day and shares the manual runner's single active lease. Operational scheduling stays disabled. Optional search settings require owner confirmation. Live scheduled provider calls remain blocked while permission and retention are unresolved. [Scheduling contracts and provider review](docs/ARCHITECTURE.md#milestone-3b2-local-scheduling)
+
+The next milestone is the editorial and mobile owner walkthrough.
 
 ## Repository layout
 

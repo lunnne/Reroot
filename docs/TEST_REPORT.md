@@ -145,3 +145,18 @@ Codex Cloud on Linux, `feature/manual-career-briefing` from `ccc9d3be37c0d302c54
 | `REROOT_LOCAL_BRIEFING_WORKFLOW=1 REROOT_TEST_PORT=4292 npx --no-install playwright test --config playwright.journal.config.ts tests/journey/briefing.spec.ts` | One passed with the locally simulated Workflow binding. The same browser flow reached five D1 checkpoints without calling the manual resume endpoint. |
 
 Cloudflare's [local development](https://developers.cloudflare.com/workflows/build/local-development/) and [Workers API](https://developers.cloudflare.com/workflows/build/workers-api/) documentation guided the local binding trial. No hosted Workflow execution or remote durability was tested. Full `npm run verify` runs in GitHub Actions. No deploy, cron, provider call, paid AI or external send.
+
+## Milestone 3B.2 — Berlin-local scheduling
+
+Codex Cloud on Linux, `feature/scheduled-briefing` from `a5eab1e737edae8c7f7680d62504e868f29bd603`. The merged baseline passed Windows and Ubuntu in [run 48151516244](https://github.com/lunnne/Reroot/actions/runs/48151516244). Reused the pinned Node 22.23.2, npm 11.21.3, Wrangler 4.171.0, installed dependencies and Chromium cache. Used synthetic fixtures and empty provider and Access credentials.
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` and `npm run lint` | Both exit 0. |
+| `npx --no-install vitest run tests/unit/briefing-schedule.test.ts tests/unit/briefing.test.ts tests/unit/growth.test.ts tests/unit/applications.test.ts tests/unit/history.test.ts tests/unit/shortlist.test.ts` | 53 passed, one opt-in provider test skipped. Coverage includes Berlin gap and repeat times, missed days, conflicts, concurrent ticks, tenant and revision checks, opt-out fencing, lease recovery, configuration and permission gates, timeout, partial discovery and archive preservation. |
+| `npm run db:migrate:local` | Migration 0008 applied to an existing local database. The browser runner also applied all migrations to fresh databases. |
+| `npm run build` | Both bundles built. The existing Rollup purity-annotation warnings from Zod also appeared. |
+| `REROOT_TEST_PORT=4290 npx --no-install playwright test --config playwright.journal.config.ts tests/journey/briefing.spec.ts tests/journey/scheduled-briefing.spec.ts tests/journey/growth.spec.ts` | Three passed with the default D1 runner. |
+| `REROOT_LOCAL_BRIEFING_WORKFLOW=1 REROOT_TEST_PORT=4292 npx --no-install playwright test --config playwright.journal.config.ts tests/journey/briefing.spec.ts tests/journey/scheduled-briefing.spec.ts` | Two passed with the manual Workflow binding available. Scheduled ticks still use the local D1 dispatcher. |
+
+The browser schedule journey covers opt-in, separate search confirmation, planned and last-run states, a blocked source result, duplicate ticks, reload and opt-out at 390 px. The provider review fetched public documentation pages only. No live search, hosted scheduling, paid AI, external send or deployment ran. The full `npm run verify` matrix is delegated to GitHub Actions.

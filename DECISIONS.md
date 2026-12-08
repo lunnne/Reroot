@@ -100,3 +100,12 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | Keep the local Cloudflare Workflow opt-in | Wrangler 4.171.0 with the Vite integration ran the isolated binding locally. The Workflow receives IDs and invokes the tested D1 runner. Its binding and entrypoint stay separate from the default build. |
 | Archive summaries and owned references | A briefing needs counts, status and due dates plus links to original records. Minimal summaries can be retained when later changes make the archive stale. Deleting a briefing purges its checkpoints and keeps the retry key. |
 | Pin the Berlin calendar day and defer scheduling | The manual run compares owner-recorded due dates against the day at start. The next milestone uses an opt-in Berlin date key and DST-aware due logic, with provider permissions and live acceptance checked separately. |
+
+## Milestone 3B.2
+
+| Decision | Rationale |
+|---|---|
+| Key scheduled attempts by owner and Berlin day | The optional scheduled day distinguishes the entry point without recreating the existing run tables. Both entry points keep the owner-wide active lease. Deleting the archive preserves the day key. |
+| Resolve wall time to the first eligible instant | Spring gaps advance to the first valid minute. Repeated autumn times use their first occurrence. The dispatcher checks the current day only and retires an expired previous-day attempt. |
+| Fence schedule edits with the existing journal revision | Edits and opt-out invalidate unfinished work pinned to earlier settings. The owner can still read previously completed archives. |
+| Keep scheduled provider integration offline | The reviewed documents describe specific API uses and conditions. Scheduled polling and persistence still need applicable provider approval and owner authorization. The local path records separate gate states with no live requests. |

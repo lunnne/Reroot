@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { applicationFields, applicationSchema } from './applications';
+import {
+  briefingSchedule,
+  DEFAULT_BRIEFING_SCHEDULE,
+} from './briefing-schedule';
 import { draftFields, draftSchema, draftSlot } from './preparation';
 import {
   growthScope,
@@ -130,6 +134,7 @@ export const journalSchema = z.object({
   jobs: z.array(jobSchema),
   applications: z.array(applicationSchema).default([]),
   drafts: z.array(draftSchema).default([]),
+  briefingSchedule: briefingSchedule.default(DEFAULT_BRIEFING_SCHEDULE),
   growthScope: z.array(growthScope).default([]),
   learningTasks: z.array(learningTask).default([]),
   insights: insightSchema,
@@ -182,6 +187,11 @@ export const commandSchema = z.discriminatedUnion('action', [
     action: z.literal('draft_remove'),
     ...draftSlot,
     confirm: z.literal(true),
+  }),
+  z.strictObject({
+    action: z.literal('briefing_schedule'),
+    settings: briefingSchedule,
+    confirmSearch: z.boolean(),
   }),
   z.strictObject({
     action: z.literal('growth_select'),

@@ -17,6 +17,8 @@ const migrations = [
   '0004_applications.sql',
   '0005_application_drafts.sql',
   '0006_growth_navigation.sql',
+  '0007_manual_briefings.sql',
+  '0008_scheduled_briefings.sql',
 ];
 let sql: DatabaseSync;
 const run = (names: string[]) =>
