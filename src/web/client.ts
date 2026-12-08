@@ -57,6 +57,9 @@ const errors: Record<string, string> = {
     '지원일은 실제 달력 날짜여야 하며 오늘(베를린)보다 늦거나 준비 중 상태에 둘 수 없습니다.',
   BUDGET_LIMIT: '사용 한도에 도달했습니다. 수동 작업은 계속할 수 있습니다.',
   CALL_LIMIT: '이 모델의 최대 요청 비용이 건별 한도를 넘습니다.',
+  INVALID_GROWTH_REFERENCE: '선택한 공고의 최신 요건 검토와 기술 분류를 확인하세요.',
+  DUPLICATE_LEARNING_TASK: '이 요건에 연결된 학습 과제가 이미 있습니다.',
+  LEARNING_ACCEPT_REQUIRED: '과제를 먼저 수락한 뒤 완료를 기록하세요.',
   INVALID_INPUT: '입력 길이와 형식을 확인하세요.',
   SPLIT_REQUIREMENTS: '원문을 요건별 줄로 나누어 입력하세요.',
 };

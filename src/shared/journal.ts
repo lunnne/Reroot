@@ -1,6 +1,16 @@
 import { z } from 'zod';
 import { applicationFields, applicationSchema } from './applications';
 import { draftFields, draftSchema, draftSlot } from './preparation';
+import {
+  growthScope,
+  learningDetails,
+  learningFields,
+  learningReference,
+  learningTask,
+  newTaskStatus,
+  skillLabel,
+  taskStatus,
+} from './growth';
 
 export const kinds = [
   'objective',
@@ -120,6 +130,8 @@ export const journalSchema = z.object({
   jobs: z.array(jobSchema),
   applications: z.array(applicationSchema).default([]),
   drafts: z.array(draftSchema).default([]),
+  growthScope: z.array(growthScope).default([]),
+  learningTasks: z.array(learningTask).default([]),
   insights: insightSchema,
   usage: z.object({
     spent: z.number(),
@@ -169,6 +181,34 @@ export const commandSchema = z.discriminatedUnion('action', [
   z.strictObject({
     action: z.literal('draft_remove'),
     ...draftSlot,
+    confirm: z.literal(true),
+  }),
+  z.strictObject({
+    action: z.literal('growth_select'),
+    jobId: id,
+    selected: z.boolean(),
+  }),
+  z.strictObject({
+    action: z.literal('growth_label'),
+    jobId: id,
+    quote: learningReference.quote,
+    label: skillLabel.nullable(),
+  }),
+  z.strictObject({
+    action: z.literal('learning_create'),
+    ...learningReference,
+    ...learningDetails,
+    status: newTaskStatus,
+  }),
+  z.strictObject({
+    action: z.literal('learning_update'),
+    id,
+    ...learningFields,
+    status: taskStatus,
+  }),
+  z.strictObject({
+    action: z.literal('learning_remove'),
+    id,
     confirm: z.literal(true),
   }),
   z.strictObject({

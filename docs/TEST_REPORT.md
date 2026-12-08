@@ -115,3 +115,18 @@ Codex Cloud on Linux, branch `feature/application-preparation` from remote main 
 | `REROOT_TEST_PORT=4290 npx --no-install playwright test --config playwright.journal.config.ts tests/journey/applications.spec.ts tests/journey/journal.spec.ts tests/journey/preparation.spec.ts` | Three passed with locally migrated D1. The draft journey covers job review navigation, selected evidence, English scaffold editing, explicit owner review, clipboard, exact text download, reload, stale status, deletion and no horizontal overflow at 390 px. |
 
 The full `npm run verify` matrix is delegated to GitHub Actions. Remote Access, hosted D1, real-owner workflows, live providers and paid AI remain outside this run. No deployment, external transmission of draft content or provider spend occurred.
+
+## Milestone 3A — Growth Navigation
+
+Codex Cloud on Linux, branch `feature/growth-navigation` from merge commit `661bf303e16425ca31e53a9af6c3a26ec1374d0d`. The branch started after both platforms passed on merged main in [run 48142723148](https://github.com/lunnne/Reroot/actions/runs/48142723148). Reused the pinned Node 22.23.2, npm 11.21.3, locked dependencies and Chromium cache installed during Milestone 2F. No provider or Access credentials were used.
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | Exit 0. |
+| `npm run lint` | Exit 0. |
+| `npx --no-install vitest run tests/unit/growth.test.ts tests/unit/applications.test.ts tests/unit/history.test.ts tests/unit/arbeitnow.test.ts tests/unit/preparation.test.ts` | 67 passed, one opt-in live test skipped. Coverage includes repeated skills, canonical duplicates, the four-to-five-vacancy threshold, exclusions, ambiguous labels, status breakdown, owner isolation, revision checks and completion without profile changes. |
+| `npm run db:migrate:local` | Applied migration 0006 over the existing local database. The isolated browser runner also applied all migrations to a fresh local D1 directory. |
+| `npm run build` | Exit 0. The dependency purity annotation warnings from Zod also appeared in Milestone 2F. |
+| `REROOT_TEST_PORT=4290 npx --no-install playwright test --config playwright.journal.config.ts tests/journey/growth.spec.ts tests/journey/preparation.spec.ts tests/journey/journal.spec.ts` | Three passed. The new journey covers sample selection, ambiguous label confirmation, acceptance, editing, explicit completion, separate profile confirmation, reload, stale retention, deletion and no horizontal overflow at 390 px. |
+
+The full `npm run verify` matrix is delegated to GitHub Actions. Remote Access, hosted D1, real-owner workflows, live providers and paid AI were outside this run. No deployment, external messages or spend.

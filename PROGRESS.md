@@ -67,3 +67,13 @@ The application tracker opens a private preparation view with exact requirements
 Codex Cloud verified the local D1 migration, build, targeted tests and application, journal and draft browser journeys. The Cloud setup script installed packages, then stopped because system dependency installation required root. Installing the Playwright browser in a writable task directory allowed the checks to run. [Exact commands and results](docs/TEST_REPORT.md#milestone-2f--application-preparation-and-drafts)
 
 Issue #1 remains open for real-owner evaluation, live AI quality and billing, and real-vacancy acceptance. No provider calls or external sends were used for preparation. The next development task is Growth Navigation from reviewed skill gaps.
+
+## Milestone 3A — Growth Navigation (issue #14)
+
+PR #13 merged into `main` at `661bf303e16425ca31e53a9af6c3a26ec1374d0d`. Windows and Ubuntu passed on the merged commit before the Growth Navigation work began. [Merged-main verification](https://github.com/lunnne/Reroot/actions/runs/48142723148)
+
+The owner can select relevant private job reviews, correct the skill attached to a quote, see distinct linked-job counts and compare mandatory, preferred, gap, partial, supported and unverified items. Frequency contributes to priority from five distinct reviewed links. Work conditions and formal eligibility stay in verification. Migration 0006 stores the sample choices and learning tasks. The owner can accept, edit, reject, complete or delete tasks and separately confirm actual evidence in the profile.
+
+Codex Cloud verified local D1 migration 0006, typecheck, lint, build, 67 targeted tests and three browser journeys. [Exact commands and results](docs/TEST_REPORT.md#milestone-3a--growth-navigation)
+
+This slice uses five skill labels and job-linked exercises. Unidentified vacancies can contribute individual examples. Interest markers apply to the current session, and issue #1 remains open for real-owner evaluation and live provider or AI checks. The next development task is a bounded scheduled and manual briefing.

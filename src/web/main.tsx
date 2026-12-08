@@ -4,14 +4,18 @@ import { journalSchema, type Command, type Journal } from '../shared/journal';
 import { Profile, Interview, Library } from './Profile';
 import { Jobs } from './Jobs';
 import { Applications } from './Applications';
+import { Growth } from './Growth';
 import { request } from './client';
 import './styles.css';
 
-const pages = ['경력 노트', '인터뷰', '강점과 진로', '공고 연구', '지원 관리'] as const;
+const pages = [
+  '경력 노트', '인터뷰', '강점과 진로', '공고 연구', '지원 관리', '성장 탐색',
+] as const;
 function Workspace() {
   const [state, setState] = useState<Journal>(),
     [page, setPage] = useState<(typeof pages)[number]>('경력 노트');
   const [reviewJobId, setReviewJobId] = useState('');
+  const [focusEvidence, setFocusEvidence] = useState(false);
   const [message, setMessage] = useState(''),
     [busy, setBusy] = useState(true);
   const lock = useRef(false);
@@ -46,6 +50,11 @@ function Workspace() {
     setState(updated);
     setMessage('기록을 저장했습니다.');
   }
+  const openReview = (jobId: string) => {
+    setReviewJobId(jobId);
+    setPage('공고 연구');
+    setMessage('');
+  };
   const date = new Intl.DateTimeFormat('ko-KR', {
     dateStyle: 'full',
     timeZone: 'Europe/Berlin',
@@ -82,6 +91,7 @@ function Workspace() {
                 onClick={() => {
                   setPage(p);
                   setReviewJobId('');
+                  setFocusEvidence(false);
                   setMessage('');
                 }}
               >
@@ -92,7 +102,10 @@ function Workspace() {
           <main className="workspace">
             <fieldset disabled={busy} aria-label={page}>
               {page === '경력 노트' ? (
-                <Profile {...{ state, save, run, refresh }} />
+                <Profile
+                  {...{ state, save, run, refresh }}
+                  focusEvidence={focusEvidence}
+                />
               ) : page === '인터뷰' ? (
                 <Interview {...{ state, save, run, refresh }} />
               ) : page === '강점과 진로' ? (
@@ -102,12 +115,14 @@ function Workspace() {
                   {...{ state, save, run, refresh }}
                   initialJobId={reviewJobId}
                 />
+              ) : page === '지원 관리' ? (
+                <Applications {...{ state, save, run, refresh, openReview }} />
               ) : (
-                <Applications
-                  {...{ state, save, run, refresh }}
-                  openReview={(jobId) => {
-                    setReviewJobId(jobId);
-                    setPage('공고 연구');
+                <Growth
+                  {...{ state, save, run, refresh, openReview }}
+                  openEvidence={() => {
+                    setFocusEvidence(true);
+                    setPage('경력 노트');
                     setMessage('');
                   }}
                 />
