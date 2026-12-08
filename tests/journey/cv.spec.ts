@@ -14,8 +14,10 @@ function syntheticPDF(){
 }
 test('reads text PDF locally and leaves profile unchanged until confirmation',async({page})=>{
   await page.goto('/');
+  await page.getByRole('button', { name: '경력 노트', exact: true }).click();
   await page.getByLabel('이력서 파일').setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:syntheticPDF()});
   await expect(page.getByLabel('이력서 원문')).toHaveValue(/Synthetic PDF evidence/,{timeout:30000});
   await page.reload();
+  await page.getByRole('button', { name: '경력 노트', exact: true }).click();
   await expect(page.getByLabel('이력서 원문')).toHaveValue('');
 });

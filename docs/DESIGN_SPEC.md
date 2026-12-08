@@ -35,3 +35,9 @@ Job detail: source metadata first; original-language quote with Korean explanati
 - Loading, zero results, partial failure, expired job, budget blocked, missing profile, offline/retry all have distinct messages.
 - Source links open safely; app never embeds arbitrary HTML from listings. Korean interface, preserve German/English original titles and quotes.
 - Screenshot desktop/mobile on real build; check clipping, long text, spacing and visual distinction from previous dashboard. UI polish is subordinate to search reliability, but basic design quality starts Day 1.
+
+## 6. Implemented in Milestone 4A
+- Tokens live as CSS variables in `src/web/styles.css`: paper #F4F1E8, ink #252923, forest #344D40, moss #B3BD96, clay #BB674D; text-safe muted #4D5749 and clay text #8A4630. System serif (Georgia, Korean serif fallbacks) for headings, system sans for UI; no fonts loaded.
+- The Daily landing (`Daily.tsx`) is the default page: lede, status block with left-rule statements, two-column body (shortlist | actions and growth) that stacks below 768 px, and a limitations note. Status is always text.
+- Navigation is an underlined text row that wraps; skip link, 3 px focus outline, 44 px minimum controls, reduced-motion media query.
+- Not done: Career Atlas, filter sheet on mobile, contrast measured with a tool, redesign of the long research form.

@@ -6,15 +6,16 @@ import { Jobs } from './Jobs';
 import { Applications } from './Applications';
 import { Growth } from './Growth';
 import { Briefing } from './Briefing';
+import { Daily } from './Daily';
 import { request } from './client';
 import './styles.css';
 
 const pages = [
-  '경력 노트', '인터뷰', '강점과 진로', '공고 연구', '지원 관리', '성장 탐색', '커리어 브리핑',
+  '오늘의 브리핑', '경력 노트', '인터뷰', '강점과 진로', '공고 연구', '지원 관리', '성장 탐색', '커리어 브리핑',
 ] as const;
 function Workspace() {
   const [state, setState] = useState<Journal>(),
-    [page, setPage] = useState<(typeof pages)[number]>('경력 노트');
+    [page, setPage] = useState<(typeof pages)[number]>('오늘의 브리핑');
   const [reviewJobId, setReviewJobId] = useState('');
   const [focusEvidence, setFocusEvidence] = useState(false);
   const [message, setMessage] = useState(''),
@@ -62,6 +63,9 @@ function Workspace() {
   }).format();
   return (
     <div className="edition">
+      <a className="skip" href="#content">
+        본문으로 건너뛰기
+      </a>
       <header className="masthead">
         <p className="wordmark" lang="en">
           REROOT
@@ -100,9 +104,18 @@ function Workspace() {
               </button>
             ))}
           </nav>
-          <main className="workspace">
+          <main className="workspace" id="content" tabIndex={-1}>
             <fieldset disabled={busy} aria-label={page}>
-              {page === '경력 노트' ? (
+              {page === '오늘의 브리핑' ? (
+                <Daily
+                  state={state}
+                  openReview={openReview}
+                  go={(target) => {
+                    setPage(target);
+                    setMessage('');
+                  }}
+                />
+              ) : page === '경력 노트' ? (
                 <Profile
                   {...{ state, save, run, refresh }}
                   focusEvidence={focusEvidence}

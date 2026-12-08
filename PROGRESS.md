@@ -99,3 +99,15 @@ Both official provider policies were reviewed. Neither review established permis
 Codex Cloud verified the local migration, typecheck, lint, build, 53 targeted tests and five browser executions. [Exact commands and results](docs/TEST_REPORT.md#milestone-3b2--berlin-local-scheduling)
 
 No production cron, provider calls, paid AI or external sends were used. Issue #1 remains open. Next is Milestone 4A editorial and mobile refinement with the owner's workflow review.
+
+## Milestone 4A — Editorial experience and responsive usability (issue #20)
+
+Branch `feature/editorial-experience` from main `a188551` (PR #19 merged; Verify run 48155915980 passed on that commit). No data, schema, provider, scheduling or permission behavior changed; no migration was added.
+
+Implemented: a new default landing page "오늘의 브리핑" (`src/web/Daily.tsx`) built only from existing owner records and the existing `/briefing` read. It shows the Berlin date, latest briefing with stale or current wording, latest run status, schedule on or off, local-simulation mode, the top three evidence-checked shortlist entries, pending application actions with overdue wording, accepted learning tasks and a limitations note. Distinct empty states: no records, no briefing, no shortlist, status load failure. Generating a briefing opens the existing briefing page; every previous screen remains in the navigation. The stylesheet now uses the DESIGN_SPEC tokens (paper, ink, forest, moss, clay and text-safe variants), system serif and Korean fonts only, a skip link, visible focus, 44 px controls, Korean word-keeping wrap and reduced-motion support.
+
+Local results (Windows, 2026-12-08): typecheck exit 0; eslint clean; `npx vitest run` 169 passed, 2 skipped; after `npm run build`, `REROOT_TEST_PORT=4290` journal Playwright 10 of 10 passed (including three new editorial tests) and foundation Playwright 7 of 7 passed. Existing journeys cv and journal gained one navigation click because the landing page changed; no assertion was weakened. Full `npm run verify` is delegated to CI.
+
+Visually inspected (screenshots from the real build, not committed): Daily empty at 390 px, Daily with records at 360, 768 and 1440 px including a 100-character German title and long Korean text, and the job research screen at 360 px. Captured but not individually opened: 360 and 1440 px for applications, growth and briefing, and Daily empty at 360, 768 and 1440 px. Limits: owner visual signoff is still required; contrast was chosen from the token table, not measured with a tool; the job research screen at 360 px keeps a long single column and was not redesigned; no Atlas graph. Capture command: `REROOT_TEST_PORT=4290 npx playwright test --config playwright.journal.config.ts editorial`, files in `test-results/`.
+
+Issue #1 stays open. Next: owner visual review, then real-use evaluation before any Career Atlas work.
