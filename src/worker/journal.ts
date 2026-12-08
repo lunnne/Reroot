@@ -11,12 +11,20 @@ import {
 } from '../shared/journal';
 import type { Command, Journal } from '../shared/journal';
 import { briefingCommand } from '../shared/briefing';
+import { needsSearchConfirmation } from '../shared/briefing-schedule';
 import {
   deleteBriefing,
+  dispatchScheduledBriefing,
   resumeBriefing,
   startBriefing,
   viewBriefings,
 } from './briefing';
+import {
+  blockedScheduleCapabilities,
+  putSchedule,
+  readSchedule,
+  scheduleSQL,
+} from './briefing-schedule';
 import { extractLines, initialInsights } from '../shared/analysis';
 import { applicationSchema, validateApplication } from '../shared/applications';
 import {
@@ -101,8 +109,9 @@ export async function loadJournal(
       FROM application_drafts WHERE user_id=? ORDER BY application_id,language,document_type`,
     growthScopeSQL,
     learningTasksSQL,
+    scheduleSQL,
   ];
-  const [rev, facts, turns, jobs, insights, usage, apps, drafts, scope, tasks] =
+  const [rev, facts, turns, jobs, insights, usage, apps, drafts, scope, tasks, schedule] =
     await db.batch<Record<string, unknown>>(
       queries.map((q) => db.prepare(q).bind(user)),
     );
@@ -128,6 +137,7 @@ export async function loadJournal(
     applications,
     growthScope: readGrowthScope(scope!.results),
     learningTasks: readLearningTasks(tasks!.results),
+    briefingSchedule: readSchedule(schedule!.results[0]),
     drafts: drafts!.results.map((r) => {
       const evidenceIds: unknown = JSON.parse(z.string().parse(r.evidenceIds));
       const draft = storedDraftSchema.parse({ ...r, evidenceIds });
@@ -327,6 +337,10 @@ async function mutate(
         new Date().toISOString(),
       );
     }
+  } else if (cmd.action === 'briefing_schedule') {
+    if (needsSearchConfirmation(cmd.settings, state.briefingSchedule) && !cmd.confirmSearch)
+      throw new ServiceIssue('BRIEFING_SEARCH_CONFIRM_REQUIRED', 422);
+    writes.push(putSchedule(db, user, cmd.settings));
   } else if (
     cmd.action === 'growth_select' ||
     cmd.action === 'growth_label' ||
@@ -414,19 +428,20 @@ journal.post('/', async (c) => {
   await mutate(db, user, state, command);
   return c.json(await loadJournal(db, user, c.env));
 });
-const localBriefingWorkflow = (env: Runtime['Bindings'], url: string) =>
+const localJournal = (url: string) =>
   import.meta.env.DEV &&
   import.meta.env.MODE === 'journal' &&
-  ['127.0.0.1', 'localhost'].includes(new URL(url).hostname)
-    ? env.BRIEFING_WORKFLOW
-    : undefined;
+  ['127.0.0.1', 'localhost'].includes(new URL(url).hostname);
 const briefingPage = z.coerce.number().int().min(0).max(1000).default(0);
 journal.get('/briefing', async (c) =>
   c.json(await viewBriefings(
     c.env.DB,
     c.get('userId'),
     briefingPage.parse(c.req.query('page')),
-    !!localBriefingWorkflow(c.env, c.req.url),
+    {
+      localWorkflow: localJournal(c.req.url) && !!c.env.BRIEFING_WORKFLOW,
+      localDispatch: localJournal(c.req.url),
+    },
   )),
 );
 journal.post('/briefing', async (c) => {
@@ -434,7 +449,15 @@ journal.post('/briefing', async (c) => {
   const db = c.env.DB;
   const user = c.get('userId');
   const load = () => loadJournal(db, user, c.env);
-  const workflow = localBriefingWorkflow(c.env, c.req.url);
+  const localDispatch = localJournal(c.req.url);
+  const workflow = localDispatch ? c.env.BRIEFING_WORKFLOW : undefined;
+  const capabilities = blockedScheduleCapabilities(adzunaConfigured(c.env));
+  const options = { localWorkflow: !!workflow, localDispatch };
+  if (cmd.action === 'tick') {
+    if (!localDispatch) throw new ServiceIssue('NOT_FOUND', 404);
+    const tick = await dispatchScheduledBriefing(db, user, load, Date.now, capabilities);
+    return c.json(await viewBriefings(db, user, 0, { ...options, tick }));
+  }
   if (cmd.action === 'start') {
     const run = await startBriefing(db, user, cmd.key, load);
     if (run.state === 'queued') {
@@ -455,11 +478,11 @@ journal.post('/briefing', async (c) => {
       }
     }
   } else if (cmd.action === 'resume') {
-    await resumeBriefing(db, user, cmd.id, load);
+    await resumeBriefing(db, user, cmd.id, load, Date.now, capabilities);
   } else {
     await deleteBriefing(db, user, cmd.id);
   }
-  return c.json(await viewBriefings(db, user, 0, !!workflow));
+  return c.json(await viewBriefings(db, user, 0, options));
 });
 journal.get('/discover/providers', (c) =>
   c.json({

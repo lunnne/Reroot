@@ -2,12 +2,17 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  DEFAULT_BRIEFING_SCHEDULE,
+  type BriefingSchedule,
+} from '../../src/shared/briefing-schedule';
 import { berlinToday } from '../../src/shared/applications';
 import { summarizeActions } from '../../src/shared/briefing';
 import { journalSchema } from '../../src/shared/journal';
 import {
   BRIEFING_LEASE_MS,
   deleteBriefing,
+  dispatchScheduledBriefing,
   resumeBriefing,
   startBriefing,
   viewBriefings,
@@ -73,7 +78,8 @@ const owner = 'owner';
 const load = () => loadJournal(db, owner, {});
 const start = (key = crypto.randomUUID(), clock?: () => number) =>
   startBriefing(db, owner, key, load, clock);
-const view = (user = owner) => viewBriefings(db, user, 0, false);
+const view = (user = owner) =>
+  viewBriefings(db, user, 0, { localWorkflow: false });
 const updateJournal = () =>
   sql
     .prepare('INSERT INTO journal_changes(user_id,revision) VALUES(?,1)')
@@ -350,4 +356,318 @@ describe('manual briefing persistence', () => {
       expect(JSON.stringify(actions)).not.toContain('Synthetic action');
     },
   );
+});
+
+describe('scheduled briefing persistence', () => {
+  const settings = {
+    ...DEFAULT_BRIEFING_SCHEDULE,
+    enabled: true,
+    localTime: '02:30',
+  };
+  const search = {
+    ...settings,
+    discoveryEnabled: true,
+    terms: ['Synthetic design'],
+    location: 'Berlin',
+  };
+  const fixed = (utc: string) => () => Date.parse(utc);
+  const post = (
+    who: string,
+    revision: number,
+    settings: BriefingSchedule,
+    confirmSearch = false,
+  ) => {
+    const app = new Hono<Runtime>();
+    app.use('*', async (c, next) => {
+      c.set('userId', who);
+      await next();
+    });
+    app.route('/api/journal', journal);
+    app.onError((e, c) =>
+      e instanceof ServiceIssue
+        ? c.json({ code: e.code }, e.status)
+        : c.json({ code: 'INVALID' }, 400),
+    );
+    return app.request(
+      'http://localhost/api/journal',
+      {
+        method: 'POST',
+        headers: {
+          Origin: 'http://localhost',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          revision,
+          command: { action: 'briefing_schedule', settings, confirmSearch },
+        }),
+      },
+      { DB: db },
+    );
+  };
+  const save = async (value: BriefingSchedule) => {
+    expect(
+      (await post(owner, (await load()).revision, value, true)).status,
+    ).toBe(200);
+  };
+  const scheduledRows = () =>
+    sql
+      .prepare(
+        'SELECT user_id,scheduled_day,state FROM briefing_runs WHERE scheduled_day IS NOT NULL ORDER BY scheduled_day',
+      )
+      .all();
+
+  it('starts disabled, requires confirmation, protects revisions and keeps opt-in private', async () => {
+    const clock = fixed('2026-10-25T05:00:00Z');
+    expect(await dispatchScheduledBriefing(db, owner, load, clock)).toBe(
+      'disabled',
+    );
+    expect((await post(owner, 0, search)).status).toBe(422);
+    expect((await post(owner, 0, search, true)).status).toBe(200);
+    expect((await post(owner, 0, { ...search, enabled: false })).status).toBe(
+      409,
+    );
+    expect((await loadJournal(db, 'other', {})).briefingSchedule.enabled).toBe(
+      false,
+    );
+    expect(
+      await dispatchScheduledBriefing(
+        db,
+        'other',
+        () => loadJournal(db, 'other', {}),
+        clock,
+      ),
+    ).toBe('disabled');
+    expect((await post(owner, 1, { ...search, enabled: false })).status).toBe(
+      200,
+    );
+    expect(await dispatchScheduledBriefing(db, owner, load, clock)).toBe(
+      'disabled',
+    );
+    expect(scheduledRows()).toEqual([]);
+
+    await save(search);
+    let read = false;
+    const racingLoad = async () => {
+      const snapshot = await load();
+      if (!read) {
+        read = true;
+        await save({ ...search, enabled: false });
+      }
+      return snapshot;
+    };
+    expect(await dispatchScheduledBriefing(db, owner, racingLoad, clock)).toBe(
+      'disabled',
+    );
+    expect(scheduledRows()).toEqual([]);
+  });
+
+  it('serializes overlapping manual and scheduled starts, using one run across the repeated Berlin hour', async () => {
+    await save(settings);
+    const first = fixed('2026-10-25T00:30:00Z');
+    const second = fixed('2026-10-25T01:10:00Z');
+    expect(
+      await dispatchScheduledBriefing(
+        db,
+        owner,
+        load,
+        fixed('2026-10-25T00:29:00Z'),
+      ),
+    ).toBe('not_due');
+    const manual = await start(undefined, first);
+    expect(await dispatchScheduledBriefing(db, owner, load, first)).toBe(
+      'busy',
+    );
+    expect(scheduledRows()).toEqual([]);
+    await resumeBriefing(db, owner, manual.id, load, first);
+    const status = await Promise.all([
+      dispatchScheduledBriefing(db, owner, load, first),
+      dispatchScheduledBriefing(db, owner, load, second),
+    ]);
+    expect(status).toContain('processed');
+    expect(await dispatchScheduledBriefing(db, owner, load, second)).toBe(
+      'unchanged',
+    );
+    expect(scheduledRows()).toEqual([
+      { user_id: owner, scheduled_day: '2026-10-25', state: 'complete' },
+    ]);
+    expect((await view()).archive.map((entry) => entry.trigger).sort()).toEqual(
+      ['manual', 'scheduled'],
+    );
+  });
+
+  it('skips missed days and preserves the previous good briefing on partial discovery', async () => {
+    await save(search);
+    const first = fixed('2026-12-01T10:00:00Z');
+    const later = fixed('2026-12-04T10:00:00Z');
+    const manual = await start(undefined, first);
+    await resumeBriefing(db, owner, manual.id, load, first);
+    const probe = vi.fn(async () => {});
+    const failed = vi.fn(() =>
+      Promise.reject(new Error('synthetic provider failure')),
+    );
+    const network = vi.fn(() => {
+      throw new Error('network not expected');
+    });
+    vi.stubGlobal('fetch', network);
+    expect(
+      await dispatchScheduledBriefing(db, owner, load, later, {
+        arbeitnow: { configured: true, authorization: 'offline_test', probe },
+        adzuna: {
+          configured: true,
+          authorization: 'offline_test',
+          probe: failed,
+        },
+      }),
+    ).toBe('processed');
+    expect(scheduledRows()).toEqual([
+      { user_id: owner, scheduled_day: '2026-12-04', state: 'complete' },
+    ]);
+    const archive = (await view()).archive;
+    expect(archive).toHaveLength(2);
+    expect(
+      archive.find((entry) => entry.runId === manual.id)?.content.discovery,
+    ).toBeUndefined();
+    expect(
+      archive.find((entry) => entry.trigger === 'scheduled')?.content,
+    ).toMatchObject({
+      searchedProviders: 0,
+      discovery: { status: 'partial', liveRequests: 0 },
+    });
+    expect(probe).toHaveBeenCalledTimes(1);
+    expect(failed).toHaveBeenCalledTimes(1);
+    expect(network).not.toHaveBeenCalled();
+  });
+
+  it('recovers an expired lease on the same scheduled day and fences the old process', async () => {
+    await save(search);
+    let time = Date.parse('2026-12-08T10:00:00Z');
+    const clock = () => time;
+    let entered!: () => void;
+    let release!: () => void;
+    const arrived = new Promise<void>((done) => {
+      entered = done;
+    });
+    const wait = new Promise<void>((done) => {
+      release = done;
+    });
+    const first = dispatchScheduledBriefing(db, owner, load, clock, {
+      arbeitnow: {
+        configured: true,
+        authorization: 'offline_test',
+        probe: async () => {
+          entered();
+          await wait;
+        },
+      },
+      adzuna: { configured: false, authorization: 'blocked' },
+    });
+    try {
+      await arrived;
+      expect((await view()).run).toMatchObject({
+        state: 'running',
+        trigger: 'scheduled',
+      });
+      time += BRIEFING_LEASE_MS + 1;
+      expect(await dispatchScheduledBriefing(db, owner, load, clock)).toBe(
+        'processed',
+      );
+    } finally {
+      release();
+    }
+    await first;
+    expect(scheduledRows()).toEqual([
+      { user_id: owner, scheduled_day: '2026-12-08', state: 'complete' },
+    ]);
+    expect((await view()).archive).toHaveLength(1);
+  });
+
+  it('lets an opt-out fence in-flight work and keeps pending previous days from blocking today', async () => {
+    await save(search);
+    let time = Date.parse('2026-12-08T10:00:00Z');
+    const clock = () => time;
+    let entered!: () => void;
+    let release!: () => void;
+    const arrived = new Promise<void>((done) => {
+      entered = done;
+    });
+    const wait = new Promise<void>((done) => {
+      release = done;
+    });
+    const first = dispatchScheduledBriefing(db, owner, load, clock, {
+      arbeitnow: {
+        configured: true,
+        authorization: 'offline_test',
+        probe: async () => {
+          entered();
+          await wait;
+        },
+      },
+      adzuna: { configured: false, authorization: 'blocked' },
+    });
+    try {
+      await arrived;
+      await save({ ...search, enabled: false });
+      expect(await dispatchScheduledBriefing(db, owner, load, clock)).toBe(
+        'disabled',
+      );
+    } finally {
+      release();
+    }
+    await first;
+    expect((await view()).archive).toEqual([]);
+    expect(scheduledRows()).toEqual([
+      { user_id: owner, scheduled_day: '2026-12-08', state: 'stale' },
+    ]);
+    await save(search);
+    expect(await dispatchScheduledBriefing(db, owner, load, clock)).toBe(
+      'unchanged',
+    );
+    time = Date.parse('2026-12-09T10:00:00Z');
+    expect(await dispatchScheduledBriefing(db, owner, load, clock)).toBe(
+      'processed',
+    );
+    expect((await view()).archive).toHaveLength(1);
+    expect((await view('other')).archive).toEqual([]);
+  });
+  it('retires an expired previous-day attempt when today becomes due', async () => {
+    await save(search);
+    let time = Date.parse('2026-12-08T22:59:45Z');
+    const clock = () => time;
+    let entered!: () => void;
+    let release!: () => void;
+    const arrived = new Promise<void>((done) => {
+      entered = done;
+    });
+    const waiting = new Promise<void>((done) => {
+      release = done;
+    });
+    const abandoned = dispatchScheduledBriefing(db, owner, load, clock, {
+      arbeitnow: {
+        configured: true,
+        authorization: 'offline_test',
+        probe: async () => {
+          entered();
+          await waiting;
+        },
+      },
+      adzuna: { configured: false, authorization: 'blocked' },
+    });
+    try {
+      await arrived;
+      time = Date.parse('2026-12-09T01:30:00Z');
+      expect(await dispatchScheduledBriefing(db, owner, load, clock)).toBe(
+        'processed',
+      );
+    } finally {
+      release();
+    }
+    await abandoned;
+    expect(scheduledRows()).toEqual([
+      { user_id: owner, scheduled_day: '2026-12-08', state: 'stale' },
+      { user_id: owner, scheduled_day: '2026-12-09', state: 'complete' },
+    ]);
+    expect((await view()).archive.map((entry) => entry.localDay)).toEqual([
+      '2026-12-09',
+    ]);
+  });
 });

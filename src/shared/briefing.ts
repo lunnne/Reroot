@@ -12,6 +12,7 @@ import {
   skillSchema,
 } from './growth';
 import type { Journal } from './journal';
+import { scheduledDiscovery, tickStatus } from './briefing-schedule';
 import { reviewStatus } from './preparation';
 
 export const BRIEFING_VERSION = `briefing-v1/${ASSESSMENT_VERSION}/${GROWTH_VERSION}`;
@@ -27,6 +28,7 @@ const timestamp = z.iso.datetime();
 
 export const briefingRun = z.object({
   id,
+  trigger: z.enum(['manual', 'scheduled']).default('manual'),
   state: z.enum(['queued', 'running', 'failed', 'stale', 'complete']),
   checkpoint: count.max(BRIEFING_STAGE_COUNT),
   journalRevision: count,
@@ -93,9 +95,11 @@ export const briefingContent = z.strictObject({
   actions: actionSummary,
   searchedProviders: z.literal(0),
   paidMicrousd: z.literal(0),
+  discovery: scheduledDiscovery.optional(),
 });
 export const briefingArchiveEntry = z.object({
   runId: id,
+  trigger: z.enum(['manual', 'scheduled']).default('manual'),
   localDay: date,
   createdAt: timestamp,
   stale: z.boolean(),
@@ -107,9 +111,17 @@ export const briefingWorkspace = z.object({
   archive: z.array(briefingArchiveEntry).max(BRIEFING_PAGE_SIZE),
   hasOlder: z.boolean(),
   localWorkflow: z.boolean(),
+  schedule: z.object({
+    nextAt: timestamp.nullable(),
+    waitingForTick: z.boolean(),
+    lastRun: briefingRun.nullable(),
+    localDispatch: z.boolean(),
+    tick: tickStatus.optional(),
+  }),
 });
 export const briefingCommand = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('start'), key: id }),
+  z.strictObject({ action: z.literal('tick') }),
   z.strictObject({ action: z.literal('resume'), id }),
   z.strictObject({ action: z.literal('delete'), id, confirm: z.literal(true) }),
 ]);

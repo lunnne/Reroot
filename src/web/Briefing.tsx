@@ -9,6 +9,7 @@ import {
 import { skillNames } from '../shared/growth';
 import type { Journal } from '../shared/journal';
 import { request, type PanelProps } from './client';
+import { BriefingDiscovery, BriefingSchedule } from './BriefingSchedule';
 
 type Workspace = z.infer<typeof briefingWorkspace>;
 type BriefingCommand = z.infer<typeof briefingCommand>;
@@ -97,6 +98,7 @@ function ArchiveEntry({
         {dateFormat.format(new Date(entry.createdAt))}
         {' · '}
         {entry.stale ? '이전 기록의 브리핑' : '현재 기록의 브리핑'}
+        {entry.trigger === 'scheduled' && ' · 예약'}
       </summary>
       {entry.stale && (
         <p>
@@ -114,6 +116,9 @@ function ArchiveEntry({
         여부를 확인한 공고 {snapshot.activeVerifiedJobs}건 · 유료 사용액{' '}
         {entry.content.paidMicrousd}달러
       </p>
+      {entry.content.discovery && (
+        <BriefingDiscovery discovery={entry.content.discovery} />
+      )}
       {!snapshot.recordedJobs && <p>작성 시점에 기록한 공고가 없습니다.</p>}
       <h3>검토할 후보 공고</h3>
       {!opportunities.shortlist.length && (
@@ -282,7 +287,8 @@ export function Briefing(props: BriefingProps) {
         const updated = briefingWorkspace.parse(
           await request('/briefing', cmd),
         );
-        if (cmd.action !== 'delete') pendingKey.current = undefined;
+        if (cmd.action === 'start' || cmd.action === 'resume')
+          pendingKey.current = undefined;
         setView(updated);
         setPage(0);
         setInitialError('');
@@ -300,7 +306,7 @@ export function Briefing(props: BriefingProps) {
   return (
     <>
       <h1>커리어 브리핑</h1>
-      <p>저장된 공고 검토와 지원·학습 기록으로 수동 브리핑을 만듭니다.</p>
+      <p>저장된 공고 검토와 지원·학습 기록으로 브리핑을 만듭니다.</p>
       <section>
         <h2>수동 실행</h2>
         {initialError && <p role="alert">{initialError}</p>}
@@ -310,6 +316,7 @@ export function Briefing(props: BriefingProps) {
         {view?.localWorkflow && <p>로컬 Workflow 실행 모드</p>}
         {currentRun && (
           <p role="status">
+            {currentRun.trigger === 'scheduled' && '예약 실행 · '}
             {runStates[currentRun.state]} · 체크포인트 {currentRun.checkpoint}/
             {BRIEFING_STAGE_COUNT}
             {currentRun.checkpoint > 0 &&
@@ -317,7 +324,9 @@ export function Briefing(props: BriefingProps) {
             {currentRun.state === 'failed' &&
               ' · 저장 지점부터 재개할 수 있습니다.'}
             {currentRun.state === 'stale' &&
-              ' · 변경된 기록으로 새 브리핑을 시작하세요.'}
+              (currentRun.trigger === 'scheduled'
+                ? ' · 예약 날짜 또는 기록이 바뀌었습니다.'
+                : ' · 변경된 기록으로 새 브리핑을 시작하세요.')}
           </p>
         )}
         <button
@@ -342,6 +351,25 @@ export function Briefing(props: BriefingProps) {
           상태 새로고침
         </button>
       </section>
+      {view && (
+        <BriefingSchedule
+          key={JSON.stringify(props.state.briefingSchedule)}
+          settings={props.state.briefingSchedule}
+          schedule={view.schedule}
+          save={(settings, confirmSearch) =>
+            run(async () => {
+              await props.save({
+                action: 'briefing_schedule',
+                settings,
+                confirmSearch,
+              });
+              setView(await getBriefings(0));
+              setPage(0);
+            })
+          }
+          tick={() => send({ action: 'tick' })}
+        />
+      )}
       <section>
         <h2>완료된 브리핑 보관함</h2>
         {view?.archive.length === 0 && (

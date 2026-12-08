@@ -2,7 +2,7 @@
 v0.1 · D1/SQLite logical schema; implement incrementally through migrations
 
 ## Implemented journal storage
-The tables below this implementation note describe the target schema. The implemented migrations through `0007_manual_briefings.sql` are authoritative for the local journal.
+The tables below this implementation note describe the target schema. The implemented migrations through `0008_scheduled_briefings.sql` are authoritative for the local journal.
 
 | Current table | Stored information |
 |---|---|
@@ -33,6 +33,14 @@ Migration 0007 adds `briefing_runs`, `briefing_checkpoints` and `briefing_archiv
 Checkpoints and archive rows store bounded validated summaries. They contain owned references, counts, timing categories and dates. Original CV text, vacancy bodies, application notes, task deliverables and provider data stay in their original records. When journal data changes, an archived result retains its recorded values and is labeled stale. The UI can resolve current job labels and review links when the referenced records are still available. Contents that are no longer pinned, such as a rewritten application action, are omitted from stale results.
 
 Deleting a completed archive purges its checkpoint payloads in the same transaction. The compact completed run and retry key remain so a replay cannot recreate the result. The authenticated owner can page through the archive. Production backup retention remains a release decision.
+
+### Berlin-local briefing schedules
+
+Migration 0008 adds one private schedule row per owner. The row contains opt-in flags, a Berlin `HH:mm` wall-clock time, up to four explicitly confirmed search terms with a combined 120-character limit, and an optional location up to 80 characters. Schedule saves use the existing journal revision transaction. Search terms originate in the schedule form.
+
+An optional `scheduled_day` on a briefing run distinguishes a scheduled attempt from existing manual retry rows. Its value equals the pinned Berlin day. The partial unique index on owner and scheduled day retains the day's idempotency even if the owner deletes the archive. The existing active-owner index still covers both entry points. Old manual runs, checkpoints and archives survive the migration without a rewrite.
+
+The scheduled planning checkpoint adds bounded provider states, including permission and configuration blockers. Archives retain these states and zero live calls. Provider listings, raw search results, metadata snippets and credential-bearing requests are absent from this path.
 
 ## Target schema conventions
 

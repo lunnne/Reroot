@@ -23,14 +23,16 @@ export function isCalendarDate(value: string) {
     date.getUTCDate() === d
   );
 }
+const berlinDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Berlin',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
 /** Today's calendar date in Berlin (YYYY-MM-DD). */
 export function berlinToday(now = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Berlin',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
+  return berlinDate.format(now);
 }
 
 export const applicationFields = {

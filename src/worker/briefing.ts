@@ -15,13 +15,27 @@ import {
   summarizeSnapshot,
 } from '../shared/briefing';
 import type { Journal } from '../shared/journal';
+import {
+  dueBriefingDay,
+  previewBriefingSchedule,
+  scheduledDiscovery,
+  type tickStatus,
+} from '../shared/briefing-schedule';
+import {
+  blockedScheduleCapabilities,
+  planScheduledDiscovery,
+  readSchedule,
+  scheduleSQL,
+  type ScheduleCapabilities,
+} from './briefing-schedule';
 import { ServiceIssue } from './ai';
 
 export type LoadBriefingJournal = () => Promise<Journal>;
 export const BRIEFING_LEASE_MS = 30_000;
 const nowIso = (now: number) => new Date(now).toISOString();
 const missing = () => new ServiceIssue('NOT_FOUND', 404);
-const runFields = `id,state,checkpoint,journal_revision AS journalRevision,
+const runFields = `id,CASE WHEN scheduled_day IS NULL THEN 'manual' ELSE 'scheduled' END AS trigger,
+  state,checkpoint,journal_revision AS journalRevision,
   profile_revision AS profileRevision,config_version AS configVersion,
   local_day AS localDay,lease_until AS leaseUntil,error_code AS errorCode,
   created_at AS createdAt,updated_at AS updatedAt`;
@@ -33,6 +47,41 @@ const retire = `UPDATE briefing_runs SET state='stale',error_code='input_changed
   lease_token=NULL,lease_until=NULL,updated_at=? WHERE user_id=?
   AND state IN ('queued','running','failed')
   AND (journal_revision != ${currentRevision} OR config_version != ?)`;
+
+const retireExpiredSchedule = `UPDATE briefing_runs SET state='stale',error_code='input_changed',
+  lease_token=NULL,lease_until=NULL,updated_at=? WHERE user_id=? AND scheduled_day < ?
+  AND (state IN ('queued','failed') OR (state='running' AND lease_until<=?))`;
+
+function insertPinnedRun(
+  db: D1Database,
+  user: string,
+  key: string,
+  snapshot: Journal,
+  now: number,
+  scheduledDay: string | null,
+) {
+  return db
+    .prepare(
+      `INSERT OR IGNORE INTO briefing_runs
+    (user_id,id,kind,idempotency_key,state,journal_revision,profile_revision,profile_key,
+      config_version,local_day,created_at,updated_at,scheduled_day)
+    SELECT ?1,?2,'manual',?3,'queued',?4,?5,?6,?7,?8,?9,?9,?10
+    WHERE ?4=coalesce((SELECT max(revision) FROM journal_changes WHERE user_id=?1),0)
+      AND (?10 IS NULL OR EXISTS (SELECT 1 FROM briefing_schedules WHERE user_id=?1 AND enabled=1))`,
+    )
+    .bind(
+      user,
+      crypto.randomUUID(),
+      key,
+      snapshot.revision,
+      snapshot.profileRevision,
+      snapshot.profileKey,
+      BRIEFING_VERSION,
+      berlinToday(new Date(now)),
+      nowIso(now),
+      scheduledDay,
+    );
+}
 
 async function findRun(db: D1Database, user: string, id: string): Promise<Row> {
   const row = await db
@@ -56,7 +105,7 @@ export async function startBriefing(
   const byKey = () =>
     db
       .prepare(
-        "SELECT id FROM briefing_runs WHERE user_id=? AND kind='manual' AND idempotency_key=?",
+        "SELECT id FROM briefing_runs WHERE user_id=? AND kind='manual' AND scheduled_day IS NULL AND idempotency_key=?",
       )
       .bind(user, key)
       .first<string>('id');
@@ -65,28 +114,12 @@ export async function startBriefing(
 
   const snapshot = await load();
   const now = clock();
-  const id = crypto.randomUUID();
   await db.batch([
     db.prepare(retire).bind(nowIso(now), user, BRIEFING_VERSION),
     db
-      .prepare(
-        `INSERT OR IGNORE INTO briefing_runs
-      (user_id,id,kind,idempotency_key,state,journal_revision,profile_revision,profile_key,
-        config_version,local_day,created_at,updated_at)
-      SELECT ?1,?2,'manual',?3,'queued',?4,?5,?6,?7,?8,?9,?9
-      WHERE ?4=coalesce((SELECT max(revision) FROM journal_changes WHERE user_id=?1),0)`,
-      )
-      .bind(
-        user,
-        id,
-        key,
-        snapshot.revision,
-        snapshot.profileRevision,
-        snapshot.profileKey,
-        BRIEFING_VERSION,
-        berlinToday(new Date(now)),
-        nowIso(now),
-      ),
+      .prepare(retireExpiredSchedule)
+      .bind(nowIso(now), user, berlinToday(new Date(now)), now),
+    insertPinnedRun(db, user, key, snapshot, now, null),
   ]);
   const result = await byKey();
   if (result) return findRun(db, user, result);
@@ -100,6 +133,60 @@ export async function startBriefing(
     active ? 'BRIEFING_ACTIVE' : 'BRIEFING_INPUT_CHANGED',
     409,
   );
+}
+
+export async function dispatchScheduledBriefing(
+  db: D1Database,
+  user: string,
+  load: LoadBriefingJournal,
+  clock = Date.now,
+  capabilities = blockedScheduleCapabilities(),
+): Promise<z.infer<typeof tickStatus>> {
+  const snapshot = await load();
+  const now = clock();
+  const day = dueBriefingDay(snapshot.briefingSchedule, new Date(now));
+  if (!snapshot.briefingSchedule.enabled) return 'disabled';
+  if (!day) return 'not_due';
+  const byDay = () =>
+    db
+      .prepare(
+        'SELECT id FROM briefing_runs WHERE user_id=? AND scheduled_day=?',
+      )
+      .bind(user, day)
+      .first<string>('id');
+  let id = await byDay();
+  if (!id) {
+    await db.batch([
+      db.prepare(retire).bind(nowIso(now), user, BRIEFING_VERSION),
+      db.prepare(retireExpiredSchedule).bind(nowIso(now), user, day, now),
+      insertPinnedRun(db, user, crypto.randomUUID(), snapshot, now, day),
+    ]);
+    id = await byDay();
+    if (!id) {
+      const current = await load();
+      if (!current.briefingSchedule.enabled) return 'disabled';
+      if (!dueBriefingDay(current.briefingSchedule, new Date(now)))
+        return 'not_due';
+      const active = await db
+        .prepare(
+          "SELECT id FROM briefing_runs WHERE user_id=? AND state IN ('queued','running')",
+        )
+        .bind(user)
+        .first();
+      return active ? 'busy' : 'input_changed';
+    }
+  }
+  const run = await findRun(db, user, id);
+  const recoverable =
+    run.state === 'queued' ||
+    (run.state === 'running' &&
+      run.leaseUntil !== null &&
+      run.leaseUntil <= now);
+  if (!recoverable) return 'unchanged';
+  const resumed = await resumeBriefing(db, user, id, load, clock, capabilities);
+  return resumed.state === 'running' || resumed.state === 'queued'
+    ? 'busy'
+    : 'processed';
 }
 
 async function checkpointData(
@@ -127,11 +214,19 @@ async function derive(
   run: Row,
   stage: number,
   load: LoadBriefingJournal,
+  capabilities: ScheduleCapabilities,
 ): Promise<object> {
-  if (stage === 1)
+  if (stage === 1 && run.trigger === 'manual')
     return { configVersion: BRIEFING_VERSION, source: 'private_journal' };
   if (stage === 5) {
+    const discovery =
+      run.trigger === 'scheduled'
+        ? z
+            .object({ discovery: scheduledDiscovery })
+            .parse(await checkpointData(db, user, run.id, 1)).discovery
+        : undefined;
     return briefingContent.parse({
+      discovery,
       snapshot: snapshotSummary.parse(
         await checkpointData(db, user, run.id, 2),
       ),
@@ -150,6 +245,17 @@ async function derive(
     state.profileRevision !== run.profileRevision
   )
     throw new InputsChanged();
+  if (stage === 1) {
+    if (!state.briefingSchedule.enabled) throw new InputsChanged();
+    return {
+      configVersion: BRIEFING_VERSION,
+      source: 'private_journal',
+      discovery: await planScheduledDiscovery(
+        state.briefingSchedule,
+        capabilities,
+      ),
+    };
+  }
   if (stage === 2) return summarizeSnapshot(state);
   if (stage === 3) return summarizeOpportunities(state);
   return summarizeActions(state, run.localDay);
@@ -215,6 +321,7 @@ export async function resumeBriefing(
   id: string,
   load: LoadBriefingJournal,
   clock = Date.now,
+  capabilities = blockedScheduleCapabilities(),
 ) {
   const initial = await findRun(db, user, id);
   if (initial.state === 'complete' || initial.state === 'stale') return initial;
@@ -222,6 +329,10 @@ export async function resumeBriefing(
   const token = crypto.randomUUID();
   // A stale caller can never reacquire a lease over a newer journal revision.
   await db.prepare(retire).bind(nowIso(now), user, BRIEFING_VERSION).run();
+  await db
+    .prepare(retireExpiredSchedule)
+    .bind(nowIso(now), user, berlinToday(new Date(now)), now)
+    .run();
   const claim = await db
     .prepare(
       `UPDATE OR IGNORE briefing_runs
@@ -242,7 +353,14 @@ export async function resumeBriefing(
       stage <= BRIEFING_STAGE_COUNT;
       stage++
     ) {
-      const content = await derive(db, user, run, stage, loadSnapshot);
+      const content = await derive(
+        db,
+        user,
+        run,
+        stage,
+        loadSnapshot,
+        capabilities,
+      );
       const committed = await commitStage(
         db,
         user,
@@ -281,8 +399,31 @@ export async function resumeBriefing(
 }
 
 const viewRun = briefingRun.extend({ outdated: z.number() });
+const viewRunFields = `${runFields},
+  (state IN ('queued','running','failed') AND
+    (journal_revision != ${currentRevision} OR config_version != ?)) AS outdated`;
+
+function presentRun(value: unknown, now: Date) {
+  if (!value) return null;
+  const run = viewRun.parse(value);
+  const closedWindow =
+    run.trigger === 'scheduled' &&
+    run.localDay < berlinToday(now) &&
+    (run.state === 'queued' ||
+      run.state === 'failed' ||
+      (run.state === 'running' && (run.leaseUntil ?? 0) <= now.getTime()));
+  return run.outdated || closedWindow
+    ? {
+        ...run,
+        state: 'stale' as const,
+        errorCode: 'input_changed' as const,
+        leaseUntil: null,
+      }
+    : run;
+}
 const archiveRow = z.object({
   runId: z.uuid(),
+  trigger: z.enum(['manual', 'scheduled']),
   localDay: z.string(),
   createdAt: z.string(),
   stale: z.number(),
@@ -292,21 +433,26 @@ export async function viewBriefings(
   db: D1Database,
   user: string,
   page: number,
-  localWorkflow: boolean,
+  options: {
+    localWorkflow: boolean;
+    localDispatch?: boolean;
+    tick?: z.infer<typeof tickStatus>;
+  },
+  now = new Date(),
 ) {
-  const [runs, archives] = await db.batch([
+  const [runs, archives, schedules, latestScheduled] = await db.batch<
+    Record<string, unknown>
+  >([
     db
       .prepare(
-        `SELECT ${runFields},
-      (state IN ('queued','running','failed') AND
-        (journal_revision != ${currentRevision} OR config_version != ?)) AS outdated
-      FROM briefing_runs WHERE user_id=?
+        `SELECT ${viewRunFields} FROM briefing_runs WHERE user_id=?
       ORDER BY (state IN ('queued','running')) DESC,created_at DESC,rowid DESC LIMIT 1`,
       )
       .bind(BRIEFING_VERSION, user),
     db
       .prepare(
         `SELECT a.run_id AS runId,r.local_day AS localDay,a.created_at AS createdAt,a.content,
+      CASE WHEN r.scheduled_day IS NULL THEN 'manual' ELSE 'scheduled' END AS trigger,
       (r.journal_revision != coalesce((SELECT max(revision) FROM journal_changes WHERE user_id=a.user_id),0)
        OR r.config_version != ?) AS stale
       FROM briefing_archive a JOIN briefing_runs r ON r.user_id=a.user_id AND r.id=a.run_id
@@ -318,20 +464,34 @@ export async function viewBriefings(
         BRIEFING_PAGE_SIZE + 1,
         page * BRIEFING_PAGE_SIZE,
       ),
+    db.prepare(scheduleSQL).bind(user),
+    db
+      .prepare(
+        `SELECT ${viewRunFields} FROM briefing_runs WHERE user_id=? AND scheduled_day IS NOT NULL
+      ORDER BY scheduled_day DESC LIMIT 1`,
+      )
+      .bind(BRIEFING_VERSION, user),
   ]);
-  const row = runs!.results[0];
-  const run = row ? viewRun.parse(row) : null;
+  const lastRun = presentRun(latestScheduled!.results[0], now);
   return briefingWorkspace.parse({
-    run: run?.outdated
-      ? { ...run, state: 'stale', errorCode: 'input_changed', leaseUntil: null }
-      : run,
+    run: presentRun(runs!.results[0], now),
     archive: archives!.results.slice(0, BRIEFING_PAGE_SIZE).map((value) => {
       const row = archiveRow.parse(value);
       const content: unknown = JSON.parse(row.content);
       return { ...row, stale: row.stale === 1, content };
     }),
     hasOlder: archives!.results.length > BRIEFING_PAGE_SIZE,
-    localWorkflow,
+    localWorkflow: options.localWorkflow,
+    schedule: {
+      ...previewBriefingSchedule(
+        readSchedule(schedules!.results[0]),
+        now,
+        lastRun?.localDay ?? null,
+      ),
+      lastRun,
+      localDispatch: options.localDispatch ?? false,
+      tick: options.tick,
+    },
   });
 }
 

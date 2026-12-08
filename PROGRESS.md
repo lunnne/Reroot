@@ -87,3 +87,15 @@ The owner can start, resume, reopen or delete manual briefings based on existing
 Cloud verification used the default D1 runner and the isolated Wrangler/Vite local Workflow binding. Typecheck, lint, local migration, build, 42 targeted tests and all four browser executions passed. [Exact commands and results](docs/TEST_REPORT.md#milestone-3b1--manual-career-briefing)
 
 There are no provider, paid AI or notification calls. Scheduled execution and hosted Workflow verification stay outside this milestone. Issue #1 remains open for real-owner and live acceptance. Next is an opt-in Berlin-local schedule and bounded discovery integration, subject to provider permissions.
+
+## Milestone 3B.2 — Berlin-local scheduled briefing (issue #18)
+
+PR #17 merged into `main` at `a5eab1e737edae8c7f7680d62504e868f29bd603`. The branch started after that merged commit passed both platforms. [Merged-main verification](https://github.com/lunnne/Reroot/actions/runs/48151516244)
+
+Migration 0008 adds owner-scoped schedule preferences and one reserved briefing run per Berlin calendar day. Owners can opt in, set the wall-clock time, separately confirm bounded search terms and run a loopback simulation. The runner shares the manual active-run lease, recovers same-day expired leases and skips missed days. Schedule edits and opt-out fence unfinished work. Completed archives stay available.
+
+Both official provider policies were reviewed. Neither review established permission for the scheduled polling and persistence proposed here. Scheduled discovery records configured, unconfigured and permission-blocked states with no live request. Offline injected cases verify partial results and timeouts. [Provider review and schedule rules](docs/ARCHITECTURE.md#milestone-3b2-local-scheduling)
+
+Codex Cloud verified the local migration, typecheck, lint, build, 53 targeted tests and five browser executions. [Exact commands and results](docs/TEST_REPORT.md#milestone-3b2--berlin-local-scheduling)
+
+No production cron, provider calls, paid AI or external sends were used. Issue #1 remains open. Next is Milestone 4A editorial and mobile refinement with the owner's workflow review.
