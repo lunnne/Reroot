@@ -1,5 +1,29 @@
 # REROOT
 
+## 챌린지 요약 (Put AI to Work)
+
+**누구를 위한 에이전트인가요?**
+독일에서 기존과 다른 분야로 커리어를 바꾸려는 이민자를 위한 커리어 네비게이션 에이전트입니다. 채용 공고를 찾아 주는 데서 끝나지 않고, 기존 경험에서 강점을 찾고 그 강점과 실제 공고의 요구사항을 연결해 줍니다. 강점과 추천은 사용자가 확인한 경험(근거)에만 기반하고, 없는 경험을 만들어 내지 않도록 설계했습니다.
+
+**대신하는 업무**
+- 이력서와 인터뷰 답변에서 강점(근거) 정리
+- 여러 출처의 최신 공고 검색과 중복 제거
+- 공고 요구사항과 내 근거 비교, 지원 가능한 후보 목록 정리
+- 직접 지원한 공고의 진행 상황 기록
+
+**지금 되는 것**
+- 경력 근거 입력·수정, 이력서(PDF/TXT) 읽기, 이어서 할 수 있는 인터뷰
+- Arbeitnow 공고 검색(최대 3페이지, 중복 제거), 선택형 Adzuna 연동, 출처별 결과 묶음
+- 공고 요구사항별로 내 근거를 연결하는 리뷰와 근거 기반 "내 후보 목록"
+- 직접 지원한 공고를 관리하는 "지원 관리" 페이지
+- 단위 테스트와 로컬 브라우저 테스트 통과
+
+**아직 안 되는 것**
+- 실제 사용자 데이터로 추천 품질 평가 (진행 예정)
+- 유료 AI 모델 연동의 실제 품질 검증
+- 근거 기반 지원서 초안 작성, Growth Navigation(학습 방향 제안)
+- 배포 (현재 로컬 실행만 지원)
+
 REROOT is a private career navigation workspace for immigrants changing careers in Germany. The Korean interface preserves German and English source material. The first release is for one owner, with explicit ownership in the data model.
 
 ## Current milestone
