@@ -12,6 +12,12 @@ import {
 import type { Command, Journal } from '../shared/journal';
 import { extractLines, initialInsights } from '../shared/analysis';
 import { applicationSchema, validateApplication } from '../shared/applications';
+import {
+  DRAFT_VERSION,
+  evidenceMap,
+  reviewStatus,
+  storedDraftSchema,
+} from '../shared/preparation';
 import { aiRequest, analyze, digest, policy, ServiceIssue } from './ai';
 import type { AIEnv } from './ai';
 import { discover } from './arbeitnow';
@@ -53,8 +59,9 @@ const readApplications = (rows: unknown[]) =>
   });
 const readRows = <T>(rows: unknown[], schema: z.ZodType<T>) =>
   rows.map((v) => schema.parse(JSON.parse(row.parse(v).content)));
-const revisionSQL =
-  'SELECT coalesce(max(revision),0) AS n FROM journal_changes WHERE user_id=?';
+const revisionSQL = `SELECT coalesce(max(revision),0) AS n,
+    (SELECT coalesce(max(revision),0) FROM journal_changes WHERE user_id=?1 AND profile_edit=1) AS profile_revision
+    FROM journal_changes WHERE user_id=?1`;
 async function load(
   db: D1Database,
   user: string,
@@ -68,27 +75,64 @@ async function load(
     'SELECT content FROM career_insights WHERE user_id=?',
     "SELECT coalesce(sum(CASE WHEN created_at >= strftime('%Y-%m-01','now') THEN actual END),0) AS spent,coalesce(sum(CASE WHEN actual IS NULL THEN reservation END),0) AS held FROM ai_usage WHERE user_id=?",
     'SELECT id,job_id,status,applied_on,due_on,next_action,notes,created_at,updated_at FROM applications WHERE user_id=? ORDER BY created_at DESC,id',
+    `SELECT application_id AS applicationId, language, document_type AS documentType,
+      content, evidence_ids AS evidenceIds, status, version, profile_key AS profileKey,
+      profile_revision AS profileRevision, review_revision AS reviewRevision, updated_at AS updatedAt
+      FROM application_drafts WHERE user_id=? ORDER BY application_id,language,document_type`,
   ];
-  const [rev, facts, turns, jobs, insights, usage, apps] = await db.batch<
-    Record<string, unknown>
-  >(queries.map((q) => db.prepare(q).bind(user)));
+  const [rev, facts, turns, jobs, insights, usage, apps, drafts] =
+    await db.batch<Record<string, unknown>>(
+      queries.map((q) => db.prepare(q).bind(user)),
+    );
   const profile = readRows(facts!.results, factSchema);
+  const profileKey = await digest(profile);
+  const profileRevision = z
+    .int()
+    .nonnegative()
+    .parse(rev!.results[0]?.profile_revision);
+  const applications = readApplications(apps!.results);
+  const opportunities = readRows(jobs!.results, jobSchema);
+  const jobsById = new Map(opportunities.map((job) => [job.id, job]));
+  const jobsByApplication = new Map(
+    applications.map((a) => [a.id, jobsById.get(a.jobId)]),
+  );
   return journalSchema.parse({
+    profileRevision,
     revision: rev!.results[0]?.n,
     facts: profile,
-    profileKey: await digest(profile),
+    profileKey,
     turns: readRows(turns!.results, turnSchema),
-    jobs: readRows(jobs!.results, jobSchema),
-    applications: readApplications(apps!.results),
+    jobs: opportunities,
+    applications,
+    drafts: drafts!.results.map((r) => {
+      const evidenceIds: unknown = JSON.parse(z.string().parse(r.evidenceIds));
+      const draft = storedDraftSchema.parse({ ...r, evidenceIds });
+      const job = jobsByApplication.get(draft.applicationId);
+      const stale =
+        draft.version !== DRAFT_VERSION ||
+        draft.profileKey !== profileKey ||
+        draft.profileRevision !== profileRevision ||
+        !job ||
+        draft.reviewRevision !== (job.reviewRevision ?? 0) ||
+        reviewStatus(job, profileKey, profileRevision) !== 'current';
+      return { ...draft, status: stale ? 'draft' : draft.status, stale };
+    }),
     insights:
       readRows(insights!.results, insightSchema)[0] ?? initialInsights(profile),
     usage: { ...usage!.results[0], aiConfigured: !!policy(env) },
   });
 }
-function bump(db: D1Database, user: string, revision: number) {
+function bump(
+  db: D1Database,
+  user: string,
+  revision: number,
+  profileEdit = false,
+) {
   return db
-    .prepare('INSERT INTO journal_changes(user_id,revision) VALUES(?,?)')
-    .bind(user, revision + 1);
+    .prepare(
+      'INSERT INTO journal_changes(user_id,revision,profile_edit) VALUES(?,?,?)',
+    )
+    .bind(user, revision + 1, Number(profileEdit));
 }
 async function mutate(
   db: D1Database,
@@ -96,7 +140,14 @@ async function mutate(
   state: Journal,
   cmd: Command,
 ) {
-  const writes = [bump(db, user, state.revision)];
+  const writes = [
+    bump(
+      db,
+      user,
+      state.revision,
+      cmd.action === 'fact' || cmd.action === 'remove',
+    ),
+  ];
   const put = (sql: string, ...args: (string | number | null)[]) =>
     writes.push(db.prepare(sql).bind(user, ...args));
   const missing = () => new ServiceIssue('NOT_FOUND', 404);
@@ -197,8 +248,61 @@ async function mutate(
     );
   } else if (cmd.action === 'application_remove') {
     if (!state.applications.some((a) => a.id === cmd.id)) throw missing();
-    // Only the tracker record goes. The job snapshot, review and facts stay.
+    // The application owns its drafts. The job snapshot and facts remain.
     put('DELETE FROM applications WHERE user_id=? AND id=?', cmd.id);
+  } else if (cmd.action === 'draft_save' || cmd.action === 'draft_remove') {
+    const application = state.applications.find(
+      (a) => a.id === cmd.applicationId,
+    );
+    const job = state.jobs.find((j) => j.id === application?.jobId);
+    if (!job) throw missing();
+    const slot = [cmd.applicationId, cmd.language, cmd.documentType];
+    if (cmd.action === 'draft_remove') {
+      if (
+        !state.drafts.some(
+          (d) =>
+            d.applicationId === cmd.applicationId &&
+            d.language === cmd.language &&
+            d.documentType === cmd.documentType,
+        )
+      )
+        throw missing();
+      put(
+        'DELETE FROM application_drafts WHERE user_id=? AND application_id=? AND language=? AND document_type=?',
+        ...slot,
+      );
+    } else {
+      const map = evidenceMap(
+        job,
+        state.facts,
+        state.profileKey,
+        state.profileRevision,
+      );
+      if (cmd.reviewConfirmed && map.status !== 'current')
+        throw new ServiceIssue('DRAFT_REVIEW_REQUIRED', 422);
+      if (cmd.evidenceIds.some((id) => !map.selectable.has(id)))
+        throw new ServiceIssue('INVALID_DRAFT_EVIDENCE', 422);
+      put(
+        `INSERT INTO application_drafts
+          (user_id,application_id,language,document_type,content,evidence_ids,status,version,
+            profile_key,profile_revision,review_revision,updated_at)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+          ON CONFLICT(user_id,application_id,language,document_type) DO UPDATE SET
+            content=excluded.content,evidence_ids=excluded.evidence_ids,status=excluded.status,
+            version=excluded.version,profile_key=excluded.profile_key,
+            profile_revision=excluded.profile_revision,review_revision=excluded.review_revision,
+            updated_at=excluded.updated_at`,
+        ...slot,
+        cmd.content,
+        JSON.stringify(cmd.evidenceIds),
+        cmd.reviewConfirmed ? 'reviewed' : 'draft',
+        DRAFT_VERSION,
+        state.profileKey,
+        state.profileRevision,
+        job.reviewRevision ?? 0,
+        new Date().toISOString(),
+      );
+    }
   } else {
     const job = state.jobs.find((j) => j.id === cmd.id);
     if (!job) throw missing();
@@ -235,6 +339,7 @@ async function mutate(
         reviews: cmd.reviews,
         constraints: cmd.constraints,
         profileKey: state.profileKey,
+        reviewRevision: state.revision + 1,
       });
     } else
       Object.assign(job, { disposition: cmd.status, feedback: cmd.feedback });
@@ -296,7 +401,12 @@ journal.post('/discover', async (c) => {
     .parse(await c.req.json());
   if (provider === 'all')
     return c.json(
-      await discoverAll(c.env, query.trim(), location.trim(), pages ? { pages } : {}),
+      await discoverAll(
+        c.env,
+        query.trim(),
+        location.trim(),
+        pages ? { pages } : {},
+      ),
     );
   if (provider === 'adzuna')
     return c.json(await discoverAdzuna(c.env, query.trim(), location.trim()));

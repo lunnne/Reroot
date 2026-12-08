@@ -11,6 +11,7 @@ const pages = ['경력 노트', '인터뷰', '강점과 진로', '공고 연구'
 function Workspace() {
   const [state, setState] = useState<Journal>(),
     [page, setPage] = useState<(typeof pages)[number]>('경력 노트');
+  const [reviewJobId, setReviewJobId] = useState('');
   const [message, setMessage] = useState(''),
     [busy, setBusy] = useState(true);
   const lock = useRef(false);
@@ -80,6 +81,7 @@ function Workspace() {
                 aria-current={page === p ? 'page' : undefined}
                 onClick={() => {
                   setPage(p);
+                  setReviewJobId('');
                   setMessage('');
                 }}
               >
@@ -96,9 +98,19 @@ function Workspace() {
               ) : page === '강점과 진로' ? (
                 <Library {...{ state, save, run, refresh }} />
               ) : page === '공고 연구' ? (
-                <Jobs {...{ state, save, run, refresh }} />
+                <Jobs
+                  {...{ state, save, run, refresh }}
+                  initialJobId={reviewJobId}
+                />
               ) : (
-                <Applications {...{ state, save, run, refresh }} />
+                <Applications
+                  {...{ state, save, run, refresh }}
+                  openReview={(jobId) => {
+                    setReviewJobId(jobId);
+                    setPage('공고 연구');
+                    setMessage('');
+                  }}
+                />
               )}
             </fieldset>
           </main>

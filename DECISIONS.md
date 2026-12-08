@@ -73,3 +73,12 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | Forward moves are free, other moves need an explicit correction | Allowed without a flag: preparing to applied or withdrawn, applied to interview, offer, rejected or withdrawn, interview to offer, rejected or withdrawn, offer to rejected or withdrawn, and staying put. Anything else needs `correction: true`, which the UI asks the owner to confirm. The application date must be a real calendar date, not after today in Europe/Berlin, and not set while preparing. The due date is optional, never inferred from the job text, and may be in the past. |
 | Removal needs `confirm: true` and deletes only the tracker row | The job snapshot, review and career facts stay. The record can be created again afterwards. |
 | Incomplete, stale or unverified reviews warn but do not block | The owner may have applied for real. The card shows the unverified vacancy, stale review and missing evidence warnings. The app sends nothing to employers or anyone else. |
+
+## Milestone 2F
+
+| Decision | Rationale |
+|---|---|
+| Produce deterministic scaffolds from selected confirmed evidence | The evidence map reads saved requirement decisions and current facts, including reviewed responsibilities. Partial matches provide possible transferable examples. Missing or unsupported links remain unknown. Scaffolds include only selected fact text and recorded role and company fields, with localized rewrite and verification placeholders. Job descriptions, feed snippets and requirement quotes stay in the workspace for reference. |
+| Use one private draft per application, language and document type | Four available slots cover the two document types and the two languages. Each slot is editable in place. The owner can save a draft with no evidence, or attach up to six current links. Deleting the application cascades to its draft slots. |
+| Record a profile edit revision and job review revision | Profile edits and re-reviews invalidate earlier local approval while preserving text. Monotonic revisions prevent a reverted edit from reactivating a review. All writes still share the optimistic journal revision and atomic D1 batch. |
+| Keep owner review and plaintext export local | The checklist records the owner's review of their own text. The browser copies or downloads that text directly. No model or delivery integration is needed. |

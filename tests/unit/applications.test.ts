@@ -14,6 +14,7 @@ const migrations = [
   '0002_journal.sql',
   '0003_cached_usage.sql',
   '0004_applications.sql',
+  '0005_application_drafts.sql',
 ];
 let sql: DatabaseSync;
 const run = (names: string[]) =>
@@ -439,5 +440,231 @@ describe('owner scope', () => {
     expect((await b.c.state()).applications.map((x) => x.jobId)).toEqual([
       b.jobId,
     ]);
+  });
+});
+
+describe('private preparation drafts', () => {
+  const fact = {
+    kind: 'project',
+    mode: 'fact',
+    text: 'Synthetic SQL project.',
+    quote: '',
+    source: 'manual',
+  };
+  const errorCode = async (response: Response) =>
+    z.object({ code: z.string() }).parse(await response.json()).code;
+  async function prepare() {
+    const { c, jobId } = await withJob();
+    await c.send({ action: 'application_create', job: jobId });
+    await c.send({ action: 'fact', fact });
+    const state = await c.state();
+    const id = state.facts[0]!.id;
+    const review = {
+      action: 'review',
+      id: jobId,
+      constraints: [],
+      reviews: [{ quote: 'SQL required.', status: 'met', evidenceIds: [id] }],
+    };
+    expect((await c.send(review)).status).toBe(200);
+    const slot = {
+      applicationId: state.applications[0]!.id,
+      documentType: 'cv',
+      language: 'de',
+    };
+    const draft = {
+      action: 'draft_save',
+      ...slot,
+      content: '  Synthetischer Entwurf.\n',
+      evidenceIds: [id],
+      reviewConfirmed: true,
+    };
+    return { c, id, draft, review, slot };
+  }
+
+  it('adds draft slots without changing an existing application or journal revision', () => {
+    const old = new DatabaseSync(':memory:');
+    try {
+      for (const name of migrations.slice(0, -1))
+        old.exec(readFileSync('migrations/' + name, 'utf8'));
+      old.exec(`
+        INSERT INTO users(id,auth_issuer,auth_subject,created_at) VALUES('u','i','s','t');
+        INSERT INTO opportunities(user_id,id,fingerprint,content) VALUES('u','j','f','{}');
+        INSERT INTO applications(user_id,id,job_id,status,notes,created_at,updated_at)
+          VALUES('u','a','j','applied','Synthetic note.','t','t');
+        INSERT INTO journal_changes(user_id,revision) VALUES('u',1);
+      `);
+      old.exec(readFileSync('migrations/0005_application_drafts.sql', 'utf8'));
+      expect(old.prepare('SELECT status, notes FROM applications').get())
+        .toEqual({ status: 'applied', notes: 'Synthetic note.' });
+      expect(old.prepare('SELECT revision, profile_edit FROM journal_changes').get())
+        .toEqual({ revision: 1, profile_edit: 0 });
+      expect(old.prepare('SELECT count(*) AS n FROM application_drafts').get()).toEqual({ n: 0 });
+    } finally {
+      old.close();
+    }
+  });
+
+  it('upserts a slot with explicit review, keeps the exact text, and deletes drafts with the application', async () => {
+    const { c, draft, slot } = await prepare();
+    const revision = (await c.state()).revision;
+    expect((await c.send(draft, revision)).status).toBe(200);
+    expect((await c.state()).drafts[0]).toMatchObject({
+      ...slot,
+      content: draft.content,
+      evidenceIds: draft.evidenceIds,
+      status: 'reviewed',
+      stale: false,
+      version: 'preparation-v1',
+    });
+    expect(await errorCode(await c.send(draft, revision))).toBe(
+      'STALE_REVISION',
+    );
+    const changed = { ...draft, content: 'Edited.', reviewConfirmed: false };
+    expect((await c.send(changed)).status).toBe(200);
+    expect(
+      (await c.send({ ...changed, language: 'en', documentType: 'letter' }))
+        .status,
+    ).toBe(200);
+    expect((await c.state()).drafts).toHaveLength(2);
+    expect(
+      (await c.state()).drafts.find((d) => d.language === 'de'),
+    ).toMatchObject({
+      content: 'Edited.',
+      status: 'draft',
+      stale: false,
+    });
+    const remove = { action: 'draft_remove', ...slot, confirm: true };
+    expect((await c.send(remove, revision)).status).toBe(409);
+    expect((await c.send({ ...remove, confirm: false })).status).toBe(400);
+    expect((await c.send(remove)).status).toBe(200);
+    expect((await c.state()).drafts.map((d) => d.language)).toEqual(['en']);
+    await c.send({
+      action: 'application_remove',
+      id: slot.applicationId,
+      confirm: true,
+    });
+    const state = await c.state();
+    expect(state.drafts).toEqual([]);
+    expect(state.jobs).toHaveLength(1);
+    expect(state.facts).toHaveLength(1);
+  });
+
+  it('invalidates reviewed status on a job re-review or any profile edit, including an edit reverted later', async () => {
+    const { c, id, draft, review } = await prepare();
+    await c.send(draft);
+    await c.send(review);
+    expect((await c.state()).drafts[0]).toMatchObject({
+      status: 'draft',
+      stale: true,
+      content: draft.content,
+    });
+    expect((await c.send(draft)).status).toBe(200);
+    await c.send({
+      action: 'fact',
+      id,
+      fact: { ...fact, text: 'Edited project.' },
+    });
+    await c.send({ action: 'fact', id, fact });
+    expect((await c.state()).drafts[0]).toMatchObject({
+      status: 'draft',
+      stale: true,
+      content: draft.content,
+    });
+    expect(await errorCode(await c.send(draft))).toBe('DRAFT_REVIEW_REQUIRED');
+    expect(
+      await errorCode(await c.send({ ...draft, reviewConfirmed: false })),
+    ).toBe('INVALID_DRAFT_EVIDENCE');
+    expect(
+      (
+        await c.send({
+          ...draft,
+          evidenceIds: [],
+          reviewConfirmed: false,
+          content: 'Manual rewrite.',
+        })
+      ).status,
+    ).toBe(200);
+    expect((await c.state()).drafts[0]).toMatchObject({
+      stale: true,
+      status: 'draft',
+      content: 'Manual rewrite.',
+    });
+    await c.send(review);
+    expect((await c.send(draft)).status).toBe(200);
+    expect((await c.state()).drafts[0]).toMatchObject({
+      stale: false,
+      status: 'reviewed',
+    });
+  });
+
+  it('rejects foreign slots and foreign, non-fact, unlinked or invalid evidence claims', async () => {
+    const { c, draft, slot } = await prepare();
+    const other = as('other');
+    await other.send({ action: 'fact', fact });
+    await c.send({ action: 'fact', fact: { ...fact, mode: 'explore' } });
+    await c.send({
+      action: 'fact',
+      fact: { ...fact, text: 'Confirmed, but not linked.' },
+    });
+    const owner = await c.state();
+    const review = owner.jobs[0]!;
+    await c.send({
+      action: 'review',
+      id: review.id,
+      reviews: review.reviews,
+      constraints: [],
+    });
+    expect((await c.send(draft)).status).toBe(200);
+    expect((await other.state()).drafts).toEqual([]);
+    expect(await errorCode(await other.send(draft))).toBe('NOT_FOUND');
+    expect(
+      await errorCode(
+        await other.send({ action: 'draft_remove', ...slot, confirm: true }),
+      ),
+    ).toBe('NOT_FOUND');
+    expect(() =>
+      sql
+        .prepare(
+          'INSERT INTO application_drafts SELECT ?,application_id,language,document_type,content,evidence_ids,status,version,profile_key,profile_revision,review_revision,updated_at FROM application_drafts WHERE user_id=?',
+        )
+        .run('other', 'owner'),
+    ).toThrow(/FOREIGN KEY/);
+    for (const id of [
+      (await other.state()).facts[0]!.id,
+      ...owner.facts
+        .filter((f) => !draft.evidenceIds.includes(f.id))
+        .map((f) => f.id),
+    ]) {
+      expect(
+        await errorCode(await c.send({ ...draft, evidenceIds: [id] })),
+      ).toBe('INVALID_DRAFT_EVIDENCE');
+    }
+    for (const input of [
+      { content: 'x'.repeat(16001) },
+      { language: 'ko' },
+      { evidenceIds: [...draft.evidenceIds, ...draft.evidenceIds] },
+    ]) {
+      expect((await c.send({ ...draft, ...input })).status).toBe(400);
+    }
+    expect((await c.state()).drafts[0]?.content).toBe(draft.content);
+  });
+
+  it('allows a private manual draft when no job review exists', async () => {
+    const { c, jobId } = await withJob();
+    await c.send({ action: 'application_create', job: jobId });
+    const draft = {
+      action: 'draft_save',
+      applicationId: (await c.state()).applications[0]!.id,
+      documentType: 'letter',
+      language: 'en',
+      content: 'Manual draft.',
+      evidenceIds: [],
+    };
+    expect(
+      await errorCode(await c.send({ ...draft, reviewConfirmed: true })),
+    ).toBe('DRAFT_REVIEW_REQUIRED');
+    expect((await c.send({ ...draft, reviewConfirmed: false })).status).toBe(
+      200,
+    );
   });
 });

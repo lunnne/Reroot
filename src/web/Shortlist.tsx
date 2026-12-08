@@ -110,7 +110,13 @@ export function Shortlist({
 }) {
   const tracked = (id: string) =>
     state.applications.some((a) => a.jobId === id);
-  const list = buildShortlist(state.jobs, state.facts, state.profileKey);
+  const list = buildShortlist(
+    state.jobs,
+    state.facts,
+    state.profileKey,
+    undefined,
+    state.profileRevision,
+  );
   const rest = list.needsCheck.length + list.blocked.length;
   return (
     <section aria-labelledby="shortlist-title">
