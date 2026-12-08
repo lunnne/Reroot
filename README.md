@@ -28,6 +28,8 @@ REROOT is a private career navigation workspace for immigrants changing careers 
 
 ## Current milestone
 
+Milestone 4B (issue #22) prepares the first owner walkthrough: a Korean [quickstart](docs/OWNER_QUICKSTART.md), an offline owner-label evaluation command (`npm run eval:owner`, see [OWNER_EVALUATION.md](docs/OWNER_EVALUATION.md)), synthetic screenshot capture (`npm run capture:screens`, output in the ignored `private/screenshots/`), measured contrast and a [first-use checklist](docs/FIRST_USE_CHECKLIST.md). No real evaluation has been run. Next step: the owner labels 5-10 real listings and reviews the screenshots.
+
 Milestone 4A (issue #20) adds the editorial "오늘의 브리핑" landing page and a shared visual system; it is awaiting owner visual review and changes no data behavior. Next step: owner review, then real-use evaluation.
 
 The local career journal supports confirmed profile evidence, CV text and PDF input, a resumable interview, career directions and saved job reviews. The Arbeitnow connector reads a recent feed page on demand. A saved opportunity combines a user-provided job snapshot, source quotes, requirement decisions and evidence references. See [the Milestone 1 report](MILESTONE_1_REPORT.md) for what has been tested and the remaining acceptance checks.
@@ -96,7 +98,7 @@ Select an offline German, English, SQL, Python or Excel exercise, then edit, com
 
 The default run uses D1 directly. Set `REROOT_LOCAL_BRIEFING_WORKFLOW=1` for the journal Playwright command to validate the isolated local Workflow binding with a fresh test database. The default Worker build uses its original Wrangler configuration. Apply migration `0008_scheduled_briefings.sql` with `npm run db:migrate:local` for Berlin-local scheduling. In "커리어 브리핑", opt in, choose a local hour and minute, save, then use "예약 실행 시뮬레이션" from the loopback journal. The control checks the current Berlin day and shares the manual runner's single active lease. Operational scheduling stays disabled. Optional search settings require owner confirmation. Live scheduled provider calls remain blocked while permission and retention are unresolved. [Scheduling contracts and provider review](docs/ARCHITECTURE.md#milestone-3b2-local-scheduling)
 
-The next milestone is the editorial and mobile owner walkthrough.
+The next step is the owner's local walkthrough and real-job labelling, then controlled AI and provider evaluation.
 
 ## Repository layout
 

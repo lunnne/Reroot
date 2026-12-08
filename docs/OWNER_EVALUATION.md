@@ -36,3 +36,19 @@ Write sample size, how listings were chosen, counts of matches and each error ty
 
 ## What a failure means
 A false positive caused by a missing mandatory requirement, a linked evidence mistake or an unflagged stale review blocks wider use of the shortlist until fixed. A missed transferable skill is a candidate for a better suggestion list, which is a separate task.
+
+## Machine-checkable labels and metrics (Milestone 4B)
+Alongside the Markdown sheet, you can record the same judgements in `private/evaluation/labels.json` and let the offline command compute the counts. Nothing is sent anywhere.
+
+```powershell
+New-Item -ItemType Directory -Force privateevaluation
+Copy-Item docs	emplatesowner-evaluation.template.json privateevaluationlabels.json
+npm run eval:owner
+```
+
+- The file schema is `evaluationFile` in `src/shared/evaluation.ts`. Each entry holds id, source name, date checked, source permission (`own_snapshot`, `permitted` or `unknown`), relevance 0/1/2, your expected status, the app status, whether it was shortlisted and its rank, false positive, missed transferable skill, unsupported claims, hard-constraint errors, evidence traceability, growth actionability, draft accuracy and whether a stale review was flagged. Use `null` for anything you did not judge.
+- Missing labels are counted separately as "라벨 없음" and never as zero or as correct. Every ratio prints with its denominator; a zero denominator prints "측정 불가". A fixed five-slot precision is reported next to the number actually shown, so hiding all results cannot raise it.
+- Hard-constraint errors, unsupported claims, untraceable evidence, an unflagged stale review and false positives are listed as items to resolve before wider use. Small samples (under 5, over 10) and unknown source permissions raise warnings.
+- The command accepts only files under `private/` (ignored by Git), reports invalid input by field path only, and never prints your label values.
+- Copy `private/evaluation/` content nowhere else. The tests use synthetic labels that check arithmetic, not any real result.
+- Status: **NOT RUN** on real data. Plan the 30-50 listing golden set from [EVALUATION.md](EVALUATION.md) separately after this baseline.

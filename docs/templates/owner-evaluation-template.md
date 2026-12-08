@@ -1,4 +1,5 @@
 # Owner evaluation sheet (copy to private/evaluation/, do not commit real content)
+For counts computed by `npm run eval:owner`, record the same judgements in `private/evaluation/labels.json` (start from `docs/templates/owner-evaluation.template.json`).
 
 Date: ____  Reviewer: owner  Profile evidence confirmed on: ____
 Sample size: ____ (target 5–10)  Selection method: ____
