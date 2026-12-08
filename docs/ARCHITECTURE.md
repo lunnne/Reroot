@@ -69,6 +69,20 @@ Interface `discover(query,cursor,limits) -> normalized candidates + nextCursor +
 ## 6. Workflows and recovery
 Create run row with unique `(user_id, kind, idempotency_key)`. Workflow stages: plan → collect → normalize → verify/filter → rank → growth → persist briefing. Checkpoint IDs in DB; chunk external calls and bound iterations. Retry safe reads on transient 429/5xx/network, respect Retry-After, jitter, max 2 retries by default. No retry on invalid credentials or unsupported access. AI retries must pass budget and avoid double side effects. One active discovery per user; lease with expiry and recovery. Each stage writes idempotently; keep previous good briefing on partial failure. Status queued/running/partial/succeeded/failed/budget_blocked. UI can retry failed stages or start a fresh run intentionally. Never mark failed providers successful.
 
+### Milestone 3B.1 implementation
+
+`GET /api/journal/briefing?page=N` reads owned run status and archived briefings. `POST /api/journal/briefing` starts with a client retry key, resumes an owned run or deletes an archive with explicit confirmation. Both routes use the journal's Access identity and same-origin mutation checks.
+
+The manual runner plans, reads a pinned journal snapshot, calculates the existing shortlist, collects application and learning references, then publishes the archive. One transactional D1 batch writes each checkpoint and advances progress. A 30-second renewable lease and a partial unique index allow one active run per owner. The lease token, previous checkpoint and current journal revision fence every commit. An expired lease can be claimed by an explicit resume. Retrying a failed stage begins after the last saved checkpoint. Finalization writes the archive, final checkpoint and completed run state in one batch.
+
+The default development and build configuration uses the request-driven D1 runner. An isolated loopback configuration can dispatch the same runner through a locally simulated Cloudflare Workflow. The Workflow receives internal owner and run IDs and returns run ID and state. D1 owns the checkpoints in both modes. The local Workflow step has zero automatic retries. The binding is absent from the default build. [Cloudflare Workflows local development](https://developers.cloudflare.com/workflows/build/local-development/) · [Workers API](https://developers.cloudflare.com/workflows/build/workers-api/)
+
+### Scheduling contract for Milestone 3B.2
+
+Scheduling starts disabled and requires explicit owner opt-in and a Berlin wall-clock time. Convert the scheduler's UTC instant to `Europe/Berlin` before comparing with the selected local day and time. Use a per-owner key derived from the scheduled run kind and that Berlin calendar date. A repeated autumn hour shares one key. A spring gap uses the first eligible tick at or after the configured wall time. Without a separate catch-up decision, skip days before the current Berlin day. Manual runs keep separate retry keys. The scheduled path must use the same lease and recovery rules.
+
+3B.2 covers dry runs for DST, repeated ticks, timezone boundaries, disabled schedules and expired leases. External discovery needs approved providers and verified usage and retention permissions. Any paid step requires the existing budget ledger and explicit authorization. Delivery stays in the private archive. This milestone adds no cron, external notifications or scheduled execution.
+
 ## 7. Deployment and platform checks
 Local dev with simulated D1 bindings, nonpersonal fixtures; separate private staging and production resources. Worker secrets via Wrangler, `.dev.vars` ignored. Configure custom hostname behind Access, disable or protect alternate workers.dev/preview routes, check anonymous HTTP denial before uploading personal data. Apply migrations after backup. Deployment requires owner approval. Cloudflare plan already Paid per owner; account, domain, remaining quota and service bindings unverified. Confirm current pricing/limits and test actual endpoints.
 

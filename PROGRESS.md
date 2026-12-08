@@ -77,3 +77,13 @@ The owner can select relevant private job reviews, correct the skill attached to
 Codex Cloud verified local D1 migration 0006, typecheck, lint, build, 67 targeted tests and three browser journeys. [Exact commands and results](docs/TEST_REPORT.md#milestone-3a--growth-navigation)
 
 This slice uses five skill labels and job-linked exercises. Unidentified vacancies can contribute individual examples. Interest markers apply to the current session, and issue #1 remains open for real-owner evaluation and live provider or AI checks. The next development task is a bounded scheduled and manual briefing.
+
+## Milestone 3B.1 — manual career briefing (issue #16)
+
+PR #15 merged into `main` at `ccc9d3be37c0d302c5446895b7e5c29237b8a827`. The branch started after both platforms passed on that commit. [Merged-main verification](https://github.com/lunnne/Reroot/actions/runs/48146756280)
+
+The owner can start, resume, reopen or delete manual briefings based on existing private records. The briefing includes the reviewed shortlist, blockers, owner-recorded application timing and accepted learning tasks. Migration 0007 adds owner-scoped runs, fenced D1 checkpoints and the archive. Changed inputs stop a pending run or label a completed result stale. A failed run preserves the previous completed archive.
+
+Cloud verification used the default D1 runner and the isolated Wrangler/Vite local Workflow binding. Typecheck, lint, local migration, build, 42 targeted tests and all four browser executions passed. [Exact commands and results](docs/TEST_REPORT.md#milestone-3b1--manual-career-briefing)
+
+There are no provider, paid AI or notification calls. Scheduled execution and hosted Workflow verification stay outside this milestone. Issue #1 remains open for real-owner and live acceptance. Next is an opt-in Berlin-local schedule and bounded discovery integration, subject to provider permissions.

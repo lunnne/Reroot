@@ -90,7 +90,9 @@ Preparation runs offline. Issue #1 still tracks real-owner use and live quality 
 
 Open "성장 탐색" to select private job snapshots with current reviews. Check source quotes and confirm or correct skill labels. Exact canonical vacancy links are counted once. Records without an identifiable link can still inform individual practice. Frequency contributes to priority at five or more distinct reviewed vacancies. The page shows the sample size, observation dates and exclusions.
 
-Select an offline German, English, SQL, Python or Excel exercise, then edit, complete, reject or delete it. Completed work can be recorded separately through the profile's evidence confirmation form. Run `npm run db:migrate:local` for `0006_growth_navigation.sql`. The next milestone is a bounded scheduled and manual briefing.
+Select an offline German, English, SQL, Python or Excel exercise, then edit, complete, reject or delete it. Completed work can be recorded separately through the profile's evidence confirmation form. Run `npm run db:migrate:local` for `0006_growth_navigation.sql`. The "커리어 브리핑" tab builds a bounded manual summary from the current journal. Completed results stay in the private archive, and a failed or interrupted run can resume from its last checkpoint. Journal edits make older results stale. Run `npm run db:migrate:local` for `0007_manual_briefings.sql`.
+
+The default run uses D1 directly. Set `REROOT_LOCAL_BRIEFING_WORKFLOW=1` for the journal Playwright command to validate the isolated local Workflow binding with a fresh test database. The default Worker build uses its original Wrangler configuration. Scheduling remains disabled. The next milestone is opt-in Berlin-local scheduling and a bounded discovery integration, subject to provider permissions.
 
 ## Repository layout
 
