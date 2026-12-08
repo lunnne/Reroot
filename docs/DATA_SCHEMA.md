@@ -2,7 +2,7 @@
 v0.1 · D1/SQLite logical schema; implement incrementally through migrations
 
 ## Implemented journal storage
-The tables below this implementation note describe the target schema. The implemented migrations through `0006_growth_navigation.sql` are authoritative for the local journal.
+The tables below this implementation note describe the target schema. The implemented migrations through `0007_manual_briefings.sql` are authoritative for the local journal.
 
 | Current table | Stored information |
 |---|---|
@@ -25,6 +25,14 @@ Migration 0006 adds `growth_scope` and `learning_tasks`. Both reference `opportu
 A learning task has a server-issued ID, one exact job requirement quote, a known skill, editable title, purpose, estimated minutes, deliverable and completion note. Its content records local status, the template version and the profile and review revisions. The owner/job/quote/skill key prevents duplicate tasks for the same reference. Only a current gap or evidence-backed partial requirement can seed a task. Later source changes flag the task as stale while preserving its status and text. Completion writes to the task and the journal revision. The profile's existing confirmation form remains the entry point for recording facts.
 
 Scope and task writes use the journal's atomic revision check. The count and suggestions are computed from the current snapshot and stay out of storage.
+
+### Manual briefings
+
+Migration 0007 adds `briefing_runs`, `briefing_checkpoints` and `briefing_archive`. Runs have server-issued UUIDs and a unique owner, manual kind and retry key. A partial unique owner index covers queued and running rows. State, checkpoint, failure code and lease fields have SQL constraints. Runs pin the journal revision, profile hash and revision, analysis version and Berlin day. Checkpoints and archive rows use composite owner/run foreign keys and cascade with their run.
+
+Checkpoints and archive rows store bounded validated summaries. They contain owned references, counts, timing categories and dates. Original CV text, vacancy bodies, application notes, task deliverables and provider data stay in their original records. When journal data changes, an archived result retains its recorded values and is labeled stale. The UI can resolve current job labels and review links when the referenced records are still available. Contents that are no longer pinned, such as a rewritten application action, are omitted from stale results.
+
+Deleting a completed archive purges its checkpoint payloads in the same transaction. The compact completed run and retry key remain so a replay cannot recreate the result. The authenticated owner can page through the archive. Production backup retention remains a release decision.
 
 ## Target schema conventions
 

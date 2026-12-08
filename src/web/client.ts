@@ -60,6 +60,9 @@ const errors: Record<string, string> = {
   INVALID_GROWTH_REFERENCE: '선택한 공고의 최신 요건 검토와 기술 분류를 확인하세요.',
   DUPLICATE_LEARNING_TASK: '이 요건에 연결된 학습 과제가 이미 있습니다.',
   LEARNING_ACCEPT_REQUIRED: '과제를 먼저 수락한 뒤 완료를 기록하세요.',
+  BRIEFING_ACTIVE: '이미 진행 중인 브리핑이 있습니다. 실행 상태를 확인하세요.',
+  BRIEFING_INPUT_CHANGED: '기록이 변경되었습니다. 새 브리핑을 시작하세요.',
+  BRIEFING_WORKFLOW_UNAVAILABLE: '로컬 Workflow를 확인할 수 없습니다. 저장 지점부터 수동으로 재개할 수 있습니다.',
   INVALID_INPUT: '입력 길이와 형식을 확인하세요.',
   SPLIT_REQUIREMENTS: '원문을 요건별 줄로 나누어 입력하세요.',
 };

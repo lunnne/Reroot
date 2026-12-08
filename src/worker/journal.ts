@@ -10,6 +10,13 @@ import {
   journalSchema,
 } from '../shared/journal';
 import type { Command, Journal } from '../shared/journal';
+import { briefingCommand } from '../shared/briefing';
+import {
+  deleteBriefing,
+  resumeBriefing,
+  startBriefing,
+  viewBriefings,
+} from './briefing';
 import { extractLines, initialInsights } from '../shared/analysis';
 import { applicationSchema, validateApplication } from '../shared/applications';
 import {
@@ -35,7 +42,13 @@ import {
   type AdzunaEnv,
 } from './adzuna';
 
-export type Runtime = { Bindings: Env & AIEnv & AdzunaEnv; Variables: { userId: string } };
+export type BriefingWorkflowParams = { userId: string; runId: string };
+export type Runtime = {
+  Bindings: Env & AIEnv & AdzunaEnv & {
+    BRIEFING_WORKFLOW?: Workflow<BriefingWorkflowParams>;
+  };
+  Variables: { userId: string };
+};
 const journal = new Hono<Runtime>();
 const row = z.object({ content: z.string() });
 const applicationRow = z.object({
@@ -69,7 +82,7 @@ const readRows = <T>(rows: unknown[], schema: z.ZodType<T>) =>
 const revisionSQL = `SELECT coalesce(max(revision),0) AS n,
     (SELECT coalesce(max(revision),0) FROM journal_changes WHERE user_id=?1 AND profile_edit=1) AS profile_revision
     FROM journal_changes WHERE user_id=?1`;
-async function load(
+export async function loadJournal(
   db: D1Database,
   user: string,
   env: AIEnv,
@@ -389,17 +402,64 @@ journal.use(
   }),
 );
 journal.get('/', async (c) =>
-  c.json(await load(c.env.DB, c.get('userId'), c.env)),
+  c.json(await loadJournal(c.env.DB, c.get('userId'), c.env)),
 );
 journal.post('/', async (c) => {
   const user = c.get('userId'),
     db = c.env.DB;
   const { revision, command } = commandEnvelope.parse(await c.req.json());
-  const state = await load(db, user, c.env);
+  const state = await loadJournal(db, user, c.env);
   if (state.revision !== revision)
     throw new ServiceIssue('STALE_REVISION', 409);
   await mutate(db, user, state, command);
-  return c.json(await load(db, user, c.env));
+  return c.json(await loadJournal(db, user, c.env));
+});
+const localBriefingWorkflow = (env: Runtime['Bindings'], url: string) =>
+  import.meta.env.DEV &&
+  import.meta.env.MODE === 'journal' &&
+  ['127.0.0.1', 'localhost'].includes(new URL(url).hostname)
+    ? env.BRIEFING_WORKFLOW
+    : undefined;
+const briefingPage = z.coerce.number().int().min(0).max(1000).default(0);
+journal.get('/briefing', async (c) =>
+  c.json(await viewBriefings(
+    c.env.DB,
+    c.get('userId'),
+    briefingPage.parse(c.req.query('page')),
+    !!localBriefingWorkflow(c.env, c.req.url),
+  )),
+);
+journal.post('/briefing', async (c) => {
+  const cmd = briefingCommand.parse(await c.req.json());
+  const db = c.env.DB;
+  const user = c.get('userId');
+  const load = () => loadJournal(db, user, c.env);
+  const workflow = localBriefingWorkflow(c.env, c.req.url);
+  if (cmd.action === 'start') {
+    const run = await startBriefing(db, user, cmd.key, load);
+    if (run.state === 'queued') {
+      if (workflow) {
+        try {
+          await workflow.create({ id: run.id, params: { userId: user, runId: run.id } });
+        } catch {
+          // A duplicate dispatch can reuse the Workflow instance for this run.
+          try {
+            const instance = await workflow.get(run.id);
+            await instance.status();
+          } catch {
+            throw new ServiceIssue('BRIEFING_WORKFLOW_UNAVAILABLE', 503);
+          }
+        }
+      } else {
+        await resumeBriefing(db, user, run.id, load);
+      }
+    }
+  } else if (cmd.action === 'resume') {
+    await resumeBriefing(db, user, cmd.id, load);
+  } else {
+    await deleteBriefing(db, user, cmd.id);
+  }
+  return c.json(await viewBriefings(db, user, 0, !!workflow));
 });
 journal.get('/discover/providers', (c) =>
   c.json({
@@ -437,7 +497,7 @@ journal.post('/ai', async (c) => {
   const req = aiRequest.parse(await c.req.json());
   const user = c.get('userId'),
     db = c.env.DB,
-    state = await load(db, user, c.env);
+    state = await loadJournal(db, user, c.env);
   const out = await analyze(db, user, c.env, req, state);
   if (req.task === 'insights') {
     const checked = insightSchema.parse(out);

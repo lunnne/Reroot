@@ -11,6 +11,8 @@ export default async function setup(config: FullConfig) {
     process.execPath,
     [
       'node_modules/wrangler/bin/wrangler.js',
+      ...(process.env.REROOT_LOCAL_BRIEFING_WORKFLOW === '1'
+        ? ['--config', 'wrangler.briefing-local.jsonc'] : []),
       'd1',
       'migrations',
       'apply',

@@ -91,3 +91,12 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | Keep skill mapping small and editable | Recognize five explicit bilingual skill labels. Compound phrases require owner confirmation. Pay, work conditions, authorization and credentials are verification topics. Distinct job counts can overlap across status or requirement-kind columns when a job has multiple relevant quotes. |
 | Rank offline practice with documented tie-breaking | From five counted vacancies onward, compare distinct supporting vacancies first. Then apply the session's explicit interest, mandatory before preferred, known gap before partial, shorter estimated time and stable skill key. Below five, use individual examples and skip the frequency term. |
 | Scope persistence to job selections, labels and task records | Task references are checked against the selected current review in the journal transaction. Preserve task content after reviews or profile evidence change. The existing profile form handles any later confirmation of a fact. |
+
+## Milestone 3B.1
+
+| Decision | Rationale |
+|---|---|
+| Use D1 as the authority for leases and checkpoints | A unique active index controls concurrency, and every stage commit checks the lease token, previous stage and pinned journal revision. Finalization and archive creation commit together. Retrying after a crash or a lost response reuses the saved run. |
+| Keep the local Cloudflare Workflow opt-in | Wrangler 4.171.0 with the Vite integration ran the isolated binding locally. The Workflow receives IDs and invokes the tested D1 runner. Its binding and entrypoint stay separate from the default build. |
+| Archive summaries and owned references | A briefing needs counts, status and due dates plus links to original records. Minimal summaries can be retained when later changes make the archive stale. Deleting a briefing purges its checkpoints and keeps the retry key. |
+| Pin the Berlin calendar day and defer scheduling | The manual run compares owner-recorded due dates against the day at start. The next milestone uses an opt-in Berlin date key and DST-aware due logic, with provider permissions and live acceptance checked separately. |

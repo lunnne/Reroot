@@ -5,11 +5,12 @@ import { Profile, Interview, Library } from './Profile';
 import { Jobs } from './Jobs';
 import { Applications } from './Applications';
 import { Growth } from './Growth';
+import { Briefing } from './Briefing';
 import { request } from './client';
 import './styles.css';
 
 const pages = [
-  '경력 노트', '인터뷰', '강점과 진로', '공고 연구', '지원 관리', '성장 탐색',
+  '경력 노트', '인터뷰', '강점과 진로', '공고 연구', '지원 관리', '성장 탐색', '커리어 브리핑',
 ] as const;
 function Workspace() {
   const [state, setState] = useState<Journal>(),
@@ -117,7 +118,7 @@ function Workspace() {
                 />
               ) : page === '지원 관리' ? (
                 <Applications {...{ state, save, run, refresh, openReview }} />
-              ) : (
+              ) : page === '성장 탐색' ? (
                 <Growth
                   {...{ state, save, run, refresh, openReview }}
                   openEvidence={() => {
@@ -125,6 +126,12 @@ function Workspace() {
                     setPage('경력 노트');
                     setMessage('');
                   }}
+                />
+              ) : (
+                <Briefing
+                  {...{ state, save, run, refresh, openReview }}
+                  openApplications={() => setPage('지원 관리')}
+                  openGrowth={() => setPage('성장 탐색')}
                 />
               )}
             </fieldset>

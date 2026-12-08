@@ -130,3 +130,18 @@ Codex Cloud on Linux, branch `feature/growth-navigation` from merge commit `661b
 | `REROOT_TEST_PORT=4290 npx --no-install playwright test --config playwright.journal.config.ts tests/journey/growth.spec.ts tests/journey/preparation.spec.ts tests/journey/journal.spec.ts` | Three passed. The new journey covers sample selection, ambiguous label confirmation, acceptance, editing, explicit completion, separate profile confirmation, reload, stale retention, deletion and no horizontal overflow at 390 px. |
 
 The full `npm run verify` matrix is delegated to GitHub Actions. Remote Access, hosted D1, real-owner workflows, live providers and paid AI were outside this run. No deployment, external messages or spend.
+
+## Milestone 3B.1 — manual career briefing
+
+Codex Cloud on Linux, `feature/manual-career-briefing` from `ccc9d3be37c0d302c5446895b7e5c29237b8a827`. Windows and Ubuntu passed on the merged commit in [run 48146756280](https://github.com/lunnne/Reroot/actions/runs/48146756280). Reused the pinned Node 22.23.2, npm 11.21.3, Wrangler 4.171.0, locked dependencies and Chromium cache. Used synthetic records and empty provider and Access credentials.
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` and `npm run lint` | Both exit 0. |
+| `npx --no-install vitest run tests/unit/briefing.test.ts tests/unit/growth.test.ts tests/unit/applications.test.ts tests/unit/history.test.ts tests/unit/shortlist.test.ts` | 42 passed and one opt-in provider test skipped. Seven briefing cases cover concurrent starts, retry keys, owner and same-origin isolation, duplicate finalization, failure and resume, expired-lease fencing, stale input, past Berlin dates, deletion and provider-free empty results. |
+| `npm run db:migrate:local` | Migration 0007 applied over the existing local database. The isolated browser runners also applied all migrations to fresh database directories. |
+| `npm run build` | Worker and browser bundles built successfully. Rollup stripped dependency purity annotations as in earlier milestones. |
+| `REROOT_TEST_PORT=4290 npx --no-install playwright test --config playwright.journal.config.ts tests/journey/briefing.spec.ts tests/journey/journal.spec.ts tests/journey/growth.spec.ts` | Three passed with the default D1 runner, including briefing creation, reload, stale display and deletion at 390 px. |
+| `REROOT_LOCAL_BRIEFING_WORKFLOW=1 REROOT_TEST_PORT=4292 npx --no-install playwright test --config playwright.journal.config.ts tests/journey/briefing.spec.ts` | One passed with the locally simulated Workflow binding. The same browser flow reached five D1 checkpoints without calling the manual resume endpoint. |
+
+Cloudflare's [local development](https://developers.cloudflare.com/workflows/build/local-development/) and [Workers API](https://developers.cloudflare.com/workflows/build/workers-api/) documentation guided the local binding trial. No hosted Workflow execution or remote durability was tested. Full `npm run verify` runs in GitHub Actions. No deploy, cron, provider call, paid AI or external send.

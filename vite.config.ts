@@ -13,13 +13,16 @@ process.env.WRANGLER_LOG_PATH ??= fileURLToPath(
 // No application behavior depends on simulated request geolocation.
 process.env.CLOUDFLARE_CF_FETCH_ENABLED ??= 'false';
 
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
   plugins: [
     react(),
     cloudflare({
+      configPath: command === 'serve' && mode === 'journal' &&
+        process.env.REROOT_LOCAL_BRIEFING_WORKFLOW === '1'
+          ? './wrangler.briefing-local.jsonc' : undefined,
       persistState: process.env.REROOT_TEST_STATE
         ? { path: process.env.REROOT_TEST_STATE }
         : true,
     }),
   ],
-});
+}));
