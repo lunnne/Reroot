@@ -82,3 +82,12 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | Use one private draft per application, language and document type | Four available slots cover the two document types and the two languages. Each slot is editable in place. The owner can save a draft with no evidence, or attach up to six current links. Deleting the application cascades to its draft slots. |
 | Record a profile edit revision and job review revision | Profile edits and re-reviews invalidate earlier local approval while preserving text. Monotonic revisions prevent a reverted edit from reactivating a review. All writes still share the optimistic journal revision and atomic D1 batch. |
 | Keep owner review and plaintext export local | The checklist records the owner's review of their own text. The browser copies or downloads that text directly. No model or delivery integration is needed. |
+
+## Milestone 3A
+
+| Decision | Rationale |
+|---|---|
+| Use explicitly selected job reviews and one representative per safe canonical link | Prefer the latest review revision, then the latest snapshot and stable ID. A title never acts as identity. Linkless records remain individual examples, and excluded, unreviewed and stale records stay visible in the selected-sample audit. All coverage is based on private manual snapshots. |
+| Keep skill mapping small and editable | Recognize five explicit bilingual skill labels. Compound phrases require owner confirmation. Pay, work conditions, authorization and credentials are verification topics. Distinct job counts can overlap across status or requirement-kind columns when a job has multiple relevant quotes. |
+| Rank offline practice with documented tie-breaking | From five counted vacancies onward, compare distinct supporting vacancies first. Then apply the session's explicit interest, mandatory before preferred, known gap before partial, shorter estimated time and stable skill key. Below five, use individual examples and skip the frequency term. |
+| Scope persistence to job selections, labels and task records | Task references are checked against the selected current review in the journal transaction. Preserve task content after reviews or profile evidence change. The existing profile form handles any later confirmation of a fact. |

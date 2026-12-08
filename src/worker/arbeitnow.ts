@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { ServiceIssue } from './ai';
 import type { Feed } from '../shared/journal';
+import { canonicalUrl } from '../shared/vacancy-url';
+export { canonicalUrl } from '../shared/vacancy-url';
 
 /**
  * Arbeitnow free job board API (no key, "please do not abuse", attribution requested).
@@ -79,20 +81,6 @@ export function plainText(html: string) {
 }
 
 // ---- identity -----------------------------------------------------------
-/**
- * Safe vacancy-URL key: lowercase scheme and host (done by URL), default port dropped,
- * fragment and known tracking parameters (utm_*, fbclid, gclid) removed, parameter order
- * normalised. Path case, trailing slash, "www.", other parameters and ports are kept
- * because they may identify a different vacancy or requisition.
- */
-export function canonicalUrl(raw: string): string {
-  const u = new URL(raw);
-  u.hash = '';
-  for (const key of [...u.searchParams.keys()])
-    if (/^(utm_|fbclid$|gclid$)/i.test(key)) u.searchParams.delete(key);
-  u.searchParams.sort();
-  return `${u.protocol}//${u.host}${u.pathname}${u.search}`;
-}
 const keysOf = (r: Row) => {
   const keys = ['u:' + canonicalUrl(r.url)];
   if (r.slug) keys.push('s:' + r.slug);

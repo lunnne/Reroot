@@ -86,7 +86,11 @@ The "지원 관리" page tracks applications you record yourself. Open "지원�
 
 Save one editable draft per document type and language. Complete the personal checklist to mark it reviewed. Profile changes and job re-reviews make saved drafts stale while preserving their text. Copy or download the current text locally. Deleting a tracker entry also deletes its drafts and keeps the job review and career facts. Run `npm run db:migrate:local` to apply `0004_applications.sql` and `0005_application_drafts.sql`.
 
-Preparation runs offline with no model requests or external sends. Issue #1 still tracks real-owner use and live quality and billing checks. Growth Navigation is the next milestone.
+Preparation runs offline. Issue #1 still tracks real-owner use and live quality and billing checks.
+
+Open "성장 탐색" to select private job snapshots with current reviews. Check source quotes and confirm or correct skill labels. Exact canonical vacancy links are counted once. Records without an identifiable link can still inform individual practice. Frequency contributes to priority at five or more distinct reviewed vacancies. The page shows the sample size, observation dates and exclusions.
+
+Select an offline German, English, SQL, Python or Excel exercise, then edit, complete, reject or delete it. Completed work can be recorded separately through the profile's evidence confirmation form. Run `npm run db:migrate:local` for `0006_growth_navigation.sql`. The next milestone is a bounded scheduled and manual briefing.
 
 ## Repository layout
 

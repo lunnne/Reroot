@@ -39,7 +39,7 @@ export function reviewStatus(
   job: Job,
   profileKey: string,
   profileRevision: number,
-) {
+): 'missing' | 'stale' | 'current' {
   if (
     !job.profileKey ||
     !job.requirements.length ||

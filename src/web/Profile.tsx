@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { factInput, kinds, modes } from '../shared/journal';
 import type { Fact } from '../shared/journal';
@@ -14,7 +14,11 @@ const blank: Entry = {
   quote: '',
   source: 'manual',
 };
-export function Profile({ state, run, save }: PanelProps) {
+export function Profile({ state, run, save, focusEvidence }: PanelProps & { focusEvidence?: boolean }) {
+  const editorHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focusEvidence) editorHeading.current?.focus();
+  }, [focusEvidence]);
   const [entry, set] = useState<Entry>(blank),
     [id, edit] = useState<string>(),
     [cv, setCV] = useState('');
@@ -75,7 +79,7 @@ export function Profile({ state, run, save }: PanelProps) {
               });
             }}
           >
-            <h2>{id ? '기록 수정' : '근거 확인'}</h2>
+            <h2 tabIndex={-1} ref={editorHeading}>{id ? '기록 수정' : '근거 확인'}</h2>
             <label>
               분류
               <select

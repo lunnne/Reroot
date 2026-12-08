@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import journal, { type Runtime } from '../../src/worker/journal';
 import { journalSchema, type Journal } from '../../src/shared/journal';
+import { learningIsStale } from '../../src/shared/growth';
 import { berlinToday } from '../../src/shared/applications';
 import { ServiceIssue } from '../../src/worker/ai';
 
@@ -15,6 +16,7 @@ const migrations = [
   '0003_cached_usage.sql',
   '0004_applications.sql',
   '0005_application_drafts.sql',
+  '0006_growth_navigation.sql',
 ];
 let sql: DatabaseSync;
 const run = (names: string[]) =>
@@ -484,7 +486,7 @@ describe('private preparation drafts', () => {
   it('adds draft slots without changing an existing application or journal revision', () => {
     const old = new DatabaseSync(':memory:');
     try {
-      for (const name of migrations.slice(0, -1))
+      for (const name of migrations.slice(0, 4))
         old.exec(readFileSync('migrations/' + name, 'utf8'));
       old.exec(`
         INSERT INTO users(id,auth_issuer,auth_subject,created_at) VALUES('u','i','s','t');
@@ -494,11 +496,15 @@ describe('private preparation drafts', () => {
         INSERT INTO journal_changes(user_id,revision) VALUES('u',1);
       `);
       old.exec(readFileSync('migrations/0005_application_drafts.sql', 'utf8'));
-      expect(old.prepare('SELECT status, notes FROM applications').get())
-        .toEqual({ status: 'applied', notes: 'Synthetic note.' });
-      expect(old.prepare('SELECT revision, profile_edit FROM journal_changes').get())
-        .toEqual({ revision: 1, profile_edit: 0 });
-      expect(old.prepare('SELECT count(*) AS n FROM application_drafts').get()).toEqual({ n: 0 });
+      expect(
+        old.prepare('SELECT status, notes FROM applications').get(),
+      ).toEqual({ status: 'applied', notes: 'Synthetic note.' });
+      expect(
+        old.prepare('SELECT revision, profile_edit FROM journal_changes').get(),
+      ).toEqual({ revision: 1, profile_edit: 0 });
+      expect(
+        old.prepare('SELECT count(*) AS n FROM application_drafts').get(),
+      ).toEqual({ n: 0 });
     } finally {
       old.close();
     }
@@ -666,5 +672,178 @@ describe('private preparation drafts', () => {
     expect((await c.send({ ...draft, reviewConfirmed: false })).status).toBe(
       200,
     );
+  });
+});
+
+describe('growth persistence', () => {
+  const quote = 'SQL required.';
+  const edit = {
+    title: 'Synthetic SQL exercise',
+    purpose: 'Group synthetic rows.',
+    deliverable: 'A query with an expected result.',
+    minutes: 35,
+  };
+  async function sample(status: 'gap' | 'unknown' = 'gap') {
+    const { c, jobId } = await withJob();
+    await c.send({
+      action: 'fact',
+      fact: {
+        kind: 'project',
+        mode: 'fact',
+        text: 'Synthetic project.',
+        quote: '',
+        source: 'manual',
+      },
+    });
+    const review = {
+      action: 'review',
+      id: jobId,
+      reviews: [{ quote, status, evidenceIds: [] }],
+      constraints: [],
+    };
+    expect((await c.send(review)).status).toBe(200);
+    expect(
+      (await c.send({ action: 'growth_select', jobId, selected: true })).status,
+    ).toBe(200);
+    return {
+      c,
+      jobId,
+      review,
+      create: {
+        action: 'learning_create',
+        jobId,
+        quote,
+        skill: 'sql',
+        ...edit,
+        status: 'accepted',
+      },
+    };
+  }
+
+  it('persists selection, label and editable task status, and preserves text and facts after review changes', async () => {
+    const { c, jobId, review, create } = await sample();
+    const label = { action: 'growth_label', jobId, quote, label: 'excel' };
+    expect((await c.send(label)).status).toBe(200);
+    expect((await c.state()).growthScope[0]?.labels).toEqual([
+      { quote, label: 'excel' },
+    ]);
+    expect((await c.send(create)).status).toBe(422);
+    expect((await c.send({ ...label, label: null })).status).toBe(200);
+    const initial = await c.state();
+    expect((await c.send(create, initial.revision)).status).toBe(200);
+    expect((await c.send(create, initial.revision)).status).toBe(409);
+    expect((await c.send(create)).status).toBe(409);
+    const id = (await c.state()).learningTasks[0]!.id;
+    const update = {
+      action: 'learning_update',
+      id,
+      ...edit,
+      title: 'Edited SQL exercise',
+      status: 'completed',
+      completionNote: 'Synthetic result recorded.',
+    };
+    expect((await c.send(update)).status).toBe(200);
+    const finished = await c.state();
+    expect(finished.learningTasks[0]).toMatchObject({
+      id,
+      title: update.title,
+      status: 'completed',
+      completionNote: update.completionNote,
+    });
+    expect(finished.facts).toEqual(initial.facts);
+    await c.send(review);
+    const afterReview = await c.state();
+    expect(afterReview.learningTasks[0]).toEqual(finished.learningTasks[0]);
+    expect(
+      learningIsStale(
+        afterReview,
+        afterReview.jobs[0]!,
+        afterReview.learningTasks[0]!,
+      ),
+    ).toBe(true);
+    expect(
+      (await c.send({ action: 'learning_remove', id, confirm: false })).status,
+    ).toBe(400);
+    expect(
+      (await c.send({ action: 'learning_remove', id, confirm: true })).status,
+    ).toBe(200);
+    expect((await c.state()).learningTasks).toEqual([]);
+  });
+
+  it('keeps task and sample writes owner-private and rejects unknown or unreviewed sources', async () => {
+    const { c, jobId, create } = await sample('unknown');
+    const other = as('other');
+    expect(
+      (await other.send({ action: 'growth_select', jobId, selected: true }))
+        .status,
+    ).toBe(404);
+    expect((await other.send(create)).status).toBe(404);
+    expect((await c.send(create)).status).toBe(422);
+    expect(
+      (await c.send({ ...create, quote: 'Invented requirement.' })).status,
+    ).toBe(422);
+    const { c: owner, jobId: ownedId } = await withJob(
+      'owner',
+      'Unreviewed example',
+    );
+    await owner.send({
+      action: 'growth_select',
+      jobId: ownedId,
+      selected: true,
+    });
+    expect((await owner.send({ ...create, jobId: ownedId })).status).toBe(422);
+    expect((await other.state()).growthScope).toEqual([]);
+    expect((await other.state()).learningTasks).toEqual([]);
+    expect(() =>
+      sql
+        .prepare(
+          'INSERT INTO growth_scope(user_id,job_id,selected,labels) VALUES(?,?,1,?)',
+        )
+        .run('other', jobId, '[]'),
+    ).toThrow(/FOREIGN KEY/);
+  });
+
+  it('keeps rejection explicit and rejects foreign edits, deletes, invalid fields and stale reviews', async () => {
+    const { c, create } = await sample();
+    expect((await c.send({ ...create, minutes: 181 })).status).toBe(400);
+    expect((await c.send({ ...create, status: 'rejected' })).status).toBe(200);
+    const snapshot = await c.state();
+    const task = snapshot.learningTasks[0]!;
+    expect(task.status).toBe('rejected');
+    const other = as('other');
+    const update = {
+      action: 'learning_update',
+      id: task.id,
+      ...edit,
+      status: 'completed',
+      completionNote: '',
+    };
+    expect((await other.send(update)).status).toBe(404);
+    expect(
+      (
+        await other.send({
+          action: 'learning_remove',
+          id: task.id,
+          confirm: true,
+        })
+      ).status,
+    ).toBe(404);
+    expect((await c.send(update)).status).toBe(422);
+    const fact = snapshot.facts[0]!;
+    await c.send({
+      action: 'fact',
+      id: fact.id,
+      fact: {
+        kind: fact.kind,
+        mode: fact.mode,
+        source: fact.source,
+        text: 'Updated synthetic project.',
+        quote: fact.quote,
+      },
+    });
+    const changed = await c.state();
+    expect(changed.learningTasks[0]).toEqual(task);
+    expect(learningIsStale(changed, changed.jobs[0]!, task)).toBe(true);
+    expect((await c.send(create)).status).toBe(422);
   });
 });

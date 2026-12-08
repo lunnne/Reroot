@@ -2,7 +2,7 @@
 v0.1 · D1/SQLite logical schema; implement incrementally through migrations
 
 ## Implemented journal storage
-The tables below this implementation note describe the target schema. The implemented migrations through `0005_application_drafts.sql` are authoritative for the local journal.
+The tables below this implementation note describe the target schema. The implemented migrations through `0006_growth_navigation.sql` are authoritative for the local journal.
 
 | Current table | Stored information |
 |---|---|
@@ -17,6 +17,14 @@ The tables below this implementation note describe the target schema. The implem
 Validated JSON aggregates keep the first journal transaction compact. Cross-record evidence references are validated against the authenticated owner's profile on write. A changed profile hash marks older reviews for re-evaluation. Feedback currently retains the latest note. Shared licensed listings, append-only feedback history, exports and administrative reconciliation are later work.
 
 The journal revision trigger also protects draft writes and deletions. Migration 0005 marks fact writes in `journal_changes` and stores a new review's journal revision in its opportunity JSON. The latest profile edit revision catches edits that restore a profile to a previous hash. Existing jobs and profiles use revision zero as their migration baseline and still require a matching profile hash and saved review. A draft whose basis changed is returned as a stale draft with its original text. A stale or missing job review blocks generating an evidence-backed scaffold and marking a draft reviewed. The Worker accepts draft evidence IDs only from current, positive requirement reviews linked to confirmed owner facts. An owner may save manual text with no selected evidence.
+
+### Growth Navigation
+
+Migration 0006 adds `growth_scope` and `learning_tasks`. Both reference `opportunities(user_id,id)` with composite foreign keys and cascade on deletion. The selected-sample flag and up to 120 exact requirement label decisions live in one row per owner and job. Labels use a fixed vocabulary, and a label write requires a current review and a quote from the stored job.
+
+A learning task has a server-issued ID, one exact job requirement quote, a known skill, editable title, purpose, estimated minutes, deliverable and completion note. Its content records local status, the template version and the profile and review revisions. The owner/job/quote/skill key prevents duplicate tasks for the same reference. Only a current gap or evidence-backed partial requirement can seed a task. Later source changes flag the task as stale while preserving its status and text. Completion writes to the task and the journal revision. The profile's existing confirmation form remains the entry point for recording facts.
+
+Scope and task writes use the journal's atomic revision check. The count and suggestions are computed from the current snapshot and stay out of storage.
 
 ## Target schema conventions
 

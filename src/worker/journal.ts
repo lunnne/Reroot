@@ -23,6 +23,13 @@ import type { AIEnv } from './ai';
 import { discover } from './arbeitnow';
 import { discoverAll } from './discovery';
 import {
+  growthScopeSQL,
+  learningTasksSQL,
+  readGrowthScope,
+  readLearningTasks,
+  writeGrowth,
+} from './growth';
+import {
   adzunaConfigured,
   discoverAdzuna,
   type AdzunaEnv,
@@ -79,8 +86,10 @@ async function load(
       content, evidence_ids AS evidenceIds, status, version, profile_key AS profileKey,
       profile_revision AS profileRevision, review_revision AS reviewRevision, updated_at AS updatedAt
       FROM application_drafts WHERE user_id=? ORDER BY application_id,language,document_type`,
+    growthScopeSQL,
+    learningTasksSQL,
   ];
-  const [rev, facts, turns, jobs, insights, usage, apps, drafts] =
+  const [rev, facts, turns, jobs, insights, usage, apps, drafts, scope, tasks] =
     await db.batch<Record<string, unknown>>(
       queries.map((q) => db.prepare(q).bind(user)),
     );
@@ -104,6 +113,8 @@ async function load(
     turns: readRows(turns!.results, turnSchema),
     jobs: opportunities,
     applications,
+    growthScope: readGrowthScope(scope!.results),
+    learningTasks: readLearningTasks(tasks!.results),
     drafts: drafts!.results.map((r) => {
       const evidenceIds: unknown = JSON.parse(z.string().parse(r.evidenceIds));
       const draft = storedDraftSchema.parse({ ...r, evidenceIds });
@@ -303,6 +314,14 @@ async function mutate(
         new Date().toISOString(),
       );
     }
+  } else if (
+    cmd.action === 'growth_select' ||
+    cmd.action === 'growth_label' ||
+    cmd.action === 'learning_create' ||
+    cmd.action === 'learning_update' ||
+    cmd.action === 'learning_remove'
+  ) {
+    writeGrowth(state, cmd, put);
   } else {
     const job = state.jobs.find((j) => j.id === cmd.id);
     if (!job) throw missing();
