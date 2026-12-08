@@ -160,3 +160,17 @@ Codex Cloud on Linux, `feature/scheduled-briefing` from `a5eab1e737edae8c7f7680d
 | `REROOT_LOCAL_BRIEFING_WORKFLOW=1 REROOT_TEST_PORT=4292 npx --no-install playwright test --config playwright.journal.config.ts tests/journey/briefing.spec.ts tests/journey/scheduled-briefing.spec.ts` | Two passed with the manual Workflow binding available. Scheduled ticks still use the local D1 dispatcher. |
 
 The browser schedule journey covers opt-in, separate search confirmation, planned and last-run states, a blocked source result, duplicate ticks, reload and opt-out at 390 px. The provider review fetched public documentation pages only. No live search, hosted scheduling, paid AI, external send or deployment ran. The full `npm run verify` matrix is delegated to GitHub Actions.
+
+## Milestone 4A — Editorial experience
+
+Local Windows run, `feature/editorial-experience` from `a188551`, synthetic fixtures, no provider or Access credentials.
+
+| Command | Result |
+|---|---|
+| `npm run typecheck`, `npx eslint .` | Exit 0, no findings. |
+| `npx vitest run` | 169 passed, 2 skipped. |
+| `npm run build` | Built. |
+| `REROOT_TEST_PORT=4290 npx playwright test --config playwright.journal.config.ts` | 10 passed. The new `editorial.spec.ts` checks the true empty Daily state (real API response blanked in the test), no horizontal overflow at 360, 390, 768 and 1440 px, skip link, focus outline, 44 px targets, keyboard navigation, and real records with long German and Korean text. It also checks overflow for research, applications, growth and briefing at 360 and 1440 px. |
+| `REROOT_TEST_PORT=4290 npx playwright test` | 7 passed (foundation). |
+
+Screenshots were opened for Daily at 390 px (empty) and Daily with records at 360, 768 and 1440 px, and for the research screen at 360 px. The other captures exist but were not individually reviewed. Owner visual signoff is outstanding. Full `npm run verify` runs in CI.

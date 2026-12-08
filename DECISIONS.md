@@ -109,3 +109,11 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | Resolve wall time to the first eligible instant | Spring gaps advance to the first valid minute. Repeated autumn times use their first occurrence. The dispatcher checks the current day only and retires an expired previous-day attempt. |
 | Fence schedule edits with the existing journal revision | Edits and opt-out invalidate unfinished work pinned to earlier settings. The owner can still read previously completed archives. |
 | Keep scheduled provider integration offline | The reviewed documents describe specific API uses and conditions. Scheduled polling and persistence still need applicable provider approval and owner authorization. The local path records separate gate states with no live requests. |
+
+## Milestone 4A
+
+| Decision | Rationale |
+|---|---|
+| Daily landing reads existing state only | The first screen must stay truthful. It reuses the journal and the existing briefing read and adds no endpoint, schema or provider call. Starting a run stays on the briefing page. |
+| Keep a single stylesheet with CSS variables | Smaller change than a new CSS architecture, matches the spec tokens and keeps behavior untouched. System fonts avoid remote requests and unlicensed font files. |
+| Add one navigation click to two older journeys | The default page moved from the profile to the Daily landing. The tests still assert the same behavior. |

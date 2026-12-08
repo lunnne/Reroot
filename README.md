@@ -28,6 +28,8 @@ REROOT is a private career navigation workspace for immigrants changing careers 
 
 ## Current milestone
 
+Milestone 4A (issue #20) adds the editorial "오늘의 브리핑" landing page and a shared visual system; it is awaiting owner visual review and changes no data behavior. Next step: owner review, then real-use evaluation.
+
 The local career journal supports confirmed profile evidence, CV text and PDF input, a resumable interview, career directions and saved job reviews. The Arbeitnow connector reads a recent feed page on demand. A saved opportunity combines a user-provided job snapshot, source quotes, requirement decisions and evidence references. See [the Milestone 1 report](MILESTONE_1_REPORT.md) for what has been tested and the remaining acceptance checks.
 
 ## Development in Codex Desktop or Codex Cloud

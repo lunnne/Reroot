@@ -4,6 +4,7 @@ test('synthetic private journal survives reload and keeps unknowns explicit', as
   page,
 }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: '경력 노트', exact: true }).click();
   await expect(page.getByRole('heading', { name: '경력 노트' })).toBeVisible();
   await page.getByLabel('이력서 원문').fill('Coordinated customer projects.');
   await page.getByRole('button', { name: '원문 줄 선택' }).click();
