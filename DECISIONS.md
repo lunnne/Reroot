@@ -117,3 +117,13 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | Daily landing reads existing state only | The first screen must stay truthful. It reuses the journal and the existing briefing read and adds no endpoint, schema or provider call. Starting a run stays on the briefing page. |
 | Keep a single stylesheet with CSS variables | Smaller change than a new CSS architecture, matches the spec tokens and keeps behavior untouched. System fonts avoid remote requests and unlicensed font files. |
 | Add one navigation click to two older journeys | The default page moved from the profile to the Daily landing. The tests still assert the same behavior. |
+
+## Milestone 4B
+
+| Decision | Rationale |
+|---|---|
+| Measure contrast from the rendered page | Token tables miss states such as hover. The audit reads computed colours and fails on the old stylesheet, so it catches a regression and not only the values chosen. |
+| Keep screenshot capture opt-in and ignored | Images of any workspace can reveal records. They live in `private/`, come only from a fresh synthetic database and are not committed. CI does not run the capture. |
+| Reuse the synthetic rule cases and add only label arithmetic | `tests/eval/synthetic-cases.ts` already checks the assessment rules. The new module only turns owner labels into counts with denominators, so there is no second matching implementation. |
+| Treat missing labels as missing | Zero or correct defaults would flatter small samples. Each metric reports its denominator and an unlabelled count; a zero denominator prints as unmeasurable. |
+| The evaluation command reads only `private/` and never echoes values | Label files can contain private judgements. Invalid input is reported by field path and code only. |

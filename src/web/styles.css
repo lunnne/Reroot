@@ -197,8 +197,17 @@ nav button[aria-current] {
   border-color: var(--forest);
   font-weight: 700;
 }
+/* Must out-rank the generic button:hover rule, which paints a dark fill. */
+nav button:hover:not(:disabled),
+nav button:disabled {
+  background: transparent;
+  color: var(--forest);
+}
 nav button:hover:not(:disabled) {
   border-color: var(--moss);
+}
+nav button[aria-current]:hover:not(:disabled) {
+  border-color: var(--forest);
 }
 
 .columns {
@@ -302,8 +311,11 @@ blockquote {
   min-height: 44px;
 }
 .check input {
-  width: auto;
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
   min-height: 0;
+  accent-color: var(--forest);
 }
 a {
   color: var(--forest);

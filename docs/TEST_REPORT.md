@@ -174,3 +174,19 @@ Local Windows run, `feature/editorial-experience` from `a188551`, synthetic fixt
 | `REROOT_TEST_PORT=4290 npx playwright test` | 7 passed (foundation). |
 
 Screenshots were opened for Daily at 390 px (empty) and Daily with records at 360, 768 and 1440 px, and for the research screen at 360 px. The other captures exist but were not individually reviewed. Owner visual signoff is outstanding. Full `npm run verify` runs in CI.
+
+## Milestone 4B — Owner walkthrough and evaluation readiness
+
+Local Windows run, `feature/owner-walkthrough` from `c4a15e9`, synthetic fixtures only, no provider or Access credentials. Merged-main baseline: Verify run 48169697833 passed on both platforms.
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | Exit 0. |
+| `npx eslint .` | Clean. A first run flagged ten `no-undef` errors in the new script; fixed with a global declaration, not a rule change. |
+| `npx vitest run` | 184 passed, 2 skipped. The 15 new tests cover empty, all-missing, zero-shortlist, fewer-than-five, precision at five, optimistic and cautious status, blockers, invalid input, the empty template, the `private/` ignore rule, refusal of tracked paths and value-free error output. |
+| `npm run build` | Built. |
+| `REROOT_TEST_PORT=4290 npx playwright test --config playwright.journal.config.ts` | 12 passed, including contrast on eight screens (lowest rendered ratio 6.2:1), hover states, the focus ring and checkbox size. Run against the previous stylesheet, the hover assertion failed with 90 findings; after the fix it passes. |
+| `REROOT_TEST_PORT=4290 npx playwright test` | 7 passed (foundation). |
+| `REROOT_TEST_PORT=4290 npm run capture:screens` | 2 passed on the last four runs (48 images, no horizontal overflow at 360, 390, 768, 1440). One earlier run failed once and did not reproduce; the cause is unknown. |
+
+Eight captures were opened and read; findings are in DESIGN_SPEC section 7. No real record, live provider, paid model, hosted environment or deployment was used. Full `npm run verify` runs in CI.

@@ -1,5 +1,6 @@
 # REROOT — Evaluation and release gates
 v0.1 · proposed targets; no tests executed yet
+Update (Milestone 4B): an offline owner-label harness (`src/shared/evaluation.ts`, `npm run eval:owner`) and the release-gate status in [FIRST_USE_CHECKLIST.md](FIRST_USE_CHECKLIST.md) exist. No real labels have been collected, so no metric below has a measured value.
 
 ## 1. Why evaluation matters
 A schema-valid LLM response is not a correct answer. Verify source status and evidence independently; measure usefulness against user labels and real outcomes, not self-rated model quality. Compare prompt/model changes on fixed datasets; no optimization on held-out labels.
