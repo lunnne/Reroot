@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ApplicationPreparation } from './ApplicationPreparation';
 import {
   applicationStatuses,
   berlinToday,
@@ -35,10 +36,12 @@ function Card({
   app,
   job,
   props,
+  prepare,
 }: {
   app: Application;
   job: Job | undefined;
   props: PanelProps;
+  prepare: () => void;
 }) {
   const { state, save, run } = props;
   const [form, setForm] = useState({
@@ -51,7 +54,9 @@ function Card({
   const [correction, setCorrection] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const today = berlinToday();
-  const a = job ? assess(job, state.facts, state.profileKey) : undefined;
+  const a = job
+    ? assess(job, state.facts, state.profileKey, state.profileRevision)
+    : undefined;
   const needsCorrection = !isForward(app.status, form.status);
   const overdue = !!app.dueOn && app.dueOn < today && open.includes(app.status);
   return (
@@ -97,6 +102,11 @@ function Card({
         )}
         <li>이 앱은 지원서나 메시지를 보내지 않습니다.</li>
       </ul>
+      {job && (
+        <button type="button" onClick={prepare}>
+          지원서 준비 열기
+        </button>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -186,7 +196,8 @@ function Card({
         </button>
       ) : (
         <p role="alert">
-          이 지원 기록만 삭제합니다. 공고 검토와 경력 근거는 그대로 남습니다.{' '}
+          이 지원 기록과 연결된 초안을 삭제합니다. 공고 검토와 경력 근거는
+          그대로 남습니다.{' '}
           <button
             type="button"
             onClick={() =>
@@ -210,8 +221,13 @@ function Card({
   );
 }
 
-export function Applications(props: PanelProps) {
+export function Applications(
+  props: PanelProps & { openReview: (jobId: string) => void },
+) {
   const { state } = props;
+  const [selected, select] = useState<string>();
+  const active = state.applications.find((a) => a.id === selected);
+  const job = state.jobs.find((j) => j.id === active?.jobId);
   const [filter, setFilter] = useState<ApplicationStatus | 'all'>('all');
   const count = (s: ApplicationStatus) =>
     state.applications.filter((a) => a.status === s).length;
@@ -220,11 +236,26 @@ export function Applications(props: PanelProps) {
   const list = state.applications
     .filter((a) => filter === 'all' || a.status === filter)
     .sort((a, b) => rank(a).localeCompare(rank(b)));
+  if (active && job) {
+    return (
+      <>
+        <h1>지원 관리</h1>
+        <ApplicationPreparation
+          key={active.id}
+          app={active}
+          job={job}
+          props={props}
+          close={() => select(undefined)}
+          openReview={() => props.openReview(job.id)}
+        />
+      </>
+    );
+  }
   return (
     <>
       <h1>지원 관리</h1>
       <p>
-        직접 지원한 뒤 진행 상황을 기록하는 개인 노트입니다. 상태는 내가 입력한
+        지원서를 준비하고 진행 상황을 기록하는 개인 노트입니다. 상태는 내가 입력한
         값이며 기업이 확인한 정보가 아닙니다. 이 앱은 지원서, 이메일, 일정을
         보내거나 만들지 않습니다. 공고 연구의 후보 목록이나 공고 검토에서 지원
         기록을 만들 수 있습니다.
@@ -265,6 +296,7 @@ export function Applications(props: PanelProps) {
               app={app}
               job={state.jobs.find((j) => j.id === app.jobId)}
               props={props}
+              prepare={() => select(app.id)}
             />
           ))}
         </>

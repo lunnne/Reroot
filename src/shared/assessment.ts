@@ -47,12 +47,25 @@ const tally = (items: Item[]): Counts => ({
   unknown: items.filter((i) => i.state === 'unknown').length,
 });
 
+export function isReviewStale(
+  job: Job,
+  profileKey: string,
+  profileRevision: number,
+) {
+  return (
+    !!job.profileKey &&
+    (job.profileKey !== profileKey ||
+      (job.reviewRevision ?? 0) < profileRevision)
+  );
+}
+
 export function assess(
   job: Job,
   facts: Fact[],
   profileKey: string,
+  profileRevision = 0,
 ): Assessment {
-  const stale = !!job.profileKey && job.profileKey !== profileKey;
+  const stale = isReviewStale(job, profileKey, profileRevision);
   const evidenceFacts = new Map(
     facts.filter((f) => f.mode === 'fact').map((f) => [f.id, f]),
   );
@@ -277,10 +290,11 @@ export function buildShortlist(
   facts: Fact[],
   profileKey: string,
   limit = SHORTLIST_LIMIT,
+  profileRevision = 0,
 ): Shortlist {
   const live = jobs.filter((j) => j.disposition !== 'dismissed');
   const entries = live.map((job) => {
-    const assessment = assess(job, facts, profileKey);
+    const assessment = assess(job, facts, profileKey, profileRevision);
     return { job, assessment, nextAction: nextAction(assessment, job) };
   });
   const worth = entries

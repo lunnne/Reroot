@@ -48,6 +48,8 @@ const errors: Record<string, string> = {
   ADZUNA_UNAVAILABLE:
     'Adzuna 응답을 확인할 수 없습니다. 다시 시도하거나 Arbeitnow 또는 직접 입력을 사용하세요.',
   DISCOVERY_DEADLINE: '조회 시간 한도에 도달했습니다. 잠시 후 다시 시도하세요.',
+  DRAFT_REVIEW_REQUIRED: '검토 완료로 저장하려면 공고 검토를 다시 저장하세요.',
+  INVALID_DRAFT_EVIDENCE: '현재 요건 검토에서 연결된 확인 근거를 다시 선택하세요.',
   DUPLICATE_APPLICATION: '이 공고는 이미 지원 관리에 있습니다.',
   INVALID_TRANSITION:
     '일반적인 진행 순서가 아닙니다. 기록을 바로잡는 경우 “정정” 확인을 선택하세요.',

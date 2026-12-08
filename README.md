@@ -82,7 +82,11 @@ The search page can query all configured sources at once. It calls each provider
 
 The Jobs page also has a private shortlist ("내 후보 목록") built only from jobs you recorded and reviewed. It never uses search results. Real evaluation inputs belong under the ignored `private/evaluation/`. See [the owner evaluation protocol](docs/OWNER_EVALUATION.md).
 
-The "지원 관리" page is a private tracker for applications you made yourself. Statuses are your own reports, nothing is sent to employers, and deleting a tracker record keeps the job review and your career facts. The migration `0004_applications.sql` adds it, so run `npm run db:migrate:local` after updating.
+The "지원 관리" page tracks applications you record yourself. Open "지원서 준비" from a tracker entry to see the original requirements alongside the confirmed evidence you linked during the job review. Select evidence to build German or English CV bullets or a cover-letter scaffold. The scaffold preserves the evidence in its original language and marks places for you to translate or rewrite.
+
+Save one editable draft per document type and language. Complete the personal checklist to mark it reviewed. Profile changes and job re-reviews make saved drafts stale while preserving their text. Copy or download the current text locally. Deleting a tracker entry also deletes its drafts and keeps the job review and career facts. Run `npm run db:migrate:local` to apply `0004_applications.sql` and `0005_application_drafts.sql`.
+
+Preparation runs offline with no model requests or external sends. Issue #1 still tracks real-owner use and live quality and billing checks. Growth Navigation is the next milestone.
 
 ## Repository layout
 

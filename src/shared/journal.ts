@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { applicationFields, applicationSchema } from './applications';
+import { draftFields, draftSchema, draftSlot } from './preparation';
 
 export const kinds = [
   'objective',
@@ -74,6 +75,7 @@ export const jobSchema = jobInput.extend({
   requirements: z.array(requirement),
   reviews: z.array(reviewedRequirement),
   profileKey: z.string(),
+  reviewRevision: z.int().nonnegative().optional(),
   constraints: z.array(
     z.object({ id: z.uuid(), status: z.enum(['met', 'gap', 'unknown']) }),
   ),
@@ -111,11 +113,13 @@ export const insightSchema = z.object({
 export type Insights = z.infer<typeof insightSchema>;
 export const journalSchema = z.object({
   revision: z.number(),
+  profileRevision: z.int().nonnegative().default(0),
   profileKey: z.string(),
   facts: z.array(factSchema),
   turns: z.array(turnSchema),
   jobs: z.array(jobSchema),
   applications: z.array(applicationSchema).default([]),
+  drafts: z.array(draftSchema).default([]),
   insights: insightSchema,
   usage: z.object({
     spent: z.number(),
@@ -155,6 +159,16 @@ export const commandSchema = z.discriminatedUnion('action', [
   z.strictObject({
     action: z.literal('application_remove'),
     id,
+    confirm: z.literal(true),
+  }),
+  z.strictObject({
+    action: z.literal('draft_save'),
+    ...draftFields,
+    reviewConfirmed: z.boolean(),
+  }),
+  z.strictObject({
+    action: z.literal('draft_remove'),
+    ...draftSlot,
     confirm: z.literal(true),
   }),
   z.strictObject({

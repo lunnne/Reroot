@@ -148,7 +148,7 @@ function ResultCard({
     </div>
   );
 }
-export function Jobs(props: PanelProps) {
+export function Jobs(props: PanelProps & { initialJobId: string }) {
   const { run, save, state } = props;
   const [job, setJob] = useState(empty),
     [query, setQuery] = useState(''),
@@ -160,7 +160,10 @@ export function Jobs(props: PanelProps) {
     latest = useRef(0),
     [enabled, setEnabled] = useState<Record<string, boolean>>({}),
     [feed, setFeed] = useState<z.infer<typeof feedSchema>>(),
-    [selected, select] = useState('');
+    [selected, select] = useState(props.initialJobId);
+  useEffect(() => {
+    if (props.initialJobId) document.getElementById('job-records')?.focus();
+  }, [props.initialJobId]);
   useEffect(() => {
     request('/discover/providers')
       .then((r) =>
@@ -398,7 +401,9 @@ export function Jobs(props: PanelProps) {
             ?.scrollIntoView({ behavior: 'smooth' });
         }}
       />
-      <h2 id="job-records">내 공고 기록</h2>
+      <h2 id="job-records" tabIndex={-1}>
+        내 공고 기록
+      </h2>
       {!current ? (
         <p>저장된 공고가 없습니다.</p>
       ) : (
@@ -419,7 +424,7 @@ export function Jobs(props: PanelProps) {
             </select>
           </label>
           <Match
-            key={current.id + state.profileKey + current.profileKey}
+            key={`${current.id}/${state.profileRevision}/${current.reviewRevision ?? 0}`}
             job={current}
             {...props}
           />
@@ -429,8 +434,13 @@ export function Jobs(props: PanelProps) {
   );
 }
 function Match({ job, state, save, run }: PanelProps & { job: Job }) {
-  const stale = !!job.profileKey && job.profileKey !== state.profileKey;
-  const assessment = assess(job, state.facts, state.profileKey);
+  const assessment = assess(
+    job,
+    state.facts,
+    state.profileKey,
+    state.profileRevision,
+  );
+  const stale = assessment.status === 'stale';
   const [reviews, setReviews] = useState<Job['reviews']>(
     job.requirements.map(
       (r) =>

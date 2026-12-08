@@ -2,7 +2,7 @@
 v0.1 · D1/SQLite logical schema; implement incrementally through migrations
 
 ## Implemented journal storage
-The tables below this implementation note describe the target schema. The implemented migrations through `0003_cached_usage.sql` are authoritative for the local journal.
+The tables below this implementation note describe the target schema. The implemented migrations through `0005_application_drafts.sql` are authoritative for the local journal.
 
 | Current table | Stored information |
 |---|---|
@@ -11,8 +11,12 @@ The tables below this implementation note describe the target schema. The implem
 | career_insights | Per-owner strengths and preliminary directions referencing profile IDs. Editing a fact recomputes deterministic insights. |
 | opportunities | Per-owner source snapshot, collection time, canonicalized content fingerprint, quoted requirements, evidence-linked reviews, constraints, profile hash, disposition and latest feedback. Exact duplicate snapshots are unique within each owner. |
 | ai_usage | Request ID, owner, UTC time, task and prompt revision, model, price revision, reservation, reconciled estimated charge, input, cached input and output tokens. A null actual charge retains the reservation. Eligible validated outputs are cached per owner and input digest. |
+| applications | One private tracker record per owner and opportunity. Status, dates, next action, notes and timestamps. Composite foreign key to the owner's opportunity. |
+| application_drafts | One private draft per owner, application, document type (CV or letter) and language (German or English). Contains editable text (up to 16,000 characters), up to six unique evidence IDs, local review status, scaffold version, saved profile hash and revision, saved job review revision and timestamp. Composite foreign key to the owner's application, with cascade on deletion. |
 
 Validated JSON aggregates keep the first journal transaction compact. Cross-record evidence references are validated against the authenticated owner's profile on write. A changed profile hash marks older reviews for re-evaluation. Feedback currently retains the latest note. Shared licensed listings, append-only feedback history, exports and administrative reconciliation are later work.
+
+The journal revision trigger also protects draft writes and deletions. Migration 0005 marks fact writes in `journal_changes` and stores a new review's journal revision in its opportunity JSON. The latest profile edit revision catches edits that restore a profile to a previous hash. Existing jobs and profiles use revision zero as their migration baseline and still require a matching profile hash and saved review. A draft whose basis changed is returned as a stale draft with its original text. A stale or missing job review blocks generating an evidence-backed scaffold and marking a draft reviewed. The Worker accepts draft evidence IDs only from current, positive requirement reviews linked to confirmed owner facts. An owner may save manual text with no selected evidence.
 
 ## Target schema conventions
 

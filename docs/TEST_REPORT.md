@@ -100,3 +100,18 @@ Branch `feature/application-tracker`. Targeted checks only, on Windows. Main CI 
 | `npm run build` then `REROOT_TEST_PORT=4290 npx playwright test --config playwright.journal.config.ts` | Build exit 0. 3 passed: the new tracker journey (create from a job, edit, reload, delete, job remains, 390 px width), the CV import journey and the journal journey. The default port 4176 was occupied locally. The setup applied all four migrations with Wrangler's local D1. |
 
 NOT RUN: `npm run verify` and the foundation Playwright suite (CI). NOT VERIFIED: production-like D1 behaviour of the foreign key, any real owner use, and live AI or providers. No paid AI calls and no external requests.
+
+## Milestone 2F — application preparation and drafts
+
+Codex Cloud on Linux, branch `feature/application-preparation` from remote main `9bb29d53bdcced39982ee9e154791a29524a55ec`. Used Node 22.23.2 and npm 11.21.3 in a writable task directory, with no Access or provider secrets. The first `bash scripts/setup-cloud.sh` run stopped because the environment's Node version differed. With the pinned toolchain it completed `npm ci`, then failed at Chromium system dependency installation (`su: Authentication failure`). `npx --no-install playwright install chromium` installed the browser in a task-local cache and the existing system libraries were sufficient.
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | Exit 0. |
+| `npm run lint` | Exit 0. |
+| `npx --no-install vitest run tests/unit/preparation.test.ts tests/unit/applications.test.ts tests/unit/history.test.ts tests/unit/shortlist.test.ts tests/unit/shortlist-eval.test.ts` | 55 passed and one opt-in live test skipped. Coverage includes scaffolds in both languages, current reviewed evidence, injected instructions treated as listing text, invalid IDs, migration over existing rows, owner isolation, bounded draft fields, stale writes and reviews, and cascade deletion. |
+| `npm run db:migrate:local` | All five migrations applied to local D1. |
+| `npm run build` | Exit 0. Rollup stripped misplaced purity annotations from Zod and completed both bundles. |
+| `REROOT_TEST_PORT=4290 npx --no-install playwright test --config playwright.journal.config.ts tests/journey/applications.spec.ts tests/journey/journal.spec.ts tests/journey/preparation.spec.ts` | Three passed with locally migrated D1. The draft journey covers job review navigation, selected evidence, English scaffold editing, explicit owner review, clipboard, exact text download, reload, stale status, deletion and no horizontal overflow at 390 px. |
+
+The full `npm run verify` matrix is delegated to GitHub Actions. Remote Access, hosted D1, real-owner workflows, live providers and paid AI remain outside this run. No deployment, external transmission of draft content or provider spend occurred.

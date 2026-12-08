@@ -57,3 +57,13 @@ Remaining blockers and unverified items:
 - A visual review of the shortlist and tracker screens at 360, 768 and 1440 px.
 
 Next recommended task, only after the owner reviews and merges this PR: evidence-backed application drafts using confirmed facts and explicit owner approval, then Growth Navigation.
+
+## Milestone 2F — evidence-backed application preparation (issue #12)
+
+PR #11 is merged. This work started from the latest remote main, `9bb29d53bdcced39982ee9e154791a29524a55ec`, which includes the handoff baseline `f7fa2c5`.
+
+The application tracker opens a private preparation view with exact requirements, confirmed evidence, partial examples, gaps and unknowns. The owner selects evidence for offline German or English CV and cover-letter scaffolds, edits the original text, and uses a personal checklist before marking a draft reviewed. Migration 0005 persists drafts and their freshness metadata. Changes to a profile or job review invalidate the saved review and keep the text. Plain-text copy and download run locally.
+
+Codex Cloud verified the local D1 migration, build, targeted tests and application, journal and draft browser journeys. The Cloud setup script installed packages, then stopped because system dependency installation required root. Installing the Playwright browser in a writable task directory allowed the checks to run. [Exact commands and results](docs/TEST_REPORT.md#milestone-2f--application-preparation-and-drafts)
+
+Issue #1 remains open for real-owner evaluation, live AI quality and billing, and real-vacancy acceptance. No provider calls or external sends were used for preparation. The next development task is Growth Navigation from reviewed skill gaps.
