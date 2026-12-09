@@ -127,3 +127,17 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | Reuse the synthetic rule cases and add only label arithmetic | `tests/eval/synthetic-cases.ts` already checks the assessment rules. The new module only turns owner labels into counts with denominators, so there is no second matching implementation. |
 | Treat missing labels as missing | Zero or correct defaults would flatter small samples. Each metric reports its denominator and an unlabelled count; a zero denominator prints as unmeasurable. |
 | The evaluation command reads only `private/` and never echoes values | Label files can contain private judgements. Invalid input is reported by field path and code only. |
+
+## Milestone 5A.1
+
+| Decision | Rationale |
+|---|---|
+| Strip string-length keywords and the UUID pattern from the wire schema | Support in strict mode is not confirmed; a rejected request would leave a held reservation. Zod still enforces every limit locally after the answer. |
+| Pin `service_tier: default` and hold on any other reported tier | The reservation assumes standard pricing. A different tier makes the real cost unknown, so the reservation stays held instead of recording a guessed amount. |
+| Hold on cache writes and on malformed or null usage | Their pricing or size is not established. Fail closed is the existing rule. |
+| Refuse an input that does not fit `contextTokens` before reserving | UTF-8 bytes are an upper bound on tokens. Otherwise a request the provider will reject holds a reservation forever. |
+| Allow a `contextTokens` smaller than the real window and cap it at 272000 | A smaller value only lowers reservations and is safe because oversized requests are refused. The pricing page lists long-context rates above 272000, which a flat rate would under-reserve. |
+| Reject placeholder policy values by pattern | A copied sample must never enable a call. The documented sample is also expired and all zeros. |
+| Add prompt and schema to the cache key and bump the prompt version | Changing either must never reuse an old answer. |
+| Hold-forever reservations stay, with a documented manual settlement | Releasing automatically would assume billing accuracy. The cost is operational and is stated, not hidden. |
+| Keep one concrete live plan, not a live test | Live calls need a separate written owner approval. This milestone made none. |

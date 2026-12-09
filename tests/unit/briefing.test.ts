@@ -78,8 +78,10 @@ const owner = 'owner';
 const load = () => loadJournal(db, owner, {});
 const start = (key = crypto.randomUUID(), clock?: () => number) =>
   startBriefing(db, owner, key, load, clock);
-const view = (user = owner) =>
-  viewBriefings(db, user, 0, { localWorkflow: false });
+// Pass the injected clock where a test fakes time: the default is the real clock, which made
+// these assertions depend on today's date.
+const view = (user = owner, now = new Date()) =>
+  viewBriefings(db, user, 0, { localWorkflow: false }, now);
 const updateJournal = () =>
   sql
     .prepare('INSERT INTO journal_changes(user_id,revision) VALUES(?,1)')
@@ -180,7 +182,7 @@ describe('manual briefing persistence', () => {
     );
     try {
       await entered;
-      expect((await view()).run).toMatchObject({
+      expect((await view(owner, new Date(now))).run).toMatchObject({
         state: 'running',
         checkpoint: 1,
       });
@@ -563,7 +565,7 @@ describe('scheduled briefing persistence', () => {
     });
     try {
       await arrived;
-      expect((await view()).run).toMatchObject({
+      expect((await view(owner, new Date(time))).run).toMatchObject({
         state: 'running',
         trigger: 'scheduled',
       });

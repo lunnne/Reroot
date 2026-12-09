@@ -259,7 +259,8 @@ it('reserves before a provider call, reconciles cached tokens, reuses results an
         model: 'synthetic',
         priceVersion: 'test',
         validUntil: '2099-01-01T00:00:00Z',
-        contextTokens: 2000,
+        // Must exceed the 2200-token output budget plus the request; a smaller context is rejected before reserving.
+        contextTokens: 10000,
         inputPerMillion: 1000000,
         cachedInputPerMillion: 500000,
         outputPerMillion: 2000000,
@@ -312,5 +313,219 @@ it('reserves before a provider call, reconciles cached tokens, reuses results an
   expect(
     sql.prepare('SELECT reservation FROM ai_usage WHERE actual IS NULL').get()
       ?.reservation,
-  ).toBe(6400);
+  ).toBe(14400); // 10000 input tokens at 1 + 2200 output tokens at 2 micro-USD per token
+});
+
+// ---- AI gateway readiness (Milestone 5A.1). Mocked transport only: no network, no key. ----
+const policyBindings = (override: Record<string, unknown> = {}) => ({
+  OPENAI_API_KEY: 'synthetic',
+  AI_POLICY: JSON.stringify({
+    default: {
+      model: 'synthetic',
+      priceVersion: 'test',
+      validUntil: '2099-01-01T00:00:00Z',
+      contextTokens: 10000,
+      inputPerMillion: 1000000,
+      cachedInputPerMillion: 500000,
+      outputPerMillion: 2000000,
+      ...override,
+    },
+  }),
+});
+const completed = (
+  text: string,
+  usage: unknown = {
+    input_tokens: 100,
+    input_tokens_details: { cached_tokens: 0 },
+    output_tokens: 10,
+  },
+  extra: Record<string, unknown> = {},
+) =>
+  Response.json({
+    status: 'completed',
+    usage,
+    output: [{ type: 'message', content: [{ type: 'output_text', text }] }],
+    ...extra,
+  });
+const mockProvider = (respond: () => Response) => {
+  const fetcher = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(
+    (url) =>
+      Promise.resolve(
+        url.endsWith('/models/synthetic')
+          ? Response.json({ id: 'synthetic' })
+          : respond(),
+      ),
+  );
+  vi.stubGlobal('fetch', fetcher);
+  return fetcher;
+};
+const responseCalls = (fetcher: ReturnType<typeof mockProvider>) =>
+  fetcher.mock.calls.filter(([url]) => String(url).endsWith('/responses'));
+const heldRows = () =>
+  Number(
+    sql.prepare('SELECT count(*) n FROM ai_usage WHERE actual IS NULL').get()
+      ?.n,
+  );
+const usageRows = () =>
+  Number(sql.prepare('SELECT count(*) n FROM ai_usage').get()?.n);
+const question = JSON.stringify({ question: 'What was your role?' });
+
+it('sends a strict, unstored, standard-tier request with no secret in the body', async () => {
+  const fetcher = mockProvider(() => completed(question));
+  const ask = client('owner', '/ai', policyBindings());
+  expect((await ask(0, { task: 'interview' })).status).toBe(200);
+  const init = responseCalls(fetcher)[0]![1]!;
+  const raw = init.body as string;
+  const body = JSON.parse(raw) as Record<string, unknown>;
+  expect(body).toMatchObject({
+    model: 'synthetic',
+    store: false,
+    service_tier: 'default',
+    max_output_tokens: 2200,
+    text: { format: { type: 'json_schema', name: 'interview', strict: true } },
+  });
+  expect(raw).not.toMatch(/minLength|maxLength/);
+  expect(raw).not.toContain('Bearer');
+  expect(init.redirect).toBe('error');
+});
+
+it.each([
+  [
+    'a non-standard service tier',
+    completed(question, undefined, { service_tier: 'flex' }),
+  ],
+  [
+    'cache writes priced separately',
+    completed(question, {
+      input_tokens: 100,
+      input_tokens_details: { cached_tokens: 0, cache_write_tokens: 5 },
+      output_tokens: 10,
+    }),
+  ],
+  [
+    'cached tokens above input tokens',
+    completed(question, {
+      input_tokens: 10,
+      input_tokens_details: { cached_tokens: 20 },
+      output_tokens: 1,
+    }),
+  ],
+  [
+    'usage missing the token detail object',
+    completed(question, { input_tokens: 10, output_tokens: 1 }),
+  ],
+  ['usage null', completed(question, null)],
+])(
+  'holds the reservation and stores nothing for %s',
+  async (_name, response) => {
+    mockProvider(() => response.clone());
+    const ask = client('owner', '/ai', policyBindings());
+    expect((await ask(0, { task: 'interview' })).status).toBe(502);
+    expect(heldRows()).toBe(1);
+    expect(
+      sql.prepare('SELECT result FROM ai_usage').get()?.result ?? null,
+    ).toBeNull();
+  },
+);
+
+it.each([
+  [
+    'a refusal',
+    {
+      status: 'completed',
+      output: [
+        {
+          type: 'message',
+          content: [{ type: 'refusal', refusal: 'I cannot help.' }],
+        },
+      ],
+    },
+  ],
+  [
+    'an incomplete response',
+    {
+      status: 'incomplete',
+      incomplete_details: { reason: 'max_output_tokens' },
+      output: [{ type: 'reasoning', summary: [] }],
+    },
+  ],
+  [
+    'text that is not JSON',
+    {
+      status: 'completed',
+      output: [
+        { type: 'message', content: [{ type: 'output_text', text: 'sorry' }] },
+      ],
+    },
+  ],
+])(
+  'bills reported usage, rejects the result and stores nothing for %s',
+  async (_name, partial) => {
+    mockProvider(() =>
+      Response.json({
+        ...partial,
+        usage: {
+          input_tokens: 100,
+          input_tokens_details: { cached_tokens: 0 },
+          output_tokens: 50,
+        },
+      }),
+    );
+    const ask = client('owner', '/ai', policyBindings());
+    expect((await ask(0, { task: 'interview' })).status).toBe(502);
+    expect(heldRows()).toBe(0);
+    expect(
+      sql.prepare('SELECT actual,result FROM ai_usage').get(),
+    ).toMatchObject({ actual: 200, result: null });
+  },
+);
+
+it('fails closed without a call for an expired policy, an over-limit reservation or an oversized request', async () => {
+  const fetcher = mockProvider(() => completed(question));
+  const expired = client(
+    'owner',
+    '/ai',
+    policyBindings({ validUntil: '2000-01-01T00:00:00Z' }),
+  );
+  expect((await expired(0, { task: 'interview' })).status).toBe(503);
+  // 10000 input tokens at $200 per million is $2 for one call, above the $1 call limit.
+  const costly = client(
+    'owner',
+    '/ai',
+    policyBindings({ inputPerMillion: 200000000, cachedInputPerMillion: 1 }),
+  );
+  expect((await costly(0, { task: 'interview' })).status).toBe(429);
+  const add = client('owner');
+  for (let i = 0; i < 6; i++)
+    expect(
+      (
+        await add(i, {
+          action: 'fact',
+          fact: {
+            kind: 'project',
+            mode: 'fact',
+            text: 'x'.repeat(2000),
+            quote: '',
+            source: 'manual',
+          },
+        })
+      ).status,
+    ).toBe(200);
+  const ask = client('owner', '/ai', policyBindings());
+  expect((await ask(0, { task: 'interview' })).status).toBe(422);
+  expect(usageRows()).toBe(0);
+  expect(responseCalls(fetcher)).toHaveLength(0);
+});
+
+it('stops all new calls after any settled cost exceeded its reservation', async () => {
+  const fetcher = mockProvider(() => completed(question));
+  sql
+    .prepare(
+      "INSERT INTO ai_usage(id,user_id,created_at,model,price_version,task,cache_key,reservation,actual) VALUES('over','other','2026-12-01T00:00:00Z','m','p','t','k',10,11)",
+    )
+    .run();
+  const ask = client('owner', '/ai', policyBindings());
+  expect((await ask(0, { task: 'interview' })).status).toBe(429);
+  expect(responseCalls(fetcher)).toHaveLength(0);
+  expect(usageRows()).toBe(1);
 });
