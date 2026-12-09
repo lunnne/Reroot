@@ -122,3 +122,7 @@ Each new model task gets its own versioned prompt, strict schema and offline fix
 ## S6.1 implementation status (Milestone 6G)
 
 Deterministic, offline. `src/shared/materials.ts` builds and validates a motivation letter and an application email from confirmed facts and fixed templates. `src/shared/materials-proposal.ts` defines a disabled model-proposal contract (`MATERIAL_LIVE_ENABLED = false`, no route, key, fetch or budget call); a proposal may only become an unverified owner edit and is rejected for a foreign or unconfirmed fact, contact data, instruction-like text, a sensitive attribute, an attachment or sending claim, or an unsupported number, title or credential. Enabling it later is a reviewed change that follows the owner-approved smoke protocol and the budget guard. A model never receives contact details, the recipient address or raw records.
+
+## S6.2 implementation status (Milestone 6H)
+
+Deterministic and offline. `src/shared/profiles.ts` builds and validates profile drafts and portfolio cases from the master record and confirmed facts. `reviewProfileProposal` and `PROFILE_LIVE_ENABLED = false` define a disabled model-proposal contract with the same mechanical rejections as application materials; a proposal may only become unverified owner edits. Enabling it later is a reviewed change following the owner-approved smoke protocol and the budget guard.

@@ -11,6 +11,8 @@ import { z } from 'zod';
 /** Personal content. Exported, then removed by a reset. Order is dependency order for deletion. */
 export const CONTENT_TABLES = [
   // Memory tables first: they reference opportunities and career_facts, which are deleted last.
+  'profile_version_facts',
+  'profile_versions',
   'material_version_facts',
   'material_versions',
   'document_version_facts',

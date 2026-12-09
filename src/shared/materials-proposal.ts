@@ -51,9 +51,14 @@ export type ProposalVerdict =
 export function reviewMaterialProposal(raw: unknown, facts: Fact[]): ProposalVerdict {
   const parsed = materialProposal.safeParse(raw);
   if (!parsed.success) return { ok: false, code: 'INVALID_SHAPE' };
+  return reviewProposedParagraphs(parsed.data.paragraphs, facts);
+}
+
+/** The shared mechanical checks, also used by the profile and portfolio proposal contract. */
+export function reviewProposedParagraphs(paragraphs: MaterialProposal['paragraphs'], facts: Fact[]): ProposalVerdict {
   const out: Array<{ paragraph: number; line: MLine }> = [];
   let n = 0;
-  for (const [pi, p] of parsed.data.paragraphs.entries()) {
+  for (const [pi, p] of paragraphs.entries()) {
     for (const l of p.lines) {
       const idx = n++;
       const cited: Fact[] = [];

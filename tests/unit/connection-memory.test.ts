@@ -298,6 +298,7 @@ describe('ownership, export, reset and migration', () => {
     // The current code also reads the later CV Studio tables, so bring the database up to date.
     old.exec(readFileSync('migrations/0012_cv_studio.sql', 'utf8'));
     old.exec(readFileSync('migrations/0013_application_materials.sql', 'utf8'));
+    old.exec(readFileSync('migrations/0014_professional_profile.sql', 'utf8'));
     const state = await loadJournal(d1(old) as unknown as D1Database, 'owner', {});
     expect(state.facts).toHaveLength(1);
     expect(state.connectionReviews).toEqual([]);

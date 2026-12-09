@@ -99,3 +99,7 @@ The default order is S1 → S2 → S3 → S4 → S5 → S6 → S7 → S8 → S9.
 ## S6.1 status (Milestone 6G, 2026-12-09)
 
 Motivation letter and application email per saved application are implemented offline with migration 0013 (local and test approval only). Semantic drafting is a prepared, hard-disabled contract. Remaining S6 artifacts (interview preparation) and the S4 durable plan each need their own scope and approval. Legacy real-owner and live-evaluation gates are unchanged.
+
+## S6.2 status (Milestone 6H, 2026-12-09)
+
+General and target-family LinkedIn and Xing drafts and portfolio case studies are implemented offline with migration 0014 (local and test approval only). Semantic drafting is a hard-disabled contract. S6.3 (interview STAR, follow-up and thank-you), S7 Atlas and S8 live evaluation each need their own scope and approval.

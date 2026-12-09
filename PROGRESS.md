@@ -331,3 +331,21 @@ Verification (local, synthetic, Linux): see [the test report](docs/TEST_REPORT.m
 Limitations: wording is fixed templates plus the owner's own text and is not translated or polished; claim checks compare surface tokens only; no semantic drafting (adapter disabled); attachments are a checklist and are never read or uploaded; recipient contact is typed by the owner; remote 0011, 0012 and 0013 need owner approval.
 
 Next: S6 remaining artifacts (interview preparation) or the S4 durable plan, each only with its own approval.
+
+## Milestone 6H — S6.2 Professional Profile and Portfolio Studio (branch `feature/professional-profile`, issue #49)
+
+Migration **0014 approved by the owner for local and test databases only** (answer "0014 로컬·테스트 한정 승인"); not applied anywhere remote. No real data, remote resource, paid/live call, model, key, route, platform integration, scraping, login, upload, publication or deployment. Legacy real-owner (#1) and live-evaluation gates remain required.
+
+S6.1 handoff: PR #48 merged by the owner's choice after green feature CI (Ubuntu and Windows; one Windows job first failed on the known 10 s `backup-restore.test.ts` hook timeout / EBUSY and passed on a single re-run of that job; cause unconfirmed). Main CI on merge commit `61c5595` passed on both OS. Inspection of the materials validators, privacy lifecycle, export, reset and backup found no demonstrated regression, so no S6.1 code changed. Approval record: 0013 local/test only.
+
+Delivered:
+1. **Contracts and engine** `src/shared/profiles.ts` (`profile-v1`): LinkedIn and Xing profile drafts (general or one owner-saved target family) with exact master header, titles, employers, periods and confirmed fact lines (the CV section validator is reused), headline and about text as visible placeholders unless the owner writes them, aspirations quoted verbatim in their own list and refused among experience lines, owner-reviewed connections only as hypotheses (re-validated against current trusted connections, left out of the clean export), DE/EN templates, no automatic translation, no assertion of platform limits. Portfolio case studies (situation, task, action, result, tools, deliverable, optional owner-typed https link, private verbatim evidence) for a master project or employment entry, or an unattached project or achievement fact; family relatedness is concept overlap only and says so.
+2. **Persistence** (migration 0014, `src/worker/profiles.ts`, `src/shared/profile-commands.ts`): `profile_save` (append-only, `expectedSeq` fence, re-validation on write, "reviewed" refused when not ready). Tables `profile_versions` and `profile_version_facts` with owner-scoped keys, an abort-on-update trigger and a delete-version-with-fact trigger; in export, reset and backup. 0012, 0013 and existing tables untouched.
+3. **Disabled semantic contract**: `reviewProfileProposal` shares the mechanical rejections with application materials; constant flag, no route, key, fetch or budget call.
+4. **UI** `src/web/Profiles.tsx` under 서류 작성: choose material, language, general or target family and case subject; nothing is built until asked; editable lines, why and limits, identifier and confidentiality warnings, versions with current/stale/invalid, clean copy, `.txt` download and one-column print of only the chosen document.
+
+Verification (local, synthetic, Linux): see [the test report](docs/TEST_REPORT.md).
+
+Limitations: wording is templates plus the owner's own text, not translated or polished; claim checks compare surface tokens only; relatedness to a family is concept overlap, not qualification; platform field limits are not checked; semantic drafting is disabled; remote 0011 to 0014 need owner approval.
+
+Next: S6.3 interview STAR and follow-up/thank-you; S7 Atlas; S8 live evaluation only with explicit approval. S4 durable plan and S5 semantic drafting remain pending.

@@ -58,6 +58,7 @@ import {
   materialVersionsSQL,
   readMaterialVersions,
 } from './materials';
+import { PROFILE_ACTIONS, profileStatements, profileVersionFactsSQL, profileVersionsSQL, readProfileVersions } from './profiles';
 import { materialStateOf } from '../shared/materials';
 import {
   CONNECTION_ACTIONS,
@@ -171,11 +172,13 @@ export async function loadJournal(
     documentVersionFactsSQL,
     materialVersionsSQL,
     materialVersionFactsSQL,
+    profileVersionsSQL,
+    profileVersionFactsSQL,
   ];
   const [
     rev, facts, turns, jobs, insights, usage, apps, drafts, scope, tasks, schedule,
     reviewRows, familyRows, termRows, sampleRows, observationRows, connectionRows, connectionFactRows, connectionTargetRows,
-    entryRows, entryFactRows, versionRows, versionFactRows, materialRows, materialFactRows,
+    entryRows, entryFactRows, versionRows, versionFactRows, materialRows, materialFactRows, profileRows, profileFactRows,
   ] =
     await db.batch<Record<string, unknown>>(
       queries.map((q) => db.prepare(q).bind(user)),
@@ -225,6 +228,7 @@ export async function loadJournal(
     materialFactRows!.results,
     materialStateOf(cv, { applications, documentVersions, materialVersions: [] }),
   );
+  const profileVersions = readProfileVersions(profileRows!.results, profileFactRows!.results, cv);
   return journalSchema.parse({
     profileRevision,
     revision: rev!.results[0]?.n,
@@ -238,6 +242,7 @@ export async function loadJournal(
     masterEntries,
     documentVersions,
     materialVersions,
+    profileVersions,
     applications,
     growthScope: readGrowthScope(scope!.results),
     learningTasks: readLearningTasks(tasks!.results),
@@ -276,7 +281,8 @@ type MemoryCommand = Extract<Command, { action: 'identity_reject' | 'identity_re
 type ConnectionCommand = Extract<Command, { action: 'connection_review' | 'connection_review_clear' }>;
 type CvCommand = Extract<Command, { action: 'master_entry_save' | 'master_entry_delete' | 'document_save' }>;
 type MaterialCommand = Extract<Command, { action: 'material_save' }>;
-type StoredCommand = Exclude<Command, { action: 'identity_confirm' } | MemoryCommand | ConnectionCommand | CvCommand | MaterialCommand>;
+type ProfileCommand = Extract<Command, { action: 'profile_save' }>;
+type StoredCommand = Exclude<Command, { action: 'identity_confirm' } | MemoryCommand | ConnectionCommand | CvCommand | MaterialCommand | ProfileCommand>;
 /**
  * Turns an owner-reviewed identity item into the existing `fact` command, or refuses.
  * Nothing the model or the rules wrote is stored except through the owner's own text.
@@ -602,6 +608,10 @@ journal.post('/', async (c) => {
   } else if (MATERIAL_ACTIONS.has(command.action)) {
     // Letters and emails change no profile fact either. Nothing here sends or attaches anything.
     const writes = materialStatements(db, user, state, command as MaterialCommand);
+    await db.batch([bump(db, user, state.revision), ...writes]);
+  } else if (PROFILE_ACTIONS.has(command.action)) {
+    // Profile drafts and portfolio cases change no profile fact. Nothing is published or uploaded.
+    const writes = profileStatements(db, user, state, command as ProfileCommand);
     await db.batch([bump(db, user, state.revision), ...writes]);
   } else await mutate(db, user, state, command as StoredCommand);
   return c.json(await loadJournal(db, user, c.env));

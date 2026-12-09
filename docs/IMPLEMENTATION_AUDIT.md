@@ -117,3 +117,7 @@ The highest-value gaps are, in order: C1 semantics (nothing downstream is better
 ## Update — Milestone 6G (issue #47)
 
 S6 application artifacts: motivation letter and application email are **Implemented offline** (deterministic, owner-reviewed, append-only, 0013 local/test approval only). Not implemented: semantic drafting (disabled contract only), interview preparation, any send or attachment path. The S5 positive connection-ranking case is now tested. Real-owner and live gates remain open.
+
+## Update — Milestone 6H (issue #49)
+
+Professional profile drafts (LinkedIn, Xing) and portfolio case studies are **Implemented offline** (deterministic, owner-reviewed, append-only, 0014 local/test approval only). Not implemented: semantic drafting (disabled contract), any platform integration or publication, interview preparation. The S6.1 inspection found no demonstrated regression. Real-owner and live gates remain open.
