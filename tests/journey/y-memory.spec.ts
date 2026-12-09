@@ -124,3 +124,63 @@ test('identity rejection and a saved market family survive a reload', async ({ p
   }
   await expect(again).toContainText('저장된 직무군이 없습니다');
 });
+
+test('a stale label is kept through a name edit and re-confirmed only for its own quote', async ({ page }) => {
+  await page.goto('/');
+  const synthetic = (): Promise<Array<{ id: string; title: string; requirements: Array<{ quote: string }> }>> =>
+    page.evaluate(async () => {
+      const s: { jobs: Array<{ id: string; title: string; requirements: Array<{ quote: string }> }> } = await (await fetch('/api/journal', { cache: 'no-store' })).json();
+      return s.jobs.filter((j) => j.title.startsWith('Memory synthetic role'));
+    });
+  await page.getByRole('button', { name: '성장 탐색', exact: true }).click();
+  const market = page.getByRole('region', { name: '직무군 시장 표본' });
+  await market.getByText('표본 고르기, 요건 문장 검토, 검색어 계획 열기').click();
+  await market.getByLabel('Memory synthetic role 1').check();
+  await market.getByLabel('직무군 이름').fill('낡은 분류 직무군');
+  const line = market.locator('.record').filter({ hasText: 'Kenntnisse in Excel' }).first();
+  await line.getByLabel('문장 유형').selectOption('skill');
+  await line.getByLabel('역량 선택').selectOption('__custom');
+  await line.getByLabel('역량 이름').fill('Stale probe skill');
+  await line.getByRole('button', { name: '이 분류로 확인' }).click();
+  await market.getByRole('button', { name: '직무군 저장' }).click();
+  await expect(market).toContainText('저장된 상태입니다');
+
+  // The job review changes (another window): the label must neither vanish nor count.
+  for (const job of await synthetic())
+    await send(page, { action: 'review', id: job.id, constraints: [], reviews: job.requirements.map((r) => ({ quote: r.quote, status: 'unknown', evidenceIds: [] })) });
+  await page.reload();
+  await page.getByRole('button', { name: '성장 탐색', exact: true }).click();
+  const again = page.getByRole('region', { name: '직무군 시장 표본' });
+  await again.getByText('표본 고르기, 요건 문장 검토, 검색어 계획 열기').click();
+  const row = again.locator('li.record').filter({ hasText: '낡은 분류 직무군' });
+  await expect(row).toContainText('집계에서 제외');
+  await row.getByRole('button', { name: '열기' }).click();
+  await expect(again.getByRole('heading', { name: /다시 확인이 필요한 분류 \(1\)/ })).toBeVisible();
+  await expect(again.getByRole('row', { name: /Stale probe skill/ })).toHaveCount(0);
+
+  // A name edit counts as unsaved, saves, and keeps the stale label (nothing is deleted or promoted).
+  await again.getByLabel('직무군 이름').fill('낡은 분류 직무군 (이름 변경)');
+  await expect(again).toContainText('저장하지 않은 변경이 있습니다');
+  await expect(again.getByRole('button', { name: '현재 검토 기준으로 다시 확인' })).toBeDisabled();
+  await again.getByRole('button', { name: '직무군 저장' }).click();
+  await expect(again).toContainText('저장된 상태입니다');
+  await expect(again.getByRole('heading', { name: /다시 확인이 필요한 분류 \(1\)/ })).toBeVisible();
+
+  // Re-confirming names the exact quote; afterwards the label counts again after a reload.
+  await again.getByRole('button', { name: '현재 검토 기준으로 다시 확인' }).click();
+  await expect(again.getByRole('heading', { name: /다시 확인이 필요한 분류/ })).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button', { name: '성장 탐색', exact: true }).click();
+  const last = page.getByRole('region', { name: '직무군 시장 표본' });
+  await last.getByText('표본 고르기, 요건 문장 검토, 검색어 계획 열기').click();
+  await last.locator('li.record').filter({ hasText: '낡은 분류 직무군' }).getByRole('button', { name: '열기' }).click();
+  await expect(last.getByRole('row', { name: /Stale probe skill/ })).toBeVisible();
+
+  // Removing the open family warns about unsaved changes first.
+  await last.getByLabel('직무군 이름').fill('버려질 이름');
+  let warning = '';
+  page.once('dialog', (d) => { warning = d.message(); void d.accept(); });
+  await last.locator('li.record').filter({ hasText: '낡은 분류 직무군' }).getByRole('button', { name: '삭제' }).click();
+  await expect(last).toContainText('저장된 직무군이 없습니다');
+  expect(warning).toContain('저장하지 않은 변경');
+});

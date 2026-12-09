@@ -229,3 +229,12 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | No retroactive evidence for old reviews | Provenance is never fabricated. |
 | Per-observation review pin checked on the server; unchanged stale labels preserved | Prevents silent promotion and silent deletion of labels. |
 | Choosing another family detaches from the saved one | Prevents overwriting a saved family by accident. |
+
+## Milestone 6C integrity (issue #36)
+
+| Decision | Rationale |
+|---|---|
+| Migration approval record (issue #36): migration 0010 (trigger replacement only; no new table or column) had been merged in PR #37 before this issue asked for separate approval. The owner was asked and **retroactively approved 0010 for local/test databases only** ("0010을 로컬·테스트 범위로 소급 승인"). Remote or production application remains unapproved. **This issue adds no migration.** | Recorded exactly as answered. |
+| `trust` field and `trustedReviews()` gate | Legacy rows stay readable but cannot feed S3 until restated. |
+| Revalidation of identity chain takes owner-chosen fact IDs | Provenance is never reconstructed or guessed. |
+| Re-pinning the same stale market label is only possible through `market_revalidate` with exact quotes | A save cannot silently promote a label; an edited label is a deliberate correction. |

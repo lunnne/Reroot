@@ -188,8 +188,7 @@ export function Market({ state, save, run }: PanelProps) {
       setPending(undefined);
     }
   }, [pending, state.marketFamilies]);
-  const open = (row: MarketFamilyRow) => {
-    if (dirty && !window.confirm('저장하지 않은 변경이 있습니다. 버리고 저장된 직무군을 열까요?')) return;
+  const load = (row: MarketFamilyRow) => {
     const next = toRoleFamily(row);
     const nextSelected = new Set(row.sampleJobIds);
     setFamily(next);
@@ -200,6 +199,18 @@ export function Market({ state, save, run }: PanelProps) {
     setGeneration((g) => g + 1);
     setBaseline(sign(next, nextSelected, nextLabels));
   };
+  const open = (row: MarketFamilyRow) => {
+    if (dirty && !window.confirm('저장하지 않은 변경이 있습니다. 버리고 저장된 직무군을 열까요?')) return;
+    load(row);
+  };
+  // After an explicit revalidation the server holds the new pin: reload the editor from it.
+  const [syncAt, setSyncAt] = useState<{ id: string; revision: number } | undefined>();
+  useEffect(() => {
+    if (!syncAt || state.revision <= syncAt.revision) return;
+    const row = state.marketFamilies.find((f) => f.id === syncAt.id);
+    if (row) load(row);
+    setSyncAt(undefined);
+  }, [syncAt, state.revision]);
   // A new or different family never overwrites the saved one that was open before.
   const detach = (next: RoleFamily) => {
     if ((savedId || labels.size) && !window.confirm('다른 직무군으로 바꾸면 저장된 직무군과의 연결이 끊기고, 이 화면의 확인한 분류는 비워집니다. 계속할까요?')) return;
@@ -257,9 +268,14 @@ export function Market({ state, save, run }: PanelProps) {
       copy.delete(labelId(o));
       return copy;
     });
-  // Deliberate: the owner re-reads the changed review and accepts the label against it.
-  const revalidateLabel = (o: MarketObservationInput) =>
-    setLabels((old) => new Map(old).set(labelId(o), { ...o, reviewRevision: currentRevision(o.jobId) }));
+  // A label that is saved and stale can be re-confirmed for that exact quote, by the server only.
+  const isSaved = (o: MarketObservationInput) =>
+    !!saved?.observations.some((x) => x.jobId === o.jobId && x.quote === o.quote && x.reviewRevision === o.reviewRevision);
+  const revalidateLabel = (o: MarketObservationInput) => {
+    if (!savedId) return;
+    setSyncAt({ id: savedId, revision: state.revision });
+    run(() => save({ action: 'market_revalidate', id: savedId, items: [{ jobId: o.jobId, quote: o.quote }] }));
+  };
   const storedObservations = (): MarketObservationInput[] => [...labels.values()].filter((o) => selected.has(o.jobId));
   const saveFamily = () => {
     const stored = savedId && state.marketFamilies.some((f) => f.id === savedId) ? savedId : undefined;
@@ -300,8 +316,7 @@ export function Market({ state, save, run }: PanelProps) {
               <strong>{row.name}</strong> <small>· {relationKo[row.relation]} · 표본 {row.sampleJobIds.length}건 · 직접 확인 {row.observations.filter((o) => !o.stale).length}개</small>
               {stale > 0 && <p role="status">공고 검토가 바뀐 확인 {stale}개는 집계에서 제외했습니다.</p>}
               <button type="button" onClick={() => open(row)}>열기</button>{' '}
-              {stale > 0 && <button type="button" onClick={() => run(() => save({ action: 'market_revalidate', id: row.id }))}>다시 확인(남은 문장만 유지)</button>}{' '}
-              <button type="button" onClick={() => { if (window.confirm('이 직무군과 저장된 표본·확인을 삭제할까요? 되돌릴 수 없습니다.')) { if (savedId === row.id) { setSavedId(undefined); setBaseline(undefined); } run(() => save({ action: 'market_family_delete', id: row.id })); } }}>삭제</button>
+              <button type="button" onClick={() => { if (window.confirm((savedId === row.id && dirty ? '저장하지 않은 변경도 함께 사라집니다. ' : '') + '이 직무군과 저장된 표본·확인을 삭제할까요? 되돌릴 수 없습니다.')) { if (savedId === row.id) { setSavedId(undefined); setBaseline(undefined); } run(() => save({ action: 'market_family_delete', id: row.id })); } }}>삭제</button>
             </li>
           );
         })}
@@ -318,13 +333,15 @@ export function Market({ state, save, run }: PanelProps) {
       {stale.length > 0 && (
         <>
           <h4>다시 확인이 필요한 분류 ({stale.length})</h4>
-          <p role="status"><small>공고 검토가 바뀌어 집계에서 뺐습니다. 지우지 않고 보존합니다. 바뀐 검토를 읽은 뒤 다시 확인하거나 제거하세요.{missing ? ' 원문이 사라진 분류가 있어 먼저 제거해야 저장할 수 있습니다.' : ''}</small></p>
+          <p role="status"><small>공고 검토가 바뀌어 집계에서 뺐습니다. 지우지 않고 보존합니다. 바뀐 검토를 읽은 뒤 이 문장만 다시 확인하거나(저장 후), 분류를 직접 고치거나, 제거하세요.{missing ? ' 원문이 사라진 분류가 있어 먼저 제거해야 저장할 수 있습니다.' : ''}</small></p>
           <ul>
             {stale.map((o) => (
               <li key={labelId(o)} className="record">
                 <blockquote lang="und">{o.quote}</blockquote>
                 <small>{o.ignored ? '제외' : (o.skillLabel ?? categoryKo[o.category])}</small>{' '}
-                <button type="button" onClick={() => revalidateLabel(o)} disabled={!state.jobs.find((j) => j.id === o.jobId)?.requirements.some((r) => r.quote === o.quote)}>현재 검토 기준으로 다시 확인</button>{' '}
+                {isSaved(o) && (
+                  <button type="button" onClick={() => revalidateLabel(o)} disabled={dirty || !state.jobs.find((j) => j.id === o.jobId)?.requirements.some((r) => r.quote === o.quote)} title={dirty ? '먼저 저장하세요' : undefined}>현재 검토 기준으로 다시 확인</button>
+                )}{' '}
                 <button type="button" onClick={() => removeLabel(o)}>제거</button>
               </li>
             ))}

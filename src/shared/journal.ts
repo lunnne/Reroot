@@ -8,6 +8,7 @@ import { draftFields, draftSchema, draftSlot } from './preparation';
 import { identityBasis, identityItem } from './identity';
 import {
   identityClear,
+  identityRevalidate,
   identityReject,
   identityReviewRow,
   marketFamilyDelete,
@@ -177,6 +178,7 @@ export const commandSchema = z.discriminatedUnion('action', [
   }),
   identityReject,
   identityClear,
+  identityRevalidate,
   marketFamilySave,
   marketFamilyDelete,
   marketRevalidate,
