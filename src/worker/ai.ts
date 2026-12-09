@@ -19,27 +19,45 @@ const policySchema = z.object({
   cachedInputPerMillion: z.int().nonnegative().max(1000000000),
   outputPerMillion: z.int().positive().max(1000000000),
 });
+/**
+ * Optional lifetime guard for the isolated live smoke run (docs/AI_LIVE_SMOKE_PROTOCOL.md).
+ * It counts every row in the database, so it is only meaningful in a dedicated empty smoke
+ * database. Malformed values make the whole policy invalid, which fails closed.
+ */
+export const smokeSchema = z.strictObject({
+  maxCalls: z.int().min(1).max(2),
+  ceilingMicroUsd: z.int().min(1).max(500000),
+});
+const policyConfig = (schema = policySchema) =>
+  z.object({
+    default: schema,
+    cv: schema.optional(),
+    interview: schema.optional(),
+    insights: schema.optional(),
+    match: schema.optional(),
+    smoke: smokeSchema.optional(),
+  });
 export type AIEnv = { OPENAI_API_KEY?: string; AI_POLICY?: string };
 export function policy(
   env: AIEnv,
   task?: 'cv' | 'interview' | 'insights' | 'match',
 ) {
   try {
-    const config = z
-      .object({
-        default: policySchema,
-        cv: policySchema.optional(),
-        interview: policySchema.optional(),
-        insights: policySchema.optional(),
-        match: policySchema.optional(),
-      })
-      .parse(JSON.parse(env.AI_POLICY ?? 'null'));
+    const config = policyConfig().parse(JSON.parse(env.AI_POLICY ?? 'null'));
     const selected = (task && config[task]) || config.default;
     return env.OPENAI_API_KEY &&
       selected.cachedInputPerMillion <= selected.inputPerMillion &&
       Date.parse(selected.validUntil) > Date.now()
       ? selected
       : null;
+  } catch {
+    return null;
+  }
+}
+/** Lifetime limits of the smoke guard, or null when the policy does not set one. */
+export function smokeLimits(env: AIEnv) {
+  try {
+    return policyConfig().parse(JSON.parse(env.AI_POLICY ?? 'null')).smoke ?? null;
   } catch {
     return null;
   }
@@ -130,6 +148,12 @@ export const reserveSQL = `INSERT INTO ai_usage(id,user_id,created_at,model,pric
  (SELECT coalesce(sum(coalesce(actual,reservation)),0) FROM ai_usage WHERE created_at>=? OR actual IS NULL)+?<=30000000 AND
  (SELECT coalesce(sum(coalesce(actual,reservation)),0) FROM ai_usage WHERE user_id=? AND (created_at>=? OR actual IS NULL))+?<=2000000
  AND NOT EXISTS(SELECT 1 FROM ai_usage WHERE actual>reservation)`;
+
+// Same insert, plus lifetime call-count and spend limits over the whole (isolated) database.
+export const smokeReserveSQL =
+  reserveSQL +
+  ` AND (SELECT count(*) FROM ai_usage)<?
+ AND (SELECT coalesce(sum(coalesce(actual,reservation)),0) FROM ai_usage)+?<=?`;
 
 const contact = [
   /[\w.+-]+@[\w-]+\.[\w.-]+/,
@@ -325,25 +349,31 @@ export async function analyze(
   if (reserved > 1000000) throw new ServiceIssue('CALL_LIMIT', 429);
   const now = new Date().toISOString(),
     id = crypto.randomUUID();
+  const smoke = smokeLimits(env);
+  const binds = [
+    id,
+    user,
+    now,
+    p.model,
+    p.priceVersion,
+    req.task + ':' + version,
+    key,
+    reserved,
+    now.slice(0, 7) + '-01',
+    reserved,
+    user,
+    now.slice(0, 10),
+    reserved,
+  ];
   const inserted = await db
-    .prepare(reserveSQL)
+    .prepare(smoke ? smokeReserveSQL : reserveSQL)
     .bind(
-      id,
-      user,
-      now,
-      p.model,
-      p.priceVersion,
-      req.task + ':' + version,
-      key,
-      reserved,
-      now.slice(0, 7) + '-01',
-      reserved,
-      user,
-      now.slice(0, 10),
-      reserved,
+      ...(smoke
+        ? [...binds, smoke.maxCalls, reserved, smoke.ceilingMicroUsd]
+        : binds),
     )
     .run();
-  if (!inserted.meta.changes) throw new ServiceIssue('BUDGET_LIMIT', 429);
+  if (!inserted.meta.changes) throw new ServiceIssue(smoke ? 'SMOKE_LIMIT' : 'BUDGET_LIMIT', 429);
   try {
     const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
@@ -406,9 +436,13 @@ export async function analyze(
     const result = validateResult(req, readOutput(raw), state, job);
     // CV excerpts and questions stay transient until the user confirms a profile entry.
     if (req.task !== 'cv')
+      // Fenced to the revision this answer was computed from: a private-data reset or any edit
+      // made while the provider was answering must not be followed by a late cache write.
       await db
-        .prepare('UPDATE ai_usage SET result=? WHERE id=? AND user_id=?')
-        .bind(JSON.stringify(result), id, user)
+        .prepare(
+          'UPDATE ai_usage SET result=? WHERE id=? AND user_id=? AND (SELECT coalesce(max(revision),0) FROM journal_changes WHERE user_id=?)=?',
+        )
+        .bind(JSON.stringify(result), id, user, user, state.revision)
         .run();
     return result;
   } catch (e) {

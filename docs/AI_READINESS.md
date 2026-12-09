@@ -28,6 +28,8 @@ Before a call: a complete, unexpired, non-placeholder policy; a server-side key;
 
 After a call: cost is recorded from reported usage with cached tokens at the cached rate. A different tier, cache writes, malformed or null usage, a timeout or a non-2xx response keep the reservation held, because the real charge is unknown. Any settled cost above its reservation blocks every later call. Results are accepted only when quotes, requirement coverage and evidence IDs match this owner's records, evidence IDs are unique, every selling point cites a confirmed fact and a "ready" direction cites at least one confirmed fact. CV quotes containing an e-mail address or an obvious phone number are rejected (a heuristic, not a guarantee).
 
+An optional top-level `smoke` object (`maxCalls` 1 to 2, `ceilingMicroUsd` up to 500000) adds a lifetime call-count and spend limit over the whole database for the isolated smoke run (Milestone 5B.1). It is not part of normal operation and is meaningless outside an empty smoke database. See the smoke protocol, section 3.
+
 **A held reservation never expires.** One failed request can hold up to its reservation against the $2 daily and $30 monthly sums until the owner reconciles it (section 7 of the smoke protocol). That is intentional fail-closed behavior and a real operating cost.
 
 **Machine validity is not truth.** A well-formed answer can still be wrong or unfair. Quotes can be genuine and the interpretation poor; "gap" requires contrary evidence that no code can check. The owner reads and confirms every proposal; nothing changes the profile automatically.

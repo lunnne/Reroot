@@ -1,0 +1,28 @@
+import type { DatabaseSync } from 'node:sqlite';
+import { as } from './d1';
+
+// Synthetic data only.
+export const fact = { kind: 'project', mode: 'fact', text: 'Synthetic SQL project.', quote: '', source: 'manual' };
+export const taskId = (user: string) => '33333333-3333-4333-8333-' + (user === 'owner' ? '000000000001' : '000000000002');
+export async function seed(sql: DatabaseSync, user = 'owner') {
+  const c = as(sql, user);
+  await c.send({ action: 'job', job: { title: 'Synthetic role', company: 'Synthetic GmbH', url: 'https://example.org/x', description: 'Requirements\nSQL required.' } });
+  await c.send({ action: 'fact', fact });
+  const s = await c.state();
+  const jobId = s.jobs[0]!.id;
+  await c.send({ action: 'application_create', job: jobId });
+  await c.send({ action: 'review', id: jobId, constraints: [], reviews: [{ quote: 'SQL required.', status: 'met', evidenceIds: [s.facts[0]!.id] }] });
+  const s2 = await c.state();
+  await c.send({ action: 'draft_save', applicationId: s2.applications[0]!.id, documentType: 'cv', language: 'de', content: 'Synthetischer Entwurf.', evidenceIds: [s.facts[0]!.id], reviewConfirmed: true });
+  sql.prepare('INSERT INTO growth_scope(user_id,job_id,selected,labels) VALUES(?,?,1,?)').run(user, jobId, '[]');
+  sql.prepare('INSERT INTO learning_tasks(user_id,id,job_id,quote,skill,content) VALUES(?,?,?,?,?,?)').run(user, taskId(user), jobId, 'SQL required.', 'sql', JSON.stringify({ title: 't', purpose: 'p', deliverable: 'd', minutes: 30, completionNote: '', status: 'accepted', version: 'v', profileKey: '', profileRevision: 0, reviewRevision: 0, updatedRevision: 1 }));
+  sql.prepare("INSERT INTO briefing_schedules(user_id,enabled,local_time,discovery_enabled,terms,location) VALUES(?,1,'07:30',0,'[]','')").run(user);
+  sql.prepare('INSERT INTO interview_turns(user_id,id,content) VALUES(?,?,?)').run(user, 'turn-' + user, '{"id":"t","question":"q","answer":"a","skipped":false}');
+  const run = '11111111-1111-4111-8111-' + (user === 'owner' ? '000000000001' : '000000000002');
+  sql.prepare("INSERT INTO briefing_runs(user_id,id,kind,idempotency_key,state,checkpoint,journal_revision,profile_revision,profile_key,config_version,local_day,created_at,updated_at) VALUES(?,?,'manual',?,'complete',5,1,1,?,'v','2026-12-09','t','t')").run(user, run, run, 'a'.repeat(64));
+  sql.prepare("INSERT INTO briefing_checkpoints(user_id,run_id,stage,content) VALUES(?,?,1,'{}')").run(user, run);
+  sql.prepare("INSERT INTO briefing_archive(user_id,run_id,content,created_at) VALUES(?,?,'{}','t')").run(user, run);
+  sql.prepare("INSERT INTO ai_usage(id,user_id,created_at,model,price_version,task,cache_key,reservation,actual,input_tokens,output_tokens,result) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").run('u1-' + user, user, new Date().toISOString(), 'm', 'p', 'insights', 'k', 100000, 40000, 10, 5, '{"personal":"cached"}');
+  sql.prepare("INSERT INTO ai_usage(id,user_id,created_at,model,price_version,task,cache_key,reservation) VALUES(?,?,?,?,?,?,?,?)").run('held-' + user, user, new Date().toISOString(), 'm', 'p', 'match', 'k2', 250000);
+  return c;
+}

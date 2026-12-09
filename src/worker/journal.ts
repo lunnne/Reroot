@@ -33,6 +33,12 @@ import {
   reviewStatus,
   storedDraftSchema,
 } from '../shared/preparation';
+import {
+  exportOwnerData,
+  remainingContent,
+  resetEnvelope,
+  resetStatements,
+} from './privacy';
 import { aiRequest, analyze, digest, policy, ServiceIssue } from './ai';
 import type { AIEnv } from './ai';
 import { discover } from './arbeitnow';
@@ -426,6 +432,36 @@ journal.post('/', async (c) => {
   if (state.revision !== revision)
     throw new ServiceIssue('STALE_REVISION', 409);
   await mutate(db, user, state, command);
+  return c.json(await loadJournal(db, user, c.env));
+});
+journal.get('/export', async (c) => {
+  const data = await exportOwnerData(c.env.DB, c.get('userId'));
+  const day = data.exportedAt.slice(0, 10);
+  return c.body(JSON.stringify(data, null, 2), 200, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Disposition': 'attachment; filename="reroot-export-' + day + '.json"',
+    'Cache-Control': 'no-store',
+  });
+});
+// Removes personal content only. The spend ledger, uncertain reservations, the revision
+// sequence and the owner's identity row stay so that caps cannot be reset by deleting data.
+journal.post('/reset', async (c) => {
+  const user = c.get('userId'),
+    db = c.env.DB;
+  const { revision } = resetEnvelope.parse(await c.req.json());
+  const state = await loadJournal(db, user, c.env);
+  if (state.revision !== revision) throw new ServiceIssue('STALE_REVISION', 409);
+  const active = await db
+    .prepare(
+      "SELECT id FROM briefing_runs WHERE user_id=? AND state IN ('queued','running') LIMIT 1",
+    )
+    .bind(user)
+    .first();
+  if (active) throw new ServiceIssue('BRIEFING_ACTIVE', 409);
+  await db.batch(resetStatements(db, user, revision));
+  // A run that started after the check turns every statement above into a no-op.
+  if ((await remainingContent(db, user)) > 0)
+    throw new ServiceIssue('BRIEFING_ACTIVE', 409);
   return c.json(await loadJournal(db, user, c.env));
 });
 const localJournal = (url: string) =>

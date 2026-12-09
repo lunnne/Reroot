@@ -2,7 +2,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { beforeEach, afterEach, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, expect, it, vi, describe } from 'vitest';
 import journal, { type Runtime } from '../../src/worker/journal';
 import { journalSchema } from '../../src/shared/journal';
 import { ServiceIssue } from '../../src/worker/ai';
@@ -528,4 +528,63 @@ it('stops all new calls after any settled cost exceeded its reservation', async 
   expect((await ask(0, { task: 'interview' })).status).toBe(429);
   expect(responseCalls(fetcher)).toHaveLength(0);
   expect(usageRows()).toBe(1);
+});
+
+// ---- Isolated smoke guard (Milestone 5B.1). Mocked transport only. ----
+describe('smoke guard', () => {
+  const guarded = (smoke: unknown) => {
+    const base = JSON.parse(policyBindings().AI_POLICY) as Record<string, unknown>;
+    return { OPENAI_API_KEY: 'synthetic', AI_POLICY: JSON.stringify({ ...base, smoke }) };
+  };
+  // Reservation is 14400 micro-USD per request with the shared fixture (10000 + 2200 tokens).
+  it('stops at the call limit even though the application caps would allow more', async () => {
+    const fetcher = mockProvider(() => completed(question));
+    const ask = client('owner', '/ai', guarded({ maxCalls: 2, ceilingMicroUsd: 500000 }));
+    expect((await ask(0, { task: 'interview' })).status).toBe(200);
+    // A different task avoids the result cache so each call needs its own reservation.
+    expect((await ask(0, { task: 'cv', text: 'Alpha' })).status).toBe(502);
+    expect((await ask(0, { task: 'cv', text: 'Beta' })).status).toBe(429);
+    expect(responseCalls(fetcher)).toHaveLength(2);
+    expect(usageRows()).toBe(2);
+  });
+
+  it('stops at the spend ceiling counting held reservations and settled cost', async () => {
+    const fetcher = mockProvider(() => completed(question));
+    const ask = client('owner', '/ai', guarded({ maxCalls: 2, ceilingMicroUsd: 14500 }));
+    expect((await ask(0, { task: 'interview' })).status).toBe(200);
+    // 120 settled + a new 14400 reservation is 14520, above the 14500 ceiling.
+    const res = await ask(0, { task: 'cv', text: 'Alpha' });
+    expect(res.status).toBe(429);
+    expect(responseCalls(fetcher)).toHaveLength(1);
+  });
+
+  it('counts rows from every owner because the guard is for an isolated database', async () => {
+    mockProvider(() => completed(question));
+    const ask = client('owner', '/ai', guarded({ maxCalls: 1, ceilingMicroUsd: 500000 }));
+    expect((await ask(0, { task: 'interview' })).status).toBe(200);
+    const other = client('other', '/ai', guarded({ maxCalls: 1, ceilingMicroUsd: 500000 }));
+    expect((await other(0, { task: 'interview' })).status).toBe(429);
+  });
+
+  it.each([
+    ['three calls', { maxCalls: 3, ceilingMicroUsd: 500000 }],
+    ['a ceiling above USD 0.50', { maxCalls: 2, ceilingMicroUsd: 500001 }],
+    ['zero calls', { maxCalls: 0, ceilingMicroUsd: 1000 }],
+    ['an unknown key', { maxCalls: 2, ceilingMicroUsd: 1000, extra: true }],
+    ['text values', { maxCalls: '2', ceilingMicroUsd: '1000' }],
+  ])('treats %s as an invalid policy and makes no request', async (_name, smoke) => {
+    const fetcher = mockProvider(() => completed(question));
+    const ask = client('owner', '/ai', guarded(smoke));
+    expect((await ask(0, { task: 'interview' })).status).toBe(503);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(usageRows()).toBe(0);
+  });
+
+  it('leaves normal operation untouched when no smoke limit is configured', async () => {
+    mockProvider(() => completed(question));
+    const ask = client('owner', '/ai', policyBindings());
+    expect((await ask(0, { task: 'interview' })).status).toBe(200);
+    expect((await ask(0, { task: 'cv', text: 'Alpha' })).status).toBe(502);
+    expect((await ask(0, { task: 'cv', text: 'Beta' })).status).toBe(502);
+  });
 });

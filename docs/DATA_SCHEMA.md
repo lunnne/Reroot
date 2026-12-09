@@ -88,3 +88,15 @@ Match evidence references both confirmed skill evidence IDs and specific job req
 
 ## Indexes and lifecycle
 Indexes on user_id + updated_at, user_id + status, jobs status + last_seen, source external key, job match ranking per owner, application status, run idempotency and usage period. Test FK enforcement and D1 query plans. Implement owner export and cascade deletion; explicitly handle JSON references, R2 objects, cache and backups. No silent production migration. Keep schema diagram and actual migrations synchronized. Seed only fictitious users and clearly marked test jobs in local/test environments.
+
+## Owner export and reset (Milestone 5B.1)
+No migration. `src/worker/privacy.ts` lists every private table once.
+
+| Table | Export | Reset |
+|---|---|---|
+| career_facts, interview_turns, opportunities, career_insights, applications, application_drafts, growth_scope, learning_tasks, briefing_runs, briefing_checkpoints, briefing_archive, briefing_schedules | yes (JSON columns decoded, `user_id` omitted) | deleted |
+| ai_usage | yes, without `cache_key` | row kept; `result` (cached model output) set to null |
+| journal_changes | yes (revision numbers) | kept; one revision is appended so stale clients are refused |
+| users | no | kept (identity) |
+
+A unit test compares this table with the migrated schema, so a later migration that adds a `user_id` table fails until the new table is classified. The export is a JSON object with `format`, `version`, `exportedAt`, `revision`, `notes` and `tables`. The reset response is the empty workspace. A reset never changes `reservation`, `actual`, token counts or held rows.
