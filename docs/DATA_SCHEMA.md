@@ -172,3 +172,14 @@ Owner approval: migration 0012 is approved for **local and test databases only**
 | `document_version_facts` | `(user_id, version_id, fact_id)` | The facts a version cites. Composite FKs with cascade; a trigger deletes the version when a cited fact is deleted, so deleted private text does not survive in a document. |
 
 Staleness is computed on read, never stored: a version is `stale` (text kept) when the profile, a pinned master entry or the job review changed, and `invalid` only when its structure no longer matches although no pinned record changed. A version is exportable only when reviewed and current. All four tables are in `CONTENT_TABLES`, the owner export, reset and the backup manifest. Deleting an application removes its versions; generic versions stay.
+
+## Implemented: migration 0013 (issue #47), S6.1 application materials
+
+Owner approval: migration 0013 is approved for **local and test databases only**. It does not authorize a remote or production migration. 0012 and `application_drafts` are unchanged; no existing kind is coerced.
+
+| Table | Key | Content |
+|---|---|---|
+| `material_versions` | `(user_id, id)`, unique `(user_id, application_id, language, kind, seq)` | One append-only version of a motivation letter (`motivation_letter`) or application email (`application_email`): required application (composite FK to `applications`, cascade), language, `seq`, review status (`draft`/`reviewed`), validated JSON `content` (at most 40000 characters) and a `basis` pin. A BEFORE UPDATE trigger aborts edits. |
+| `material_version_facts` | `(user_id, version_id, fact_id)` | The confirmed facts a version cites. Composite FKs with cascade; a trigger deletes the version when a cited fact is deleted, so deleted private text does not survive. |
+
+Staleness is computed on read: `stale` (text kept) when the profile, the header, a cited master entry or the job review changed, with a structural reason appended; `invalid` only when nothing explains a mismatch. Attachment status is computed on read and is not stored. Both tables are in `CONTENT_TABLES` (export, reset) and the backup manifest counts and relationship checks.

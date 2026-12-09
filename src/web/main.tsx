@@ -9,6 +9,7 @@ import { Market } from './Market';
 import { Connections } from './Connections';
 import { GrowthPlanPanel } from './GrowthPlan';
 import { CvStudio } from './CvStudio';
+import { Materials } from './Materials';
 import { Briefing } from './Briefing';
 import { Daily } from './Daily';
 import { Data } from './Data';
@@ -137,7 +138,10 @@ function Workspace() {
               ) : page === '지원 관리' ? (
                 <Applications {...{ state, save, run, refresh, openReview }} />
               ) : page === '서류 작성' ? (
-                <CvStudio {...{ state, save, run, refresh }} />
+                <>
+                  <CvStudio {...{ state, save, run, refresh }} />
+                  <Materials {...{ state, save, run, refresh }} />
+                </>
               ) : page === '성장 탐색' ? (
                 <>
                   <Growth

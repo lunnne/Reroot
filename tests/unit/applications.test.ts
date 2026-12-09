@@ -23,6 +23,7 @@ const migrations = [
   '0010_identity_evidence_chain.sql',
   '0011_connection_memory.sql',
   '0012_cv_studio.sql',
+  '0013_application_materials.sql',
 ];
 let sql: DatabaseSync;
 const run = (names: string[]) =>

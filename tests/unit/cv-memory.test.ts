@@ -7,6 +7,7 @@ import { loadJournal } from '../../src/worker/journal';
 import { buildCv, buildLetter, lines, type CvDocument } from '../../src/shared/cv';
 import type { Journal } from '../../src/shared/journal';
 import { cvStateOf } from '../../src/worker/cv';
+import { allProposals } from '../../src/shared/connections';
 
 // SYNTHETIC data only. Real SQLite with the real migrations (including 0012) behind a D1-shaped
 // adapter; no provider call, no model. Proves durable, append-only versions, never semantic quality.
@@ -244,6 +245,7 @@ describe('migration 0012', () => {
     const tables = ['career_facts', 'journal_changes', 'users', 'application_drafts', 'applications'];
     const snapshot = tables.map((t) => old.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all());
     old.exec(readFileSync('migrations/0012_cv_studio.sql', 'utf8'));
+    old.exec(readFileSync('migrations/0013_application_materials.sql', 'utf8'));
     expect(tables.map((t) => old.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all())).toEqual(snapshot);
     const state: Journal = await loadJournal(d1(old) as unknown as D1Database, 'owner', {});
     expect(state.facts).toHaveLength(1);
@@ -266,5 +268,40 @@ describe('migration 0012', () => {
     expect(() => insert({})).not.toThrow();
     expect(() => insert({})).toThrow();
     expect(() => sql.prepare("INSERT INTO master_entry_facts(user_id,entry_id,fact_id,position) VALUES('owner','e1','missing',0)").run()).toThrow();
+  });
+});
+
+describe('owner-confirmed connection affects tailoring (S5 handoff positive case)', () => {
+  it('orders a connected entry before a newer unconnected one, only while the decision is current', async () => {
+    const c = as(sql, 'owner');
+    // "customer-support" is only ADJACENT to the requirement's "communication": no direct word overlap,
+    // so the fact ties to the job through the owner's confirmed connection alone.
+    const text: Array<[string, string]> = [['employment', 'Handled customer complaints at the counter.'], ['technical', 'Built Excel sheets for weekly rotas.']];
+    for (const [i, [kind, t]] of text.entries()) ok(await c.send({ action: 'fact', fact: { kind, mode: 'fact', text: t, quote: 'q' + i, source: 'manual' } }));
+    ok(await c.send({ action: 'job', job: { title: 'Memory role', company: 'Synthetic GmbH', url: 'https://jobs.example.org/memory/9', description: 'Requirements\nKommunikationsstärke im Team\nKenntnisse in Python' } }));
+    let s = await c.state();
+    const job = s.jobs[0]!;
+    ok(await c.send({ action: 'review', id: job.id, constraints: [], reviews: job.requirements.map((r) => ({ quote: r.quote, status: 'unknown', evidenceIds: [] })) }));
+    ok(await c.send({ action: 'application_create', job: job.id }));
+    s = await c.state();
+    const complaints = s.facts.find((f) => f.text.startsWith('Handled'))!;
+    const excel = s.facts.find((f) => f.text.startsWith('Built'))!;
+    ok(await c.send({ action: 'master_entry_save', entry: { content: { kind: 'employment', title: 'Servicekraft', employer: 'Café Fiktiv', location: '', start: { year: 2018 }, end: { year: 2019 } }, factIds: [complaints.id] } }));
+    ok(await c.send({ action: 'master_entry_save', entry: { content: { kind: 'employment', title: 'Büroassistenz', employer: 'Firma Erfunden', location: '', start: { year: 2023 }, end: 'present' }, factIds: [excel.id] } }));
+    s = await c.state();
+    const build = (st: Journal) => buildCv(cvStateOf(st), { language: 'en', job: st.jobs[0]!, applicationId: st.applications[0]!.id });
+    const order = (st: Journal) => build(st).document.sections.find((x) => x.kind === 'experience')!.items.map((i) => i.title);
+    // Without a decision neither fact ties to the job, so the newer entry stays first.
+    expect(order(s)).toEqual(['Büroassistenz', 'Servicekraft']);
+    const p = allProposals(s).find((x) => x.target.kind === 'job' && x.target.quote === 'Kommunikationsstärke im Team')!;
+    expect(p).toMatchObject({ relation: 'adjacent' });
+    expect(p.evidence.map((e) => e.factId)).toEqual([complaints.id]);
+    ok(await c.send({ action: 'connection_review', key: p.id, decision: 'confirmed' }));
+    s = await c.state();
+    expect(order(s)).toEqual(['Servicekraft', 'Büroassistenz']);
+    expect(build(s).why.find((w) => w.factIds[0] === complaints.id)).toMatchObject({ reason: 'connection', quote: null });
+    // A rejected decision is never read for ordering.
+    ok(await c.send({ action: 'connection_review', key: p.id, decision: 'rejected' }));
+    expect(order(await c.state())).toEqual(['Büroassistenz', 'Servicekraft']);
   });
 });

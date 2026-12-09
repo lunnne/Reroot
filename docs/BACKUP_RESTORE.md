@@ -50,3 +50,7 @@ The unit test `recovers from a migration that fails halfway` simulates the worst
 ## CV Studio (issue #45)
 
 `master_entries`, `master_entry_facts`, `document_versions` and `document_version_facts` are in the manifest counts and relationship checks (`masterEntryFactsWithEntry`, `masterEntryFactsWithFact`, `documentVersionFactsWithVersion`, `documentVersionFactsWithFact`, `documentVersionsWithApplication`). A manifest written before these keys existed still restores (only keys the manifest contains are compared). Verified on synthetic data in `tests/unit/backup-restore.test.ts`, including a real restore that reproduces identical counts and relationships.
+
+## Application materials (issue #47)
+
+The backup manifest counts `material_versions` and `material_version_facts` and checks their relationships (`materialVersionFactsWithVersion`, `materialVersionFactsWithFact`, `materialVersionsWithApplication`). A restore of a populated database keeps the versions; the 0013 upgrade test starts from a populated 0012 database and proves existing rows are unchanged. Applying 0013 anywhere remote needs the owner's approval.

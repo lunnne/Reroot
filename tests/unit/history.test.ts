@@ -24,6 +24,7 @@ beforeEach(() => {
     '0010_identity_evidence_chain.sql',
     '0011_connection_memory.sql',
     '0012_cv_studio.sql',
+    '0013_application_materials.sql',
   ])
     sql.exec(readFileSync('migrations/' + name, 'utf8'));
   for (const user of ['owner', 'other'])
