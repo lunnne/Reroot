@@ -97,10 +97,10 @@ const summary = (e: MasterEntry, lang: Lang) => {
   return [d.title, d.org, d.period, d.detail].filter(Boolean).join(' · ');
 };
 
-const originKo = { fact: '내 경력 기록 그대로', template: '고정 문구', owner_edit: '내가 직접 수정' } as const;
-const reasonKo = { requirement: '공고 요건과 겹침', connection: '내가 확인한 연결', order: '근거는 있으나 공고와 직접 연결 없음' } as const;
-const stateKo = { current: '현재 기록과 일치', stale: '오래됨', invalid: '확인할 수 없음' } as const;
-const reasonStaleKo: Record<string, string> = {
+export const originKo = { fact: '내 경력 기록 그대로', template: '고정 문구', owner_edit: '내가 직접 수정' } as const;
+export const reasonKo = { requirement: '공고 요건과 겹침', connection: '내가 확인한 연결', order: '근거는 있으나 공고와 직접 연결 없음' } as const;
+export const stateKo = { current: '현재 기록과 일치', stale: '오래됨', invalid: '확인할 수 없음' } as const;
+export const reasonStaleKo: Record<string, string> = {
   PROFILE_CHANGED: '경력 기록이 바뀌었습니다.', MASTER_CHANGED: '마스터 기록이 바뀌었습니다.', JOB_REVIEW_CHANGED: '공고 검토가 바뀌었습니다.',
   UNKNOWN_ENTRY: '마스터 기록 항목이 삭제되었습니다.', FOREIGN_FACT: '근거 경력이 삭제되었습니다.', UNCONFIRMED_FACT: '근거 경력이 확정 상태가 아닙니다.',
   FACT_TEXT_CHANGED: '근거 경력 문장이 바뀌었습니다.', ENTRY_FIELD_CHANGED: '마스터 기록의 직함·소속·기간이 바뀌었습니다.', INCONSISTENT: '저장된 근거 연결이 맞지 않습니다.',
@@ -123,8 +123,8 @@ function mapLines(d: Doc, fn: (l: Line) => Line | null): Doc {
 }
 const newId = () => 'own-' + crypto.randomUUID().slice(0, 8);
 
-function LineRow({ l, onText, onVerify, onRemove, removable, why }: {
-  l: Line; onText: (t: string) => void; onVerify: (v: boolean) => void; onRemove?: () => void; removable: boolean; why?: string;
+export function LineRow({ l, onText, onVerify, onRemove, removable, why }: {
+  l: { text: string; origin: Line['origin']; verified: boolean }; onText: (t: string) => void; onVerify: (v: boolean) => void; onRemove?: () => void; removable: boolean; why?: string;
 }) {
   const unresolved = placeholdersIn(l.text).length > 0;
   return (

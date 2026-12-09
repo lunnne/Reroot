@@ -3,6 +3,7 @@ import { as } from './d1';
 import { buildConnections } from '../../src/shared/connections';
 import { buildCv } from '../../src/shared/cv';
 import { cvStateOf } from '../../src/worker/cv';
+import { buildApplicationEmail, buildMotivationLetter, materialStateOf } from '../../src/shared/materials';
 
 // Synthetic data only.
 export const fact = { kind: 'project', mode: 'fact', text: 'Synthetic SQL project.', quote: '', source: 'manual' };
@@ -51,6 +52,12 @@ export async function seed(sql: DatabaseSync, user = 'owner') {
   const app = s7.applications[0]!;
   const doc = buildCv(cvStateOf(s7), { language: 'en', job: s7.jobs.find((j) => j.id === app.jobId)!, applicationId: app.id }).document;
   await c.send({ action: 'document_save', applicationId: app.id, language: 'en', documentType: 'cv', variant: 'tailored', document: doc, reviewed: false, expectedSeq: 0 });
+  // Application materials (issue #47): one motivation letter and one email, through the real command.
+  const s8 = await c.state();
+  const job8 = s8.jobs.find((j) => j.id === app.jobId)!;
+  const ms = materialStateOf(cvStateOf(s8), s8);
+  await c.send({ action: 'material_save', applicationId: app.id, language: 'en', kind: 'motivation_letter', document: buildMotivationLetter(ms, { language: 'en', job: job8, applicationId: app.id }).document, reviewed: false, expectedSeq: 0 });
+  await c.send({ action: 'material_save', applicationId: app.id, language: 'en', kind: 'application_email', document: buildApplicationEmail(ms, { language: 'en', job: job8, applicationId: app.id }).document, reviewed: false, expectedSeq: 0 });
   sql.prepare('INSERT INTO growth_scope(user_id,job_id,selected,labels) VALUES(?,?,1,?)').run(user, jobId, '[]');
   sql.prepare('INSERT INTO learning_tasks(user_id,id,job_id,quote,skill,content) VALUES(?,?,?,?,?,?)').run(user, taskId(user), jobId, 'SQL required.', 'sql', JSON.stringify({ title: 't', purpose: 'p', deliverable: 'd', minutes: 30, completionNote: '', status: 'accepted', version: 'v', profileKey: '', profileRevision: 0, reviewRevision: 0, updatedRevision: 1 }));
   sql.prepare("INSERT INTO briefing_schedules(user_id,enabled,local_time,discovery_enabled,terms,location) VALUES(?,1,'07:30',0,'[]','')").run(user);

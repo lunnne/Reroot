@@ -322,19 +322,19 @@ export type Why = {
 export type Unknown = { quote: string; state: Level; mandatory: boolean };
 export type Built<D extends Doc> = { document: D; why: Why[]; unknowns: Unknown[]; limits: string[] };
 
-type Target = { job: Job; concepts: Map<string, string> /* concept key -> first requirement quote */ };
-function targetOf(job: Job | undefined): Target | undefined {
+export type Target = { job: Job; concepts: Map<string, string> /* concept key -> first requirement quote */ };
+export function targetOf(job: Job | undefined): Target | undefined {
   if (!job) return undefined;
   const concepts = new Map<string, string>();
   for (const r of job.requirements) for (const k of conceptKeysIn(r.quote)) if (!concepts.has(k)) concepts.set(k, r.quote);
   return { job, concepts };
 }
 
-const factText = (f: Fact) => f.text + '\n' + f.quote;
+export const factText = (f: Fact) => f.text + '\n' + f.quote;
 const confirmed = (state: CvState, id: string) => state.facts.find((f) => f.id === id && f.mode === 'fact');
 
 /** Skills the owner confirmed as connections for this job, from still-valid decisions only. */
-function connectionSkills(state: CvState, jobId: string): Map<string, string> {
+export function connectionSkills(state: CvState, jobId: string): Map<string, string> {
   const out = new Map<string, string>();
   if (!state.connectionState || !state.connections) return out;
   for (const c of trustedConnections(state.connections, state.connectionState)) {
@@ -344,8 +344,8 @@ function connectionSkills(state: CvState, jobId: string): Map<string, string> {
   return out;
 }
 
-type Scored = { fact: Fact; score: number; reason: Why['reason']; quote: string | null; label: string | null };
-function scoreFacts(state: CvState, ids: string[], target: Target | undefined, linked: Map<string, string>): Scored[] {
+export type Scored = { fact: Fact; score: number; reason: Why['reason']; quote: string | null; label: string | null };
+export function scoreFacts(state: CvState, ids: string[], target: Target | undefined, linked: Map<string, string>): Scored[] {
   return ids.flatMap((id): Scored[] => {
     const fact = confirmed(state, id);
     if (!fact) return [];
@@ -358,12 +358,12 @@ function scoreFacts(state: CvState, ids: string[], target: Target | undefined, l
   });
 }
 
-const factLine = (id: string, f: Fact): Line => ({ id, text: f.text, origin: 'fact', factIds: [f.id], verified: true });
+export const factLine = (id: string, f: Fact): Line => ({ id, text: f.text, origin: 'fact', factIds: [f.id], verified: true });
 const tplLine = (id: string, key: TemplateKey, lang: Lang, ctx = {}): Line => ({
   id, text: templateText(key, lang, ctx), origin: 'template', template: key, factIds: [], verified: true,
 });
 
-function mandatoryUnknowns(state: CvState, job: Job | undefined): Unknown[] {
+export function mandatoryUnknowns(state: CvState, job: Job | undefined): Unknown[] {
   if (!job) return [];
   const a = assess(job, state.facts, state.profileKey, state.profileRevision);
   return [
@@ -371,7 +371,7 @@ function mandatoryUnknowns(state: CvState, job: Job | undefined): Unknown[] {
   ];
 }
 
-const LIMITS = [
+export const LIMITS = [
   '문장은 내가 쓴 경력 기록을 그대로 사용합니다. 번역하거나 다듬지 않으므로 독일어·영어 문서는 직접 손봐야 합니다.',
   '요건과 단어가 겹친다고 해서 역량이 확인된 것은 아닙니다. 근거 기록이 있는 문장만 사용합니다.',
   '숫자·직함·자격 같은 표현이 근거에 없으면 검토 완료로 표시할 수 없습니다. 기계 검사는 단어 표면만 비교합니다.',
