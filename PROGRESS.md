@@ -388,3 +388,21 @@ Verification (local, synthetic, Linux): see [the test report](docs/TEST_REPORT.m
 Limitations: wording is fixed templates plus the owner's own text, not translated or polished; checks are surface-token and phrase based and cannot judge tone or truth; interview and reply facts exist only in the saved draft because the tracker has no field for them; no mail, calendar or reminder integration by design; remote 0011 to 0016 need owner approval.
 
 Next: S7 Career Atlas; S8 live evaluation only with explicit approval. S4 durable plan and semantic document generation remain pending.
+
+## Milestone 6K — S7 Career Atlas (branch `feature/career-atlas`, issue #55)
+
+No migration, graph database, remote resource, real data, paid or live call, model, key or external send. Migrations 0011 to 0016 stay local/test only (remote unapproved).
+
+S6.4 final record (gate for this issue): PR #54 merged; feature CI 48392833832 and 48392812789 and main CI 48394225445 passed. An earlier head (`608e02a`) failed on Windows only because a clipboard assertion in `y-application-communication.spec.ts` compared CRLF text; the failed test skipped cleanup and cascaded into the materials specs. Fixed in test only (`0b94be4`), no product change. S6.3 PM fix `623cf56` was merged in PR #52 with main CI 48387157922 green. S6.4 limits are unchanged (template wording, surface-token checks, interview and reply facts only in the saved draft, no mail or calendar).
+
+Delivered:
+1. **Computed, versioned view model** (`src/shared/atlas.ts`, `atlas-v1`): nodes (fact, skill, requirement, gap, unknown, job, family, action, application) and typed edges (`evidences`, `connects`, `requires`, `in_family`, `next_step`, `prepares`) with stable ids, status `owner_reviewed` / `hypothesis` / `structural` and a history of stale, invalid and rejected links. Built only from stored records and existing pure functions (`assess`, `sampleEntries`, `buildConnections`, `checkConnection`, `buildGrowthPlan` preview). Nothing is written. A node never claims competence; unknown is not a gap; role potential is not vacancy readiness; a family with fewer than five distinct eligible vacancies shows examples only, no percentage or fit ranking. Hard limits (40 facts, 30 jobs, 12 requirements per job) with explicit truncation and empty counts.
+2. **Exploration**: forward and backward walks; filters for fact, family, job, skill, relation and search; "규칙 가설도 보기" and "이력 보기" toggles; hidden counts are always shown.
+3. **Korean text-first UI** (`src/web/Atlas.tsx`, page 커리어 지도): grouped lists with arrow-key navigation, focus moves to the detail panel, edges with why, limitation and basis, buttons that only open existing sections (공고 연구, 경력 노트, 성장 탐색, 지원 관리). 375 px has no horizontal overflow; state is never color-only.
+4. **Visual prototype, synthetic only**: an SVG path map is rendered only with `?atlas-prototype=synthetic` (`ATLAS_VISUAL_REAL_DATA=false`). Every drawn node is a focusable button with a text label. Screenshots: `docs/atlas-prototype/atlas-prototype-desktop.png` and `atlas-prototype-mobile.png`. **Owner visual approval is pending**; the visual layer stays off for real data.
+
+Verification (local, synthetic, Linux): see [the test report](docs/TEST_REPORT.md).
+
+Limitations: `forwardView` in `connections.ts` still lists duplicate vacancies per family without deduplication (not changed; the Atlas uses `sampleEntries`); the map shows one selected path, not the whole graph; no layout engine; rule hypotheses are not evidence until the owner reviews them; Windows and Ubuntu CI are read on the PR.
+
+Next: S8 readiness audit (no live call under this issue); S9 private release later. S4 durable plan and semantic document generation remain pending.

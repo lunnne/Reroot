@@ -76,3 +76,7 @@ The master career record and generated CVs and letters contain the owner's name,
 ## Application communication (issue #53)
 
 `communication_versions` and `communication_version_facts` hold personal text: the owner's wording, owner-typed recipient name and e-mail address, owner-stated interview facts and quoted confirmed facts. Rows are owner-scoped, re-validated on every write and read, exported and removed by reset. The screen sends no mail, creates no calendar entry or notification, calls no model or third party and makes no new network request. Recipient input is rejected when it contains contact, instruction-like or multi-line text. Clean text excludes the evidence list and provenance.
+
+## Career Atlas (issue #55)
+
+The Atlas stores nothing and adds no table, endpoint or network request. It renders existing owner-scoped records already loaded by the journal, with explicit limits (40 facts, 30 jobs, 12 requirements per job) and visible truncation. Its buttons only navigate. The synthetic screenshots in `docs/atlas-prototype/` contain fictional data only. The visual layer is disabled for real data.

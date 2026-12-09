@@ -111,3 +111,7 @@ Interview preparation and STAR practice are implemented offline with migration 0
 ## S6.4 status (Milestone 6J, 2026-12-09)
 
 Follow-up after an application, thank-you after an interview and a post-interview status inquiry are implemented offline with migration 0016 (local and test approval only). Nothing is sent, scheduled or notified. S7 Career Atlas, S8 live evaluation, the S4 durable plan and semantic document generation each need their own scope and approval.
+
+## S7 status (Milestone 6K, 2026-12-09)
+
+The Career Atlas is implemented offline as a computed, read-only view (no migration): text-first exploration of evidence, skills, requirements, gaps, unknowns, jobs, families, next actions and applications with forward and backward filters. A visual path map exists only as a synthetic prototype behind an explicit flag; the owner has not yet approved its screenshots, so real-data visuals stay off. Next: S8 readiness audit (no live call without approval), S9 private release later.

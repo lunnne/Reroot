@@ -129,3 +129,7 @@ Interview question planning and STAR practice are **Implemented offline** (deter
 ## Update — Milestone 6J (issue #53)
 
 Follow-up, thank-you and status-inquiry drafts are **Implemented offline** (deterministic, owner-reviewed, append-only, 0016 local/test approval only). Not implemented: semantic drafting (disabled contract), sending, scheduling, calendar or notification. The S6.3 PM review defect (claims borrowing vacancy wording) was fixed and CI-verified before merge. Real-owner and live gates remain open.
+
+## Update — Milestone 6K (issue #55)
+
+The Career Atlas is **Implemented offline** as a computed read-only view (no migration). Text exploration, filters, history and sample limits are tested. The visual path map is a **synthetic prototype only**; real-data visuals are disabled pending owner screenshot approval. Not implemented: whole-graph layout, any write from the Atlas, live or semantic analysis. Known limitation: `forwardView` in `connections.ts` lists duplicate vacancies per family (the Atlas uses `sampleEntries`). Real-owner and live gates remain open.

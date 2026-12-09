@@ -13,6 +13,7 @@ import { Materials } from './Materials';
 import { Profiles } from './Profiles';
 import { InterviewPractice } from './Interview';
 import { Communication } from './Communication';
+import { Atlas } from './Atlas';
 import { Briefing } from './Briefing';
 import { Daily } from './Daily';
 import { Data } from './Data';
@@ -20,7 +21,7 @@ import { request } from './client';
 import './styles.css';
 
 const pages = [
-  '오늘의 브리핑', '경력 노트', '인터뷰', '강점과 진로', '공고 연구', '지원 관리', '서류 작성', '성장 탐색', '커리어 브리핑', '내 데이터',
+  '오늘의 브리핑', '경력 노트', '인터뷰', '강점과 진로', '공고 연구', '지원 관리', '서류 작성', '성장 탐색', '커리어 지도', '커리어 브리핑', '내 데이터',
 ] as const;
 function Workspace() {
   const [state, setState] = useState<Journal>(),
@@ -162,6 +163,16 @@ function Workspace() {
                   <Connections {...{ state, save, run, refresh }} />
                   <GrowthPlanPanel {...{ state, save, run, refresh }} />
                 </>
+              ) : page === '커리어 지도' ? (
+                <Atlas
+                  {...{ state, save, run, refresh }}
+                  openReview={openReview}
+                  openPage={(target) => {
+                    if (target === '경력 노트') setFocusEvidence(true);
+                    setPage(target);
+                    setMessage('');
+                  }}
+                />
               ) : page === '내 데이터' ? (
                 <Data {...{ state, save, run, refresh }} />
               ) : (

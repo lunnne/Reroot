@@ -312,3 +312,11 @@ The owner explicitly approved migration 0011 (`connection_reviews`, `connection_
 - **Employer context versus personal claims.** What the owner reports about the conversation is context and is checked for invented promises, decisions, deadlines, pressure and attachment claims. Personal number, title and credential claims rest only on the evidence the owner selected, as fixed in the S6.3 review.
 - **Suggested follow-up date is computed, not stored.** Known date plus an owner interval of 3 to 60 days; no schedule, reminder or send.
 - **Semantic drafting stays a hard-disabled contract**; no new gateway path.
+
+## S7 Career Atlas (issue #55)
+
+- **A computed view, not a graph store.** No migration or graph database: the Atlas is derived on read from facts, saved jobs and reviews, family samples, stored connection reviews and applications, so it cannot disagree with them and nothing needs backup or reset handling.
+- **Edge status carries the trust.** Only owner-reviewed links and structural relations are walked by default. Undecided rule proposals are `hypothesis`, hidden until the owner asks. Stale, invalid and rejected links go to a history list and are never re-offered. Gap and unknown relations are not links.
+- **Unknown is not a gap, and potential is not readiness.** They are separate node kinds with different wording. A family with fewer than five distinct eligible vacancies shows examples only, with no percentage or ranking.
+- **Text first.** The lists and detail panel are the complete interface. The SVG path map is a prototype shown only with an explicit synthetic flag; real-data visuals stay disabled until the owner approves the screenshots.
+- **Navigation only.** Atlas buttons open existing sections and write nothing; the growth plan appears only as the existing computed preview.
