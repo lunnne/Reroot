@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { addUsers, as, d1, migrate, migrationFiles } from '../support/d1';
 import { exportOwnerData } from '../../src/worker/privacy';
-import { hides } from '../../src/shared/memory';
+import { hides, trustedReviews } from '../../src/shared/memory';
 import type { IdentityItem } from '../../src/shared/identity';
 import type { Journal } from '../../src/shared/journal';
 import { item as makeItem } from '../eval/identity';
@@ -136,6 +136,42 @@ describe('identity evidence chain', () => {
     expect(review).toMatchObject({ evidence: [], evidenceRecorded: false, current: false });
   });
 
+  it('marks a legacy interpretation incomplete, leaves it out of trusted input and revalidates only on the owner word', async () => {
+    const { c, s, f1, f2, turn } = await prepare();
+    const other = await prepare('other');
+    ok(await c.send(reject(s, interpretation(turn, [f1, f2]))));
+    ok(await c.send(reject(await c.state(), interpretation(turn, [f1], { id: 'i2' }))));
+    sql.prepare("UPDATE identity_reviews SET content=json_remove(content,'$.evidence') WHERE user_id='owner' AND slot LIKE 'onboarding#%'").run();
+    let state = await c.state();
+    expect(state.identityReviews.map((r) => r.trust)).toEqual(['incomplete', 'incomplete']);
+    expect(trustedReviews(state.identityReviews)).toEqual([]);
+    const id = state.identityReviews[0]!.id;
+    const re = (factIds: string[], over: object = {}) => ({ action: 'identity_review_revalidate', id, factIds, basis: basis(state), ...over });
+    expect(await code(await c.send(re([other.f1])))).toBe('INVALID_IDENTITY'); // foreign fact
+    expect(await code(await c.send(re([f1, f1])))).toBe('INVALID_IDENTITY');
+    expect(await code(await c.send(re([f1], { basis: { ...basis(state), profileRevision: 99 } })))).toBe('IDENTITY_STALE');
+    expect(await code(await c.send(re([f1])))).toBe('REVIEW_EXISTS'); // the other row already holds that evidence set
+    ok(await c.send(re([f1, f2])));
+    state = await c.state();
+    const fixed = state.identityReviews.find((r) => r.id === id)!;
+    expect(fixed).toMatchObject({ trust: 'verified', evidenceRecorded: true });
+    expect(fixed.evidence.map((e) => e.factId)).toEqual([f1, f2]);
+    expect(trustedReviews(state.identityReviews)).toHaveLength(1);
+    expect(await code(await c.send({ ...re([f1, f2]), basis: basis(state) }))).toBe('REVIEW_COMPLETE');
+    // The restated chain now behaves like any other: deleting a cited fact removes the review.
+    ok(await c.send({ action: 'remove', id: f2 }));
+    expect((await c.state()).identityReviews.map((r) => r.id)).not.toContain(id);
+    expect((await as(sql, 'other').state()).identityReviews).toEqual([]);
+  });
+
+  it('keeps an old review that cites no facts trusted', async () => {
+    const { c, s, f1, turn } = await prepare();
+    ok(await c.send(reject(s, interpretation(turn, [], { status: 'observed', skillKey: null, skillLabel: null, dimension: null, explanation: 'x', limitation: 'y' }))));
+    sql.prepare("UPDATE identity_reviews SET content=json_remove(content,'$.evidence')").run();
+    expect(f1).toBeTruthy();
+    expect((await rows(c))[0]!.trust).toBe('verified');
+  });
+
   it('upgrades a populated 0009 database without losing rows and replaces the trigger', () => {
     const old = new DatabaseSync(':memory:');
     migrate(old, migrationFiles().filter((n) => n < '0010'));
@@ -210,10 +246,35 @@ describe('market labels against a changed review', () => {
     // Editing a stale label without a new review is refused: the pin cannot be refreshed by the client.
     const edited = keep.map((o, i) => (i === 0 ? { ...o, skillKey: 'python', skillLabel: 'Python' } : o));
     expect(await code(await c.send(save(await c.state(), { id: family.id, sampleJobIds: [job.id], observations: edited })))).toBe('MARKET_STALE');
-    // Claiming the new revision for an old label is the explicit, deliberate path: it is accepted.
+    // Re-pinning the very same label through a save is not revalidation: refused.
     const now = changed.reviewRevision ?? 0;
-    ok(await c.send(save(await c.state(), { id: family.id, sampleJobIds: [job.id], observations: edited.map((o) => ({ ...o, reviewRevision: now })) })));
-    expect((await c.state()).marketFamilies[0]!.observations.every((o) => !o.stale)).toBe(true);
+    expect(await code(await c.send(save(await c.state(), { id: family.id, sampleJobIds: [job.id], observations: keep.map((o) => ({ ...o, reviewRevision: now })) })))).toBe('MARKET_STALE');
+    // A deliberate correction (different content) of one quote, made against the current review, is accepted;
+    // the other stale label stays stale.
+    ok(await c.send(save(await c.state(), { id: family.id, sampleJobIds: [job.id], observations: [{ ...keep[0]!, skillKey: 'python', skillLabel: 'Python', reviewRevision: now }, keep[1]!] })));
+    expect((await c.state()).marketFamilies[0]!.observations.map((o) => o.stale)).toEqual([false, true]);
+  });
+
+  it('revalidates only the exact quotes named, and refuses an unknown or repeated item', async () => {
+    const { c, job } = await market();
+    const start = job.reviewRevision ?? 0;
+    ok(await c.send(save(await c.state(), { sampleJobIds: [job.id], observations: [observation(job.id, 'SQL required.', start), observation(job.id, 'Excel required.', start, { skillKey: 'excel', skillLabel: 'Excel' })] })));
+    await rereview(c);
+    const id = (await c.state()).marketFamilies[0]!.id;
+    const item = { jobId: job.id, quote: 'SQL required.' };
+    expect(await code(await c.send({ action: 'market_revalidate', id, items: [{ ...item, quote: 'Invented.' }] }))).toBe('INVALID_OBSERVATION');
+    expect(await code(await c.send({ action: 'market_revalidate', id, items: [item, item] }))).toBe('INVALID_OBSERVATION');
+    ok(await c.send({ action: 'market_revalidate', id, items: [item] }));
+    expect((await as(sql, 'owner').state()).marketFamilies[0]!.observations.map((o) => o.stale)).toEqual([false, true]);
+  });
+
+  it('drops a label on revalidation when its quote is gone and when the job is gone', async () => {
+    const { c, job } = await market();
+    ok(await c.send(save(await c.state(), { sampleJobIds: [job.id], observations: [observation(job.id, 'SQL required.', job.reviewRevision ?? 0)] })));
+    const id = (await c.state()).marketFamilies[0]!.id;
+    sql.prepare('UPDATE opportunities SET content=? WHERE id=?').run(JSON.stringify({ ...job, requirements: job.requirements.filter((r) => r.quote !== 'SQL required.') }), job.id);
+    ok(await c.send({ action: 'market_revalidate', id, items: [{ jobId: job.id, quote: 'SQL required.' }] }));
+    expect((await c.state()).marketFamilies[0]!.observations).toEqual([]);
   });
 
   it('revalidates explicitly, keeps the result after a reload, and refuses a foreign or stale command', async () => {
@@ -222,9 +283,9 @@ describe('market labels against a changed review', () => {
     ok(await c.send(save(await c.state(), { sampleJobIds: [job.id], observations: [observation(job.id, 'SQL required.', job.reviewRevision ?? 0)] })));
     await rereview(c);
     const id = (await c.state()).marketFamilies[0]!.id;
-    expect(await code(await other.send({ action: 'market_revalidate', id }))).toBe('NOT_FOUND');
-    expect((await c.send({ action: 'market_revalidate', id }, 1)).status).toBe(409);
-    ok(await c.send({ action: 'market_revalidate', id }));
+    expect(await code(await other.send({ action: 'market_revalidate', id, items: [{ jobId: job.id, quote: 'SQL required.' }] }))).toBe('NOT_FOUND');
+    expect((await c.send({ action: 'market_revalidate', id, items: [{ jobId: job.id, quote: 'SQL required.' }] }, 1)).status).toBe(409);
+    ok(await c.send({ action: 'market_revalidate', id, items: [{ jobId: job.id, quote: 'SQL required.' }] }));
     const reopened = await as(sql, 'owner').state();
     expect(reopened.marketFamilies[0]!.observations[0]).toMatchObject({ stale: false, skillKey: 'sql' });
   });

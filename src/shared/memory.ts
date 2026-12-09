@@ -69,6 +69,13 @@ export const identityReject = z.strictObject({
   item: identityItem,
   basis,
 });
+/** The owner re-states which confirmed facts an incomplete (older) interpretation review rests on. */
+export const identityRevalidate = z.strictObject({
+  action: z.literal('identity_review_revalidate'),
+  id: z.uuid(),
+  factIds: z.array(z.uuid()).min(1).max(6),
+  basis,
+});
 export const identityClear = z.strictObject({
   action: z.literal('identity_review_clear'),
   id: z.uuid(),
@@ -91,6 +98,10 @@ export const identityReviewRow = z.strictObject({
   // were stored before evidence was recorded (nothing is invented for those).
   evidence: z.array(z.strictObject({ factId: z.string(), current: z.boolean() })).max(6),
   evidenceRecorded: z.boolean(),
+  // verified: source, evidence chain and rule version all check out now. incomplete: an
+  // interpretation stored before its evidence was recorded (never reconstructed). changed: the
+  // source, a cited fact or the rule version no longer matches.
+  trust: z.enum(['verified', 'incomplete', 'changed']),
   detail: z.strictObject({
     text: z.string(),
     skillKey: z.string().nullable(),
@@ -160,9 +171,11 @@ export const marketFamilyDelete = z.strictObject({
   action: z.literal('market_family_delete'),
   id: z.uuid(),
 });
+// Revalidation names the exact quotes the owner re-read; nothing else is re-pinned.
 export const marketRevalidate = z.strictObject({
   action: z.literal('market_revalidate'),
   id: z.uuid(),
+  items: z.array(z.strictObject({ jobId: z.uuid(), quote: z.string().min(1).max(2000) })).min(1).max(MAX_CORRECTIONS),
 });
 
 export const marketFamilyRow = z.strictObject({
@@ -217,4 +230,7 @@ export function toCorrections(row: MarketFamilyRow): Map<string, Correction> {
   return out;
 }
 
-export const MEMORY_COMMANDS = [identityReject, identityClear, marketFamilySave, marketFamilyDelete, marketRevalidate] as const;
+/** Reviews that may feed later features (S3). Incomplete, changed or old-version reviews are left out. */
+export const trustedReviews = (rows: IdentityReviewRow[]) => rows.filter((r) => r.trust === 'verified');
+
+export const MEMORY_COMMANDS = [identityReject, identityRevalidate, identityClear, marketFamilySave, marketFamilyDelete, marketRevalidate] as const;

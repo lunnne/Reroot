@@ -211,7 +211,7 @@ function bump(
     )
     .bind(user, revision + 1, Number(profileEdit));
 }
-type MemoryCommand = Extract<Command, { action: 'identity_reject' | 'identity_review_clear' | 'market_family_save' | 'market_family_delete' | 'market_revalidate' }>;
+type MemoryCommand = Extract<Command, { action: 'identity_reject' | 'identity_review_revalidate' | 'identity_review_clear' | 'market_family_save' | 'market_family_delete' | 'market_revalidate' }>;
 type StoredCommand = Exclude<Command, { action: 'identity_confirm' } | MemoryCommand>;
 /**
  * Turns an owner-reviewed identity item into the existing `fact` command, or refuses.

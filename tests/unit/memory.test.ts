@@ -316,7 +316,7 @@ describe('market memory', () => {
     row = (await c.state()).marketFamilies[0]!;
     expect(row.observations[0]!.stale).toBe(true);
     expect(toCorrections(row).size).toBe(0);
-    ok(await c.send({ action: 'market_revalidate', id: row.id }));
+    ok(await c.send({ action: 'market_revalidate', id: row.id, items: [{ jobId: jobA(s).id, quote: 'SQL required.' }] }));
     row = (await c.state()).marketFamilies[0]!;
     expect(row.observations[0]).toMatchObject({ stale: false, skillKey: 'sql', confirmed: true });
     expect(toCorrections(row).size).toBe(1);
@@ -329,7 +329,7 @@ describe('market memory', () => {
     const job = jobA(state);
     const edited = { ...job, requirements: job.requirements.filter((r) => r.quote !== 'SQL required.') };
     sql.prepare('UPDATE opportunities SET content=? WHERE id=?').run(JSON.stringify(edited), job.id);
-    ok(await c.send({ action: 'market_revalidate', id: state.marketFamilies[0]!.id }));
+    ok(await c.send({ action: 'market_revalidate', id: state.marketFamilies[0]!.id, items: [{ jobId: jobA(s).id, quote: 'SQL required.' }] }));
     expect((await c.state()).marketFamilies[0]!.observations).toEqual([]);
   });
 
@@ -363,7 +363,7 @@ describe('market memory', () => {
     expect((await other.c.state()).marketFamilies).toEqual([]);
     expect(await code(await other.c.send(family(other.s, { id })))).toBe('NOT_FOUND');
     expect(await code(await other.c.send({ action: 'market_family_delete', id }))).toBe('NOT_FOUND');
-    expect(await code(await other.c.send({ action: 'market_revalidate', id }))).toBe('NOT_FOUND');
+    expect(await code(await other.c.send({ action: 'market_revalidate', id, items: [{ jobId: jobA(s).id, quote: 'SQL required.' }] }))).toBe('NOT_FOUND');
     // The same name is free for the other owner: names are unique per owner.
     ok(await other.c.send(family(other.s)));
     expect((await c.state()).marketFamilies).toHaveLength(1);

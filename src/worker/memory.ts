@@ -26,6 +26,7 @@ import {
   marketRevalidate,
   identityReject,
   identityClear,
+  identityRevalidate,
 } from '../shared/memory';
 import { checkTerm } from '../shared/market';
 import { statuses } from '../shared/identity';
@@ -118,6 +119,7 @@ export async function readIdentityReviews(
         current,
         evidence,
         evidenceRecorded: recorded,
+        trust: status === 'interpretation' && !recorded ? 'incomplete' : current ? 'verified' : 'changed',
         detail: detailOf.parse(content),
       }),
     );
@@ -280,16 +282,18 @@ function checkObservation(
   if (o.origin === 'owner' && !o.confirmed) throw bad();
   // Review pin, decided on the server from the stored job and the saved row, never from the client.
   const current = job.reviewRevision ?? 0;
-  const unchanged =
+  const sameLabel =
     !!saved &&
-    saved.reviewRevision === o.reviewRevision &&
     saved.kind === o.kind && saved.category === o.category && saved.skillKey === o.skillKey &&
     saved.skillLabel === o.skillLabel && saved.origin === o.origin &&
     saved.confirmed === o.confirmed && saved.ignored === o.ignored;
-  // Fresh label: made against the review that is stored now. Stale label: only an unchanged,
-  // already saved one may stay, and it stays stale. Anything else needs a new review first.
+  // A saved label that is already stale can only be kept exactly as it is (it stays stale), removed,
+  // or deliberately corrected (different content, made against the current review). Re-pinning the
+  // same label is revalidation of that exact quote and has its own command.
+  if (saved?.stale && sameLabel && o.reviewRevision !== saved.reviewRevision) throw issue('MARKET_STALE', 409);
+  // Fresh label: made against the review that is stored now.
   if (o.reviewRevision === current) return { job, pin: current };
-  if (unchanged) return { job, pin: o.reviewRevision };
+  if (sameLabel && saved?.reviewRevision === o.reviewRevision) return { job, pin: o.reviewRevision };
   throw issue('MARKET_STALE', 409);
 }
 
@@ -386,7 +390,13 @@ export function marketRevalidateStatements(
   const family = state.marketFamilies.find((f) => f.id === cmd.id);
   if (!family) throw issue('NOT_FOUND', 404);
   const stmts = [];
-  for (const o of family.observations) {
+  const wanted = new Set(cmd.items.map((i) => `${i.jobId}
+${i.quote}`));
+  const known = new Set(family.observations.map((o) => `${o.jobId}
+${o.quote}`));
+  if (wanted.size !== cmd.items.length || [...wanted].some((k) => !known.has(k))) throw issue('INVALID_OBSERVATION', 422);
+  for (const o of family.observations.filter((x) => wanted.has(`${x.jobId}
+${x.quote}`))) {
     const job = state.jobs.find((j) => j.id === o.jobId);
     const here = !!job && job.requirements.some((r) => r.quote === o.quote);
     stmts.push(
@@ -404,6 +414,58 @@ export function marketRevalidateStatements(
   return stmts;
 }
 
+/**
+ * The owner re-states the confirmed facts an older interpretation review rests on. Nothing is
+ * reconstructed: the IDs come from the owner, are checked against current facts, and are
+ * fingerprinted now. Only a review without a recorded chain can be revalidated this way.
+ */
+async function identityRevalidateStatements(
+  db: D1Database,
+  user: string,
+  state: Journal,
+  cmd: z.infer<typeof identityRevalidate>,
+) {
+  pinned(cmd.basis, state, 'IDENTITY_STALE');
+  const review = state.identityReviews.find((r) => r.id === cmd.id);
+  if (!review) throw issue('NOT_FOUND', 404);
+  if (review.trust !== 'incomplete') throw issue('REVIEW_COMPLETE', 409);
+  if (new Set(cmd.factIds).size !== cmd.factIds.length) throw issue('INVALID_IDENTITY', 422);
+  const facts = cmd.factIds.map((id) => state.facts.find((f) => f.id === id));
+  if (facts.some((f) => !f || f.mode !== 'fact')) throw issue('INVALID_IDENTITY', 422);
+  const text = sourceText(review.source, state);
+  if (text === undefined || !text.includes(review.quote)) throw issue('INVALID_IDENTITY', 422);
+  const slot = identitySlot({
+    status: review.status,
+    skillKey: review.detail.skillKey,
+    dimension: review.detail.dimension as IdentityItem['dimension'],
+    factIds: cmd.factIds,
+  });
+  const clash = state.identityReviews.some(
+    (r) => r.id !== review.id && r.status === review.status && r.source.type === review.source.type &&
+      r.source.id === review.source.id && r.slot === slot && r.quote === review.quote,
+  );
+  if (clash) throw issue('REVIEW_EXISTS', 409);
+  const evidence = await Promise.all(
+    facts.map(async (f) => ({ factId: f!.id, hash: await digest(factText(f!)) })),
+  );
+  return [
+    db
+      .prepare(
+        'UPDATE identity_reviews SET slot=?,content=?,source_hash=?,version=?,profile_key=?,profile_revision=? WHERE user_id=? AND id=?',
+      )
+      .bind(
+        slot,
+        JSON.stringify({ ...review.detail, evidence }),
+        await digest(text),
+        IDENTITY_VERSION,
+        state.profileKey,
+        state.profileRevision,
+        user,
+        review.id,
+      ),
+  ];
+}
+
 /** Statements for the commands that only touch the memory tables. */
 export async function memoryStatements(
   db: D1Database,
@@ -412,6 +474,7 @@ export async function memoryStatements(
   cmd:
     | z.infer<typeof identityReject>
     | z.infer<typeof identityClear>
+    | z.infer<typeof identityRevalidate>
     | z.infer<typeof marketFamilySave>
     | z.infer<typeof marketFamilyDelete>
     | z.infer<typeof marketRevalidate>,
@@ -430,6 +493,7 @@ export async function memoryStatements(
       }),
     ];
   }
+  if (cmd.action === 'identity_review_revalidate') return identityRevalidateStatements(db, user, state, cmd);
   if (cmd.action === 'identity_review_clear') {
     const review = state.identityReviews.find((r) => r.id === cmd.id);
     if (!review) throw issue('NOT_FOUND', 404);
@@ -445,6 +509,7 @@ export async function memoryStatements(
 
 export const MEMORY_ACTIONS = new Set([
   'identity_reject',
+  'identity_review_revalidate',
   'identity_review_clear',
   'market_family_save',
   'market_family_delete',

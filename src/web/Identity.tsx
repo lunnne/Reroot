@@ -139,6 +139,40 @@ function Card({
   );
 }
 
+function Revalidate({ id, state, save, run }: PanelProps & { id: string }) {
+  const [picked, setPicked] = useState<string[]>([]);
+  const confirmed = state.facts.filter((f) => f.mode === 'fact');
+  return (
+    <fieldset>
+      <legend>근거 다시 확인</legend>
+      <small>이전에 저장된 기록이라 근거 목록이 없습니다. 이 해석이 기대는 확인한 경력 근거를 직접 고르세요.</small>
+      {confirmed.map((f) => (
+        <label key={f.id} className="check">
+          <input
+            type="checkbox"
+            checked={picked.includes(f.id)}
+            onChange={(e) => setPicked(e.target.checked ? [...picked, f.id].slice(0, 6) : picked.filter((x) => x !== f.id))}
+          />{' '}
+          {f.text}
+        </label>
+      ))}
+      <button
+        disabled={!picked.length}
+        onClick={() =>
+          run(() =>
+            save({
+              action: 'identity_review_revalidate', id, factIds: picked,
+              basis: { profileKey: state.profileKey, profileRevision: state.profileRevision },
+            }),
+          )
+        }
+      >
+        이 근거로 다시 확인
+      </button>
+    </fieldset>
+  );
+}
+
 export function IdentityReview({
   turnId,
   ask,
@@ -188,9 +222,13 @@ export function IdentityReview({
                 <strong>
                   {statusKo[r.status]} · {decisionKo[r.decision]}
                 </strong>
-                {!r.current && <small> · 근거가 바뀌어 이 기록은 더 이상 숨기지 않습니다</small>}
+                {r.trust === 'changed' && <small> · 근거가 바뀌어 이 기록은 더 이상 숨기지 않습니다</small>}
+                {r.trust === 'incomplete' && (
+                  <small> · 근거 목록이 없는 이전 기록이라 확인되지 않은 상태입니다. 이후 기능의 입력에서 제외합니다</small>
+                )}
                 {r.quote && <blockquote lang="und">{r.quote}</blockquote>}
                 {r.detail.skillLabel && <small>제안된 역량: {r.detail.skillLabel}</small>}
+                {r.trust === 'incomplete' && <Revalidate id={r.id} {...panel} />}
                 {r.decision === 'rejected' && (
                   <button onClick={() => panel.run(() => panel.save({ action: 'identity_review_clear', id: r.id }))}>
                     다시 검토하기
