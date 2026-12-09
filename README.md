@@ -70,7 +70,7 @@ The manual journal requires no key. For an approved AI evaluation, put `OPENAI_A
 
 | Policy field | Value to supply |
 |---|---|
-| `model`, `contextTokens` | Exact project-accessible model ID and its verified full context window. |
+| `model`, `contextTokens` | Exact project-accessible model ID and a context size (at most 272000) you are sure it supports. Requests that do not fit are refused before any reservation. Sample or placeholder values are rejected; see [AI readiness](docs/AI_READINESS.md). |
 | `priceVersion`, `validUntil` | Operator's rate-sheet revision and UTC expiry in ISO 8601 format ending in Z. |
 | `inputPerMillion`, `cachedInputPerMillion`, `outputPerMillion` | Integer micro-USD per million tokens for the selected model, billing tier and context. For example, USD 1 per million is represented by 1000000. Supply conservative rates covering every supported input length. |
 

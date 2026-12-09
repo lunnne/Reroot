@@ -47,6 +47,7 @@
     "test:e2e": "playwright test && playwright test --config playwright.journal.config.ts",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "capture:screens": "playwright test --config playwright.capture.config.ts",
-    "eval:owner": "node scripts/owner-eval.mjs"
+    "eval:owner": "node scripts/owner-eval.mjs",
+    "eval:ai-contract": "vitest run tests/unit/ai-contract-eval.test.ts"
   }
 }

@@ -190,3 +190,17 @@ Local Windows run, `feature/owner-walkthrough` from `c4a15e9`, synthetic fixture
 | `REROOT_TEST_PORT=4290 npm run capture:screens` | 2 passed on the last four runs (48 images, no horizontal overflow at 360, 390, 768, 1440). One earlier run failed once and did not reproduce; the cause is unknown. |
 
 Eight captures were opened and read; findings are in DESIGN_SPEC section 7. No real record, live provider, paid model, hosted environment or deployment was used. Full `npm run verify` runs in CI.
+
+## Milestone 5A.1 — Guarded AI activation readiness
+
+Local Windows run, `feature/ai-readiness`, synthetic data and mocked transport only. No key, no network call to any model API, no price. Baseline: main after PR #23, Verify run 48178974077 passed on both platforms.
+
+| Command | Result |
+|---|---|
+| `npm run typecheck`, `npx eslint .` | Exit 0, clean. |
+| `npx vitest run` | 250 passed, 2 skipped. New: `ai-readiness.test.ts` (strict-subset conformity of all four schemas and a checker that rejects bad schemas, policy and placeholder rejection, the documented sample staying invalid, refusal/incomplete/failed/non-JSON parsing, input budget, semantic checks), nine accounting and request-shape tests in `history.test.ts`, and `ai-contract-eval.test.ts`. Run against the previous gateway code, four of the new accounting tests fail (non-standard tier, cache writes, request shape, oversized input). |
+| `npm run eval:ai-contract` | 26 passed. Contract result: 24 of 24 as specified; 6 accepted, 18 rejected; unsupported answers accepted 0 of 18; valid answers rejected 0 of 6; per task cv 6/6, interview 3/3, insights 6/6, match 6/6, envelope 3/3. The fixtures were written with the checks, so this verifies the rules, not model behavior. |
+| `npm run build`; `REROOT_TEST_PORT=4290` journal Playwright | Built; 12 passed. |
+| `REROOT_TEST_PORT=4290 npx playwright test` | 7 passed (foundation). |
+
+A pre-existing time bomb was found and fixed: `tests/unit/briefing.test.ts` mixed an injected clock with the real clock and failed from 2026-12-09 (Berlin) on, also on clean main. It failed four of four reruns before the fix and passes after. Not run: any live request (see [AI_LIVE_SMOKE_PROTOCOL.md](AI_LIVE_SMOKE_PROTOCOL.md)), full `npm run verify` (CI).
