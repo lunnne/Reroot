@@ -107,3 +107,7 @@ General and target-family LinkedIn and Xing drafts and portfolio case studies ar
 ## S6.3 status (Milestone 6I, 2026-12-09)
 
 Interview preparation and STAR practice are implemented offline with migration 0015 (local and test approval only): computed DE/EN question plan, owner-written STAR answers with verbatim confirmed evidence, a transparent checklist, follow-ups, revisit list and clean notes. Semantic drafting is a hard-disabled contract. S6.4 (follow-up and thank-you email), S7 Atlas and S8 live evaluation each need their own scope and approval.
+
+## S6.4 status (Milestone 6J, 2026-12-09)
+
+Follow-up after an application, thank-you after an interview and a post-interview status inquiry are implemented offline with migration 0016 (local and test approval only). Nothing is sent, scheduled or notified. S7 Career Atlas, S8 live evaluation, the S4 durable plan and semantic document generation each need their own scope and approval.

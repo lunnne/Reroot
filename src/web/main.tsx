@@ -12,6 +12,7 @@ import { CvStudio } from './CvStudio';
 import { Materials } from './Materials';
 import { Profiles } from './Profiles';
 import { InterviewPractice } from './Interview';
+import { Communication } from './Communication';
 import { Briefing } from './Briefing';
 import { Daily } from './Daily';
 import { Data } from './Data';
@@ -145,6 +146,7 @@ function Workspace() {
                   <Materials {...{ state, save, run, refresh }} />
                   <Profiles {...{ state, save, run, refresh }} />
                   <InterviewPractice {...{ state, save, run, refresh }} />
+                  <Communication {...{ state, save, run, refresh }} />
                 </>
               ) : page === '성장 탐색' ? (
                 <>

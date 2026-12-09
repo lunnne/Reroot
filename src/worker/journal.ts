@@ -58,6 +58,7 @@ import {
   materialVersionsSQL,
   readMaterialVersions,
 } from './materials';
+import { COMMUNICATION_ACTIONS, communicationStatements, communicationVersionFactsSQL, communicationVersionsSQL, readCommunicationVersions } from './communication';
 import { INTERVIEW_ACTIONS, interviewStatements, interviewVersionFactsSQL, interviewVersionsSQL, readInterviewVersions } from './interview';
 import { PROFILE_ACTIONS, profileStatements, profileVersionFactsSQL, profileVersionsSQL, readProfileVersions } from './profiles';
 import { materialStateOf } from '../shared/materials';
@@ -177,11 +178,13 @@ export async function loadJournal(
     profileVersionFactsSQL,
     interviewVersionsSQL,
     interviewVersionFactsSQL,
+    communicationVersionsSQL,
+    communicationVersionFactsSQL,
   ];
   const [
     rev, facts, turns, jobs, insights, usage, apps, drafts, scope, tasks, schedule,
     reviewRows, familyRows, termRows, sampleRows, observationRows, connectionRows, connectionFactRows, connectionTargetRows,
-    entryRows, entryFactRows, versionRows, versionFactRows, materialRows, materialFactRows, profileRows, profileFactRows, interviewRows, interviewFactRows,
+    entryRows, entryFactRows, versionRows, versionFactRows, materialRows, materialFactRows, profileRows, profileFactRows, interviewRows, interviewFactRows, communicationRows, communicationFactRows,
   ] =
     await db.batch<Record<string, unknown>>(
       queries.map((q) => db.prepare(q).bind(user)),
@@ -233,6 +236,7 @@ export async function loadJournal(
   );
   const profileVersions = readProfileVersions(profileRows!.results, profileFactRows!.results, cv);
   const interviewVersions = readInterviewVersions(interviewRows!.results, interviewFactRows!.results, { ...cv, applications });
+  const communicationVersions = readCommunicationVersions(communicationRows!.results, communicationFactRows!.results, { ...cv, applications });
   return journalSchema.parse({
     profileRevision,
     revision: rev!.results[0]?.n,
@@ -248,6 +252,7 @@ export async function loadJournal(
     materialVersions,
     profileVersions,
     interviewVersions,
+    communicationVersions,
     applications,
     growthScope: readGrowthScope(scope!.results),
     learningTasks: readLearningTasks(tasks!.results),
@@ -288,7 +293,8 @@ type CvCommand = Extract<Command, { action: 'master_entry_save' | 'master_entry_
 type MaterialCommand = Extract<Command, { action: 'material_save' }>;
 type ProfileCommand = Extract<Command, { action: 'profile_save' }>;
 type InterviewCommand = Extract<Command, { action: 'interview_save' }>;
-type StoredCommand = Exclude<Command, { action: 'identity_confirm' } | MemoryCommand | ConnectionCommand | CvCommand | MaterialCommand | ProfileCommand | InterviewCommand>;
+type CommunicationCommand = Extract<Command, { action: 'communication_save' }>;
+type StoredCommand = Exclude<Command, { action: 'identity_confirm' } | MemoryCommand | ConnectionCommand | CvCommand | MaterialCommand | ProfileCommand | InterviewCommand | CommunicationCommand>;
 /**
  * Turns an owner-reviewed identity item into the existing `fact` command, or refuses.
  * Nothing the model or the rules wrote is stored except through the owner's own text.
@@ -622,6 +628,10 @@ journal.post('/', async (c) => {
   } else if (INTERVIEW_ACTIONS.has(command.action)) {
     // Practice answers change no profile fact. Nothing is recorded, published or sent.
     const writes = interviewStatements(db, user, state, cvStateOf(state), command as InterviewCommand);
+    await db.batch([bump(db, user, state.revision), ...writes]);
+  } else if (COMMUNICATION_ACTIONS.has(command.action)) {
+    // Drafts change no profile fact or application status. Nothing is sent, scheduled or notified.
+    const writes = communicationStatements(db, user, state, cvStateOf(state), command as CommunicationCommand);
     await db.batch([bump(db, user, state.revision), ...writes]);
   } else await mutate(db, user, state, command as StoredCommand);
   return c.json(await loadJournal(db, user, c.env));

@@ -205,3 +205,14 @@ Owner approval: migration 0015 is approved for **local and test databases only**
 | `interview_version_facts` | `(user_id, version_id, fact_id)` | The confirmed facts a version cites. Composite FKs with cascade; deleting a cited fact deletes the version. |
 
 The question set is computed from current records and never stored. Versions are re-validated on write and on read; a changed profile, review or requirement marks a version stale or invalid.
+
+## Implemented: migration 0016 (issue #53), S6.4 application communication
+
+Owner approval: migration 0016 is approved for **local and test databases only**. It does not authorize a remote or production migration. 0012 to 0015 and existing tables are unchanged.
+
+| Table | Key | Notes |
+|---|---|---|
+| `communication_versions` | `(user_id, id)`; unique `(user_id, application_id, language, kind, seq)` | Append-only drafts (abort-on-update trigger). Composite FK `(user_id, application_id)` to `applications` with cascade. `kind` is `application_follow_up`, `interview_thank_you` or `status_inquiry`; `content` is a JSON object up to 40000 characters including the owner-stated events and recipient; `basis` pins profile key and revision, job review revision, application status and date, and the sender header. |
+| `communication_version_facts` | `(user_id, version_id, fact_id)` | The confirmed facts a version cites as evidence. Composite FKs with cascade; deleting a cited fact deletes the version. |
+
+Versions are re-validated on write and on read; a changed application, header, review or profile marks a version stale or invalid.

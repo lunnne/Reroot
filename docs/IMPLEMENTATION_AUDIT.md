@@ -125,3 +125,7 @@ Professional profile drafts (LinkedIn, Xing) and portfolio case studies are **Im
 ## Update — Milestone 6I (issue #51)
 
 Interview question planning and STAR practice are **Implemented offline** (deterministic, owner-written, append-only, 0015 local/test approval only). Not implemented: semantic drafting (disabled contract), audio or recording, a language-ability or readiness assessment, follow-up and thank-you email (S6.4). No profile-version deletion or ownership regression was found in S6.2. Real-owner and live gates remain open.
+
+## Update — Milestone 6J (issue #53)
+
+Follow-up, thank-you and status-inquiry drafts are **Implemented offline** (deterministic, owner-reviewed, append-only, 0016 local/test approval only). Not implemented: semantic drafting (disabled contract), sending, scheduling, calendar or notification. The S6.3 PM review defect (claims borrowing vacancy wording) was fixed and CI-verified before merge. Real-owner and live gates remain open.

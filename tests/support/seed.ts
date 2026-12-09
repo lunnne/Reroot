@@ -4,6 +4,7 @@ import { buildConnections } from '../../src/shared/connections';
 import { buildCv } from '../../src/shared/cv';
 import { cvStateOf } from '../../src/worker/cv';
 import { buildCase, buildProfile } from '../../src/shared/profiles';
+import { buildCommunication } from '../../src/shared/communication';
 import { buildAnswer, planFor } from '../../src/shared/interview';
 import { buildApplicationEmail, buildMotivationLetter, materialStateOf } from '../../src/shared/materials';
 
@@ -71,6 +72,10 @@ export async function seed(sql: DatabaseSync, user = 'owner') {
   const plan10 = planFor({ ...cvStateOf(s10), applications: s10.applications }, app.id, 'en')!;
   const q10 = plan10.questions.find((q) => q.origin === 'requirement') ?? plan10.questions[0]!;
   await c.send({ action: 'interview_save', applicationId: app.id, language: 'en', kind: 'star_answer', document: buildAnswer(cvStateOf(s10), { language: 'en', question: q10, applicationId: app.id, jobId: app.jobId, factIds: [s10.facts[0]!.id] }), reviewed: false, expectedSeq: 0 });
+  // Application communication (issue #53): one follow-up citing a confirmed fact, through the real command.
+  const s11 = await c.state();
+  const built = buildCommunication({ ...cvStateOf(s11), applications: s11.applications }, { type: 'application_follow_up', language: 'en', applicationId: app.id, events: { appliedOn: { date: '2026-12-01', source: 'owner' } }, factIds: [s11.facts[0]!.id] })!;
+  await c.send({ action: 'communication_save', applicationId: app.id, language: 'en', kind: 'application_follow_up', document: built.document, reviewed: false, expectedSeq: 0 });
   sql.prepare('INSERT INTO growth_scope(user_id,job_id,selected,labels) VALUES(?,?,1,?)').run(user, jobId, '[]');
   sql.prepare('INSERT INTO learning_tasks(user_id,id,job_id,quote,skill,content) VALUES(?,?,?,?,?,?)').run(user, taskId(user), jobId, 'SQL required.', 'sql', JSON.stringify({ title: 't', purpose: 'p', deliverable: 'd', minutes: 30, completionNote: '', status: 'accepted', version: 'v', profileKey: '', profileRevision: 0, reviewRevision: 0, updatedRevision: 1 }));
   sql.prepare("INSERT INTO briefing_schedules(user_id,enabled,local_time,discovery_enabled,terms,location) VALUES(?,1,'07:30',0,'[]','')").run(user);
