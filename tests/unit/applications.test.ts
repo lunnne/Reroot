@@ -21,6 +21,7 @@ const migrations = [
   '0008_scheduled_briefings.sql',
   '0009_intelligence_memory.sql',
   '0010_identity_evidence_chain.sql',
+  '0011_connection_memory.sql',
 ];
 let sql: DatabaseSync;
 const run = (names: string[]) =>

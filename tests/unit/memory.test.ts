@@ -430,6 +430,8 @@ describe('migration', () => {
     const snapshot = ['career_facts', 'interview_turns', 'journal_changes', 'ai_usage', 'users'].map(before);
     old.exec(readFileSync('migrations/' + last, 'utf8'));
     expect(['career_facts', 'interview_turns', 'journal_changes', 'ai_usage', 'users'].map(before)).toEqual(snapshot);
+    // Later migrations only add; the journal needs all of them to be readable.
+    for (const n of names.filter((x) => x > last)) old.exec(readFileSync('migrations/' + n, 'utf8'));
     const state = await loadJournal(d1(old) as unknown as D1Database, 'owner', {});
     expect(state.facts).toHaveLength(1);
     expect(state.identityReviews).toEqual([]);

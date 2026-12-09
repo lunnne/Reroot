@@ -1,23 +1,23 @@
 import { useMemo, useState } from 'react';
 import {
+  applyEdit,
   backwardView,
-  basisKey,
   buildConnections,
-  checkEdited,
+  buildFamilyConnections,
+  checkConnection,
   forwardView,
-  reviewed,
   type Band,
   type Connection,
   type ConnectionState,
-  type Decision,
   type Relation,
+  type StoredConnection,
 } from '../shared/connections';
 import type { PanelProps } from './client';
 
 /**
  * 연결 탐색: 확인한 경력 -> 역량 -> 공고 원문 인용 -> 직무 -> 활용 가능한 강점.
- * 모든 내용은 이미 저장된 기록에서 방문할 때마다 계산합니다. 연결 검토(확인/수정/거절)는
- * 이번 방문에서만 유지되며 어디에도 저장되지 않습니다.
+ * 제안은 저장된 기록에서 방문할 때마다 새로 계산합니다. 내가 확인·수정·거절한 결정만 저장되고,
+ * 경력이나 공고 검토가 바뀌면 오래됨으로 표시됩니다. 저장하기 전의 수정은 저장되지 않습니다.
  */
 const relationKo: Record<Relation, string> = {
   direct: '직접 일치',
@@ -35,45 +35,61 @@ const bandKo: Record<Band, string> = {
 const ownerKo = { met: '충족으로 확인', partial: '일부 충족', gap: '차이로 표시', unknown: '확인 전' } as const;
 const chainKo = { verified: '검증된 확인 기록', unverified: '확인 기록 불완전·변경됨', none: '직접 입력한 확정 경력' } as const;
 const sourceKo = { manual: '직접 입력', cv: '이력서', interview: '인터뷰' } as const;
+const decisionKo = { confirmed: '확인함', corrected: '내 문장으로 수정함', rejected: '거절함' } as const;
+const staleKo: Record<string, string> = {
+  STALE_BASIS: '경력, 공고 검토 또는 분류가 바뀌었습니다.',
+  STALE_TARGET: '공고가 바뀌었거나 제외되었습니다.',
+  UNREVIEWED_TARGET: '공고에 저장된 검토가 없습니다.',
+  UNTRUSTED_OBSERVATION: '시장 라벨이 더 이상 유효하지 않습니다.',
+  INVALID_CHAIN: '근거 경력 또는 확인 기록이 바뀌었습니다.',
+  FOREIGN_FACT: '근거 경력을 찾을 수 없습니다.',
+  UNCONFIRMED_FACT: '근거 경력이 더는 확정 상태가 아닙니다.',
+  UNLINKED_SKILL: '요건의 역량 분류가 바뀌었습니다.',
+  INCONSISTENT: '저장된 연결 기록이 서로 맞지 않습니다.',
+};
+const skipKo: Record<string, string> = {
+  conflict: '직무군마다 분류가 달라 연결하지 않음',
+  stale_label: '내 라벨이 오래되어 다시 확인 필요',
+};
 
 function Chain({
-  c, state, decision, onDecide, onClear,
+  c, state, stored, onSave, onClear,
 }: {
   c: Connection;
   state: ConnectionState;
-  decision?: Decision;
-  onDecide: (d: Decision) => void;
-  onClear: () => void;
+  stored?: StoredConnection;
+  onSave: (decision: 'confirmed' | 'corrected' | 'rejected', edit?: { rationale: string }) => void;
+  onClear: (id: string) => void;
 }) {
-  const view = reviewed(c, decision, state);
+  const current = stored && stored.state === 'current' ? stored : undefined;
+  const shown = current ? current.connection : c;
   const [editing, setEditing] = useState(false);
-  const [text, setText] = useState(c.rationale);
+  const [text, setText] = useState(shown.rationale);
   const [error, setError] = useState('');
-  const job = c.target.kind === 'job' ? state.jobs.find((j) => j.id === (c.target as { jobId: string }).jobId) : undefined;
-  const quote = c.target.kind === 'job' ? c.target.quote : '';
+  const refs = c.target.kind === 'job' ? [{ jobId: c.target.jobId, quote: c.target.quote }] : c.target.observations;
   const facts = c.evidence.map((e) => ({ e, fact: state.facts.find((f) => f.id === e.factId) }));
-  const decide = (status: 'confirmed' | 'rejected', edited?: Decision['edited']) =>
-    onDecide({ status, basisKey: basisKey(c), ...(edited ? { edited } : {}) });
   const submit = () => {
     const edit = { rationale: text.trim() };
-    const v = checkEdited(c, edit, state);
-    if (!v.ok) return setError('수정한 문장이 근거에 없는 내용을 담고 있거나 안전 검사에 걸렸습니다. 근거에 있는 표현으로 다시 적어 주세요.');
+    if (!edit.rationale || !checkConnection(applyEdit(c, edit), state).ok)
+      return setError('수정한 문장이 근거에 없는 내용을 담고 있거나 안전 검사에 걸렸습니다. 근거에 있는 표현으로 다시 적어 주세요.');
     setError('');
     setEditing(false);
-    decide('confirmed', edit);
+    onSave('corrected', edit);
   };
-  const shown = view.connection;
-  const stateLabel = view.state === 'confirmed' ? '이번 방문에서 확인함' : view.state === 'rejected' ? '이번 방문에서 거절함' : '제안(미검토)';
+  const label = current
+    ? `저장됨 · ${decisionKo[current.decision]}`
+    : '제안 · 아직 저장되지 않음';
   return (
-    <li className="record" data-relation={c.relation} data-state={view.state}>
+    <li className="record" data-relation={c.relation} data-state={current ? current.decision : 'proposed'} data-target={c.target.kind}>
       <h4>
         {c.skillLabel} · {relationKo[c.relation]}
         {c.strength ? ` · ${strengthKo[c.strength]}` : ''}
       </h4>
       <p>
-        <strong>{stateLabel}</strong>
-        {view.stale ? ' · 오래됨: 경력이나 공고 검토가 바뀌어 다시 확인이 필요합니다.' : ''}
+        <strong>{label}</strong>
+        {stored && !current ? ` · 이전에 저장한 결정은 오래되었습니다(${staleKo[stored.code ?? ''] ?? '기록이 바뀌었습니다.'}). 다시 검토하면 새 기록으로 바뀝니다.` : ''}
         {' · '}출처: {shown.origin === 'rule' ? '규칙' : shown.origin === 'model' ? '모델 제안' : '내가 수정'}
+        {' · '}역량 분류: {c.skillSource === 'owner' ? '내가 확인한 라벨' : '규칙이 읽은 가설'}
       </p>
       <ol className="chain" aria-label="근거 연결">
         <li>
@@ -88,8 +104,16 @@ function Chain({
           ))}
         </li>
         <li>
-          <strong>공고 원문 인용</strong>
-          <blockquote lang="de">{quote}<small>{job ? ` ${job.title} · ${job.company}` : ''}</small></blockquote>
+          <strong>공고 원문 인용{c.target.kind === 'family' ? ` (서로 다른 공고 ${refs.length}건의 요건)` : ''}</strong>
+          {refs.map((r) => {
+            const job = state.jobs.find((j) => j.id === r.jobId);
+            return (
+              <blockquote key={r.jobId + r.quote} lang="de">
+                {r.quote}
+                <small>{job ? ` ${job.title} · ${job.company}` : ''}</small>
+              </blockquote>
+            );
+          })}
         </li>
       </ol>
       <p>이유: {shown.rationale}</p>
@@ -99,27 +123,28 @@ function Chain({
       <p>다음 확인: {c.verifyNext}</p>
       {editing ? (
         <div>
+          <p><strong>저장 전</strong> · 아래 문장은 저장 버튼을 누르기 전에는 저장되지 않습니다.</p>
           <label>
             내 문장으로 수정
             <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={600} />
           </label>
           {error ? <p role="alert">{error}</p> : null}
-          <button type="button" onClick={submit}>수정 후 확인</button>{' '}
-          <button type="button" onClick={() => setEditing(false)}>취소</button>
+          <button type="button" onClick={submit}>수정해서 저장</button>{' '}
+          <button type="button" onClick={() => { setEditing(false); setError(''); }}>취소</button>
         </div>
       ) : (
         <p>
-          <button type="button" onClick={() => decide('confirmed')}>확인</button>{' '}
-          <button type="button" onClick={() => setEditing(true)}>수정</button>{' '}
-          <button type="button" onClick={() => decide('rejected')}>거절</button>
-          {decision ? <> <button type="button" onClick={onClear}>검토 취소</button></> : null}
+          <button type="button" onClick={() => onSave('confirmed')}>확인하고 저장</button>{' '}
+          <button type="button" onClick={() => { setText(shown.rationale); setEditing(true); }}>수정</button>{' '}
+          <button type="button" onClick={() => onSave('rejected')}>거절하고 저장</button>
+          {stored ? <> <button type="button" onClick={() => onClear(stored.id)}>저장한 결정 삭제</button></> : null}
         </p>
       )}
     </li>
   );
 }
 
-function JobRow({ j }: { j: { title: string; company: string; unknownMandatory: string[]; reasons: string[] } }) {
+function JobRow({ j }: { j: { title: string; company: string; unknownMandatory: string[] } }) {
   return (
     <li>
       <strong>{j.title}</strong> · {j.company}
@@ -130,7 +155,7 @@ function JobRow({ j }: { j: { title: string; company: string; unknownMandatory: 
   );
 }
 
-export function Connections({ state: journal }: PanelProps) {
+export function Connections({ state: journal, save, run }: PanelProps) {
   const state: ConnectionState = useMemo(
     () => ({
       facts: journal.facts, jobs: journal.jobs, identityReviews: journal.identityReviews,
@@ -138,22 +163,32 @@ export function Connections({ state: journal }: PanelProps) {
     }),
     [journal],
   );
-  const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [target, setTarget] = useState('');
   const baseline = useMemo(() => buildConnections(state), [state]);
+  const familyProposals = useMemo(() => buildFamilyConnections(state), [state]);
   const forward = useMemo(() => forwardView(state), [state]);
   const familyId = state.marketFamilies.some((f) => f.id === target) ? target : (state.marketFamilies[0]?.id ?? '');
   const backward = useMemo(() => (familyId ? backwardView(state, familyId) : undefined), [state, familyId]);
   const hasJobs = baseline.jobs.some((j) => j.status === 'connected');
   const pending = baseline.jobs.filter((j) => j.status !== 'connected').length;
   const [filter, setFilter] = useState<Relation | 'all'>('all');
+  const byKey = new Map(journal.connectionReviews.map((r) => [r.key, r]));
+  const proposalKeys = new Set([...baseline.connections, ...familyProposals].map((c) => c.id));
+  const history = journal.connectionReviews.filter((r) => r.state !== 'current' && !proposalKeys.has(r.key));
   const list = baseline.connections.filter((c) => filter === 'all' || c.relation === filter);
+  const decide = (c: Connection) => (decision: 'confirmed' | 'corrected' | 'rejected', edit?: { rationale: string }) =>
+    run(() => save({ action: 'connection_review', key: c.id, decision, ...(edit ? { edit } : {}) }));
+  const clear = (id: string) => run(() => save({ action: 'connection_review_clear', id }));
+  const card = (c: Connection) => (
+    <Chain key={c.id} c={c} state={state} stored={byKey.get(c.id)} onSave={decide(c)} onClear={clear} />
+  );
   return (
     <section aria-labelledby="connections-heading">
       <h2 id="connections-heading">연결 탐색</h2>
       <p>
         확인한 경력과 저장한 공고의 원문 요건을 이어 봅니다. 모든 연결은 가설이며 점수나 합격 가능성을 뜻하지 않습니다.
-        기록이 없는 것은 “모름”이지 “부족”이 아닙니다. 검토(확인·수정·거절)는 <strong>이번 방문에서만</strong> 유지되고 저장되지 않습니다.
+        기록이 없는 것은 “모름”이지 “부족”이 아닙니다. 제안은 매번 새로 계산하고, <strong>내가 저장한 결정만</strong> 남습니다.
+        경력이나 공고 검토가 바뀌면 저장한 결정은 오래됨으로 표시되며 글은 그대로 보입니다.
       </p>
       <div className="split">
         <section aria-labelledby="forward-heading">
@@ -226,6 +261,13 @@ export function Connections({ state: journal }: PanelProps) {
           )}
         </section>
       </div>
+      {familyProposals.length ? (
+        <section aria-labelledby="family-chains-heading">
+          <h3 id="family-chains-heading">직무군 단위 연결</h3>
+          <p>저장한 표본의 서로 다른 공고에서 내가 확인한 라벨이 같은 역량에 모인 경우에만 보여 줍니다. 시장 전체에 대한 주장이 아니며 각 공고의 지원 준비 상태와는 별개입니다.</p>
+          <ul>{familyProposals.map(card)}</ul>
+        </section>
+      ) : null}
       <section aria-labelledby="chains-heading">
         <h3 id="chains-heading">근거 연결 카드</h3>
         {!hasJobs ? <p>검토가 최신인 저장 공고가 없어 연결을 만들지 않았습니다. 공고 연구에서 요건을 검토하세요.</p> : null}
@@ -237,18 +279,31 @@ export function Connections({ state: journal }: PanelProps) {
             {(Object.keys(relationKo) as Relation[]).map((r) => <option key={r} value={r}>{relationKo[r]}</option>)}
           </select>
         </label>
-        {baseline.skipped.length ? <p>역량으로 읽지 않은 요건 {baseline.skipped.length}건(자격·조건·모호·부정 표현 등)은 연결하지 않았습니다.</p> : null}
-        <ul>
-          {list.map((c) => (
-            <Chain
-              key={c.id} c={c} state={state} decision={decisions[c.id]}
-              onDecide={(d) => setDecisions((s) => ({ ...s, [c.id]: d }))}
-              onClear={() => setDecisions((s) => { const n = { ...s }; delete n[c.id]; return n; })}
-            />
-          ))}
-        </ul>
+        {baseline.skipped.length ? (
+          <p>
+            역량으로 읽지 않은 요건 {baseline.skipped.length}건(자격·조건·모호·부정 표현 등)은 연결하지 않았습니다.
+            {[...new Set(baseline.skipped.map((s) => s.reason))].filter((r) => skipKo[r]).map((r) => ` ${skipKo[r]}: ${baseline.skipped.filter((s) => s.reason === r).length}건.`)}
+          </p>
+        ) : null}
+        <ul>{list.map(card)}</ul>
         {hasJobs && list.length === 0 ? <p>이 조건에 맞는 연결이 없습니다.</p> : null}
       </section>
+      {history.length ? (
+        <section aria-labelledby="history-heading">
+          <h3 id="history-heading">오래되었거나 확인할 수 없는 저장 기록</h3>
+          <p>지금의 경력·공고로는 더 이상 제안되지 않는 기록입니다. 글은 그대로 두며 어디에도 사용되지 않습니다.</p>
+          <ul>
+            {history.map((r) => (
+              <li key={r.id} className="record" data-state="stale">
+                <h4>{r.connection.skillLabel} · {relationKo[r.connection.relation]} · {decisionKo[r.decision]}</h4>
+                <p>상태: {r.state === 'stale' ? '오래됨' : '확인할 수 없음'} · {staleKo[r.code ?? ''] ?? '기록이 바뀌었습니다.'}</p>
+                <p>이유: {r.connection.rationale}</p>
+                <button type="button" onClick={() => clear(r.id)}>저장한 기록 삭제</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </section>
   );
 }
