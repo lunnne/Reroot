@@ -269,6 +269,39 @@ describe('family targets', () => {
   });
 });
 
+describe('family targets and the deduplicated sample (issue #43 handoff audit)', () => {
+  // One vacancy posted twice: the newest review wins, so only one copy may count and be cited.
+  const mk = (n: number, over: Partial<Job> = {}) =>
+    job('D' + n, [['Excel is required', 'mandatory', 'unknown']], { url: `https://jobs.example.org/d/${n}`, ...over });
+  const base = [1, 2, 3, 4, 5].map((n) => mk(n, { collected: '2026-12-02T10:00:00.000Z' }));
+  const twin = mk(6, { url: base[4]!.url, collected: '2026-12-01T10:00:00.000Z' });
+  const jobs = [...base, twin];
+  const family = fam(jobs, jobs.map((j) => obs(j, 'Excel is required')));
+  const s = st([excel, excel2], jobs, { marketFamilies: [family] });
+  const c = buildFamilyConnections(s).find((x) => x.skillKey === 'excel')!;
+  it('cites only the winning copy of a repeated vacancy', () => {
+    const cited = c.target.kind === 'family' ? c.target.observations.map((o) => o.jobId) : [];
+    expect(cited).toHaveLength(5);
+    expect(cited).toContain(base[4]!.id);
+    expect(cited).not.toContain(twin.id);
+    expect(code(c, s)).toBe('ok');
+  });
+  it('becomes stale when a newer copy takes over, instead of citing a duplicate as a distinct job', () => {
+    const newer = jobs.map((j) => (j.id === twin.id ? { ...j, collected: '2026-12-03T10:00:00.000Z' } : j));
+    const next = st([excel, excel2], newer, { marketFamilies: [family] });
+    expect(code(c, next)).toBe('FAMILY_MISMATCH');
+    expect(isStale(c, next)).toBe(true);
+  });
+  it('rejects a forged target that names the losing copy', () => {
+    const t = c.target.kind === 'family' ? c.target : undefined;
+    const forged = {
+      ...c,
+      target: { ...t!, observations: t!.observations.map((o) => (o.jobId === base[4]!.id ? { ...o, jobId: twin.id } : o)) },
+    };
+    expect(code(forged, s)).not.toBe('ok');
+  });
+});
+
 describe('basis pins and evidence', () => {
   const j = job('P', [['Excel is a plus', 'preferred', 'unknown']]);
   const s = st([excel], [j]);

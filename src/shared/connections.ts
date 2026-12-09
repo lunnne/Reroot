@@ -307,11 +307,23 @@ function resolve(c: Connection, state: ConnectionState, ctx: Context): Resolved 
   if (c.roleFamilyId !== family.id) return no('FAMILY_MISMATCH');
   const seen = new Set<string>();
   const targets: Target[] = [];
+  // Only a job that currently counts as one distinct vacancy of the sample may be cited: a repeated
+  // posting, an unidentifiable link, a dismissed or unreviewed copy is not part of the sample.
+  const counted = new Set(
+    sampleEntries(
+      { jobs: state.jobs, profileKey: state.profileKey, profileRevision: state.profileRevision },
+      new Set(family.sampleJobIds),
+    )
+      .filter((e) => e.status === 'included')
+      .map((e) => e.job.id),
+  );
   for (const o of t.observations) {
     const k = o.jobId + '\n' + o.quote;
     if (seen.has(k)) return no('DUPLICATE_TARGET');
     seen.add(k);
     if (!family.sampleJobIds.includes(o.jobId)) return no('FAMILY_MISMATCH');
+    const stored = state.jobs.find((j) => j.id === o.jobId);
+    if (stored && eligible(stored, state) === 'ok' && !counted.has(o.jobId)) return no('FAMILY_MISMATCH');
     const known = state.jobs.find((j) => j.id === o.jobId);
     if (known && !known.requirements.some((r) => r.quote === o.quote)) return no('QUOTE_NOT_STORED');
     const saved = family.observations.find((x) => x.jobId === o.jobId && x.quote === o.quote);

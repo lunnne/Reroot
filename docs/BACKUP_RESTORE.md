@@ -42,3 +42,7 @@ The unit test `recovers from a migration that fails halfway` simulates the worst
 - Windows file locking can block the copy while a process holds the file open.
 
 **Memory tables (issue #34).** The manifest counts the five new tables and adds five relationship checks (reviews to facts, observations to jobs and families, sample to jobs, terms to families). Restore compares only the relationship keys present in the manifest, so a backup made before 0009 still restores; this is tested with a synthetic old manifest and a real synthetic restore.
+
+## Connection memory (issue #41)
+
+`connection_reviews`, `connection_facts` and `connection_targets` are part of the backup manifest counts and relationship checks (`connectionFactsWithFact`, `connectionFactsWithReview`, `connectionTargetsWithJob`, `connectionTargetsWithReview`). An older backup whose manifest lacks these keys still restores; restore compares only the keys the manifest contains, so a missing key is not checked (it is not reported as a pass). Verified on synthetic data only (`tests/unit/backup-restore.test.ts`).

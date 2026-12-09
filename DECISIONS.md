@@ -255,3 +255,12 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 ## Durable Connection Memory — migration 0011 approval (issue #41)
 
 The owner explicitly approved migration 0011 (`connection_reviews`, `connection_facts`, plus a target table) for **local and test databases only**. Remote or production application remains unapproved. Only the owner's decision (confirm / correct / reject) is stored; proposals are recomputed and a stored decision is trusted only while it validates against current records. Prior migrations 0009/0010 are unchanged. Rationale: S4 growth planning must consume only owner-reviewed connections, not rule/model hypotheses.
+
+## S4 Growth Intelligence (issue #43)
+
+- **Computed preview, no migration.** No durable plan, history or resource table is proposed or written; edits and the accepted plan are session-only and labelled so. Rationale: the issue grants no migration approval, and the plan can be recomputed from stored S1–S3 data on every visit.
+- **Owner review is the only source of requirement state.** Connections, rule hypotheses and completed tasks never raise it; owner-confirmed, still-valid connections are shown as hypotheses.
+- **Unknown means verify first.** An unknown requirement gets a verification item; credentials and conditions are verification items, never training; language is its own kind.
+- **Documented sort, no scores.** Tier (mandatory gap, mandatory unknown, mandatory partial, other), then sample frequency only at five or more distinct vacancies, then label. Effort numbers are labelled estimates with an owner override; no completion date is produced.
+- **No resource creation.** Only owner-typed https links, labelled owner-provided or owner-verified.
+- **Handoff audit fix.** Family-target validation now requires every cited job to be a counted, deduplicated member of the saved sample.
