@@ -46,12 +46,26 @@ describe('backup and restore of synthetic data', () => {
     expect(m.integrity).toEqual(['ok']);
     expect(m.foreignKeyViolations).toBe(0);
     expect(m.migrations).toEqual(migrationFiles());
-    expect(m.counts).toMatchObject({ users: 2, career_facts: 2, opportunities: 2, applications: 2, application_drafts: 2, learning_tasks: 2, briefing_archive: 2, ai_usage: 4 });
-    expect(m.relationships).toEqual({ applicationsWithJob: 2, draftsWithApplication: 2, learningTasksWithJob: 2, archiveWithRun: 2, factsWithOwner: 2 });
+    expect(m.counts).toMatchObject({ users: 2, career_facts: 2, opportunities: 2, applications: 2, application_drafts: 2, learning_tasks: 2, briefing_archive: 2, ai_usage: 4, identity_reviews: 2, market_role_families: 2, market_terms: 2, market_sample_jobs: 2, market_observations: 2 });
+    expect(m.relationships).toEqual({
+      applicationsWithJob: 2, draftsWithApplication: 2, learningTasksWithJob: 2, archiveWithRun: 2,
+      // Memory tables (issue #34): the seed saves one market family per owner and skips one identity question.
+      identityReviewsWithFact: 0, marketObservationsWithJob: 2, marketObservationsWithFamily: 2, marketSampleWithJob: 2, marketTermsWithFamily: 2,
+      factsWithOwner: 2,
+    });
     expect(m.ledger).toEqual({ rows: 4, microUsd: 580000, held: 2 });
     const done = restore({ root, from: 'day1', to: 'check1' });
     expect(done.report).toMatchObject({ counts: m.counts, relationships: m.relationships, ledger: m.ledger });
     expect(existsSync(join(root, done.file))).toBe(true);
+  });
+
+  it('still restores a backup whose manifest predates the memory relationship checks', () => {
+    const made = backup({ root, db: source, name: 'old1' });
+    const path = join(root, 'private', 'backups', 'old1.manifest.json');
+    const manifest = JSON.parse(readFileSync(path, 'utf8')) as { relationships: Record<string, number> };
+    for (const k of ['identityReviewsWithFact', 'marketObservationsWithJob', 'marketObservationsWithFamily', 'marketSampleWithJob', 'marketTermsWithFamily']) delete manifest.relationships[k];
+    writeFileSync(path, JSON.stringify({ ...made.manifest, relationships: manifest.relationships }));
+    expect(restore({ root, from: 'old1', to: 'check-old' }).report.counts).toMatchObject({ market_observations: 2 });
   });
 
   it('serves the same journal from the restored file as from the original', async () => {

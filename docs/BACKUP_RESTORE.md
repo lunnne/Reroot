@@ -40,3 +40,5 @@ The unit test `recovers from a migration that fails halfway` simulates the worst
 - Hosted D1: restore, Time Travel and `wrangler d1 export` were not run. Backup retention and deletion of backups after an owner deletion are a release decision (SECURITY.md section 3).
 - Backups contain personal data and cached model output if the source had them. A reset ([DATA_SCHEMA.md](DATA_SCHEMA.md)) does not delete backups you made earlier.
 - Windows file locking can block the copy while a process holds the file open.
+
+**Memory tables (issue #34).** The manifest counts the five new tables and adds five relationship checks (reviews to facts, observations to jobs and families, sample to jobs, terms to families). Restore compares only the relationship keys present in the manifest, so a backup made before 0009 still restores; this is tested with a synthetic old manifest and a real synthetic restore.

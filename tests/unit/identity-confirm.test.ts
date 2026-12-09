@@ -247,14 +247,16 @@ describe('rules-only fallback and export/reset', () => {
     expect(sql.prepare('SELECT COUNT(*) AS n FROM ai_usage').get()).toEqual({ n: 0 });
   });
 
-  it('confirmed facts are ordinary facts that owner reset removes', async () => {
+  it('records the review with the fact and keeps ordinary facts usable (issue #34)', async () => {
     const { c, s, turn } = await prepare();
     await c.send(confirm(interpretation(s.facts[0]!.id, turn.id), {}, s));
-    expect((await c.state()).facts).toHaveLength(2);
-    // The generic reset and export coverage lives in privacy.test.ts and cross-owner.test.ts:
-    // a confirmed identity fact uses the existing facts table, so no new table needs coverage.
-    const tables = sql.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((r) => String((r as { name: string }).name));
-    expect(tables.some((t) => /identity|probe|evidence_status/i.test(t))).toBe(false);
+    const after = await c.state();
+    expect(after.facts).toHaveLength(2);
+    // The review is stored in its own table and exported and reset with the other content tables.
+    expect(after.identityReviews).toHaveLength(1);
+    expect(after.identityReviews[0]).toMatchObject({ decision: 'confirmed', status: 'interpretation', current: true });
+    // The earlier, unreviewed fact has no fabricated review history.
+    expect(after.identityReviews.some((r) => r.factId === s.facts[0]!.id)).toBe(false);
   });
 });
 

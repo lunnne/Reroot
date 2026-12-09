@@ -143,7 +143,7 @@ function Workspace() {
                       setMessage('');
                     }}
                   />
-                  <Market state={state} />
+                  <Market {...{ state, save, run, refresh }} />
                 </>
               ) : page === '내 데이터' ? (
                 <Data {...{ state, save, run, refresh }} />

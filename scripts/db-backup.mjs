@@ -57,6 +57,11 @@ export function inspect(file) {
       draftsWithApplication: joined('SELECT count(*) AS n FROM application_drafts d JOIN applications a ON a.user_id=d.user_id AND a.id=d.application_id', ['application_drafts', 'applications']),
       learningTasksWithJob: joined('SELECT count(*) AS n FROM learning_tasks t JOIN opportunities o ON o.user_id=t.user_id AND o.id=t.job_id', ['learning_tasks', 'opportunities']),
       archiveWithRun: joined('SELECT count(*) AS n FROM briefing_archive a JOIN briefing_runs r ON r.user_id=a.user_id AND r.id=a.run_id', ['briefing_archive', 'briefing_runs']),
+      identityReviewsWithFact: joined('SELECT count(*) AS n FROM identity_reviews r JOIN career_facts f ON f.user_id=r.user_id AND f.id=r.fact_id', ['identity_reviews', 'career_facts']),
+      marketObservationsWithJob: joined('SELECT count(*) AS n FROM market_observations m JOIN opportunities o ON o.user_id=m.user_id AND o.id=m.job_id', ['market_observations', 'opportunities']),
+      marketObservationsWithFamily: joined('SELECT count(*) AS n FROM market_observations m JOIN market_role_families f ON f.user_id=m.user_id AND f.id=m.family_id', ['market_observations', 'market_role_families']),
+      marketSampleWithJob: joined('SELECT count(*) AS n FROM market_sample_jobs m JOIN opportunities o ON o.user_id=m.user_id AND o.id=m.job_id', ['market_sample_jobs', 'opportunities']),
+      marketTermsWithFamily: joined('SELECT count(*) AS n FROM market_terms t JOIN market_role_families f ON f.user_id=t.user_id AND f.id=t.family_id', ['market_terms', 'market_role_families']),
       factsWithOwner: joined('SELECT count(*) AS n FROM career_facts f JOIN users u ON u.id=f.user_id', ['career_facts', 'users']),
     };
     const migrations = has('d1_migrations')
@@ -118,7 +123,15 @@ export function restore({ root = process.cwd(), from, to }) {
   copyFileSync(src, dest, 1); // COPYFILE_EXCL
   const restored = inspect(dest);
   const { integrity, foreignKeyViolations, counts, relationships, migrations, ledger } = manifest;
-  if (!healthy(restored) || !same({ integrity, foreignKeyViolations, counts, relationships, migrations, ledger }, restored)) {
+  // A backup made before a relationship check existed has fewer keys: compare the keys it has.
+  const seen = Object.fromEntries(Object.keys(relationships).map((k) => [k, restored.relationships[k]]));
+  if (
+    !healthy(restored) ||
+    !same(
+      { integrity, foreignKeyViolations, counts, relationships, migrations, ledger },
+      { ...restored, relationships: seen },
+    )
+  ) {
     rmSync(dest, { force: true });
     refuse('The restored copy did not match the backup and was removed.');
   }

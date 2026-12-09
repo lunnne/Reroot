@@ -100,3 +100,5 @@ No Atlas exists. `DESIGN_SPEC.md` describes it and gates it on search quality. N
 
 ## Consequence for planning
 The highest-value gaps are, in order: C1 semantics (nothing downstream is better than the evidence it consumes), the C6 finished CV and letter (the only output the owner takes outside the app), C2 and C3 (the market and the link between it and the person), then C4 backward navigation and C5 roadmap. The plan in [ROADMAP.md](ROADMAP.md) Part II sequences these into independently testable slices.
+
+**Update, issue #34 (persistence):** C1 and C2 decisions now persist locally: stored identity reviews (confirm, correct, reject, reconsider, evidence-change detection) and stored role families, terms, samples and owner corrections with freshness and revalidation. Semantic quality is still unmeasured and the real-owner gates (deleted legacy issue #1) remain required. Remote application of migration 0009 is not done and needs owner approval.
