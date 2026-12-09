@@ -519,3 +519,12 @@ export const withTerm = (family: RoleFamily, text: string, origin: RoleTerm['ori
   ...family,
   terms: [...family.terms, { text: text.trim(), language: langOf(text), origin, confirmed: origin === 'owner' }].slice(0, 24),
 });
+
+/** Catalog concepts whose words appear in a text. Word overlap only: a hint, never a finding. */
+export function conceptKeysIn(text: string): string[] {
+  return matchers.filter(({ res }) => res.some((r) => r.test(text))).map(({ c }) => c.key);
+}
+/** Catalog concepts the catalog lists as adjacent to one concept. */
+export const adjacentConcepts = (key: string): string[] => catalogByKey.get(key)?.adjacent ?? [];
+/** Concepts that name a concrete tool or language: an exact word is a stronger sign than for activities. */
+export const TOOL_CONCEPTS: ReadonlySet<string> = new Set(['sql', 'python', 'excel', 'german', 'english']);

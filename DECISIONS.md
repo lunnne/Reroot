@@ -238,3 +238,16 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | `trust` field and `trustedReviews()` gate | Legacy rows stay readable but cannot feed S3 until restated. |
 | Revalidation of identity chain takes owner-chosen fact IDs | Provenance is never reconstructed or guessed. |
 | Re-pinning the same stale market label is only possible through `market_revalidate` with exact quotes | A save cannot silently promote a label; an edited label is a deliberate correction. |
+
+## Milestone 6D — Connecting the Dots (issue #39)
+
+| Decision | Rationale |
+|---|---|
+| No migration; connections, forward/backward views are computed on every visit and owner review is session-only and labelled | The issue forbids a new migration without separate approval; computing keeps staleness automatic and avoids a second source of truth. |
+| Direct relation only for a named tool or language, and on a mandatory line only after the owner's own "met" | Shared words about activities (training, operations) prove similarity, not capability; the rule baseline must not promote an unknown mandatory item. |
+| Adjacent is always weak and carries no selling point; transferable is at most moderate; direct strong needs two facts and owner "met" | Strength is capped by what is mechanically supportable. |
+| `gap` only from the owner's own "gap" review; no evidence is `unknown` | Absence of a record is not a contradiction. |
+| Evidence provenance is derived from the owner's records (`verified`/`unverified`/`none`), never accepted from a proposal | Ordinary confirmed facts stay eligible with their real source; nothing is invented. |
+| Model path prepared, constant-disabled, answers are proposals validated by the same `checkConnection` | Same pattern as market-ai; mechanical consistency is proven, semantic truth is not. |
+| Owner state in the backward view comes only from the owner's job reviews; the rule hypothesis is shown beside it | A hypothesis must not raise a met/partial state. |
+| Connections section sits on the 성장 탐색 page, not a new nav entry | Keeps existing navigation tests and layout stable. |
