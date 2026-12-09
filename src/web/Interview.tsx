@@ -5,6 +5,7 @@ import {
   checkAnswer,
   followUps,
   interviewExportable,
+  isAchievementKind,
   planFor,
   rubric,
   starPlainText,
@@ -77,7 +78,7 @@ export function InterviewPractice({ state: journal, save, run }: PanelProps) {
     });
   };
   const mapPart = (p: Part, fn: (ls: ILine[]) => ILine[]) => setDraft((x) => (x ? { ...x, doc: { ...x.doc, [p]: fn(x.doc[p]) } } : x));
-  const confirmedFacts = journal.facts.filter((f) => f.mode === 'fact');
+  const confirmedFacts = journal.facts.filter((f) => f.mode === 'fact' && isAchievementKind(f.kind));
   const toggleEvidence = (id: string) =>
     setDraft((x) => {
       if (!x) return x;
@@ -229,7 +230,7 @@ export function InterviewPractice({ state: journal, save, run }: PanelProps) {
                 </ul>
               </section>
               <fieldset>
-                <legend>인용할 확정 경력 기록(비공개 근거: 깨끗한 텍스트에 들어가지 않음)</legend>
+                <legend>인용할 확정 경력 기록(비공개 근거: 깨끗한 텍스트에 들어가지 않음). 숫자·직함·자격 같은 개인 주장은 여기서 고른 근거에만 기댈 수 있고 공고 문구는 근거가 아닙니다. 목표·관심은 근거로 쓸 수 없습니다.</legend>
                 {confirmedFacts.length === 0 ? <p>확정한 경력 기록이 없습니다.</p> : null}
                 {confirmedFacts.map((f) => (
                   <label key={f.id} style={{ display: 'block' }}>

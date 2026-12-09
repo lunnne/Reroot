@@ -224,7 +224,57 @@ describe('answers', () => {
     const t = starPlainText(d, q.text);
     expect(t).not.toContain(T.sheets);
     expect(t).toContain('Expected result (assumption, has not happened)');
+    const none = starPlainText(answerFor(s, q, 'de'), q.text);
+    expect(none).toContain('Ergebnis (nicht angegeben)');
+    expect(starPlainText(answerFor(s, q, 'en'), q.text)).toContain('Result (not stated)');
     expect(t).toContain(q.text);
+  });
+});
+
+describe('evidence integrity (PM review of PR #52)', () => {
+  it('does not let a personal claim borrow a number, title or credential from the vacancy', async () => {
+    const c = as(sql, 'owner');
+    for (const t of [T.sheets]) ok(await c.send({ action: 'fact', fact: { kind: 'technical', mode: 'fact', text: t, quote: 'q', source: 'manual' } }));
+    ok(await c.send({ action: 'job', job: { title: 'Senior Logistikplaner', company: 'Beispiel GmbH', url: 'https://jobs.example.org/i/borrow', description: 'Requirements\n5 Jahre Erfahrung mit SQL\nZertifizierung PMP erforderlich' } }));
+    let s = await c.state();
+    ok(await c.send({ action: 'review', id: s.jobs[0]!.id, constraints: [], reviews: s.jobs[0]!.requirements.map((r) => ({ quote: r.quote, kind: 'mandatory', status: 'unknown', evidenceIds: [] })) }));
+    ok(await c.send({ action: 'application_create', job: s.jobs[0]!.id }));
+    s = await c.state();
+    const p = plan(s);
+    const base = answerFor(s, p.questions.find((x) => x.origin === 'requirement')!, 'en', [s.facts[0]!.id]);
+    const check = (t: string, d: StarDocument = base) => starReadiness({ ...d, action: [own('a0', t, true)] }, cvStateOf(s));
+    expect(check('I have 5 years of SQL experience.').unsupported).toHaveLength(1);
+    expect(check('I am PMP certified.').unsupported).toHaveLength(1);
+    expect(check('I was a Senior Logistikplaner.').unsupported).toHaveLength(1);
+    expect(check('I built weekly rotas in Excel.').unsupported).toEqual([]);
+  });
+  it('uses only the selected evidence set, not facts cited elsewhere or unselected facts', async () => {
+    const { s } = await prepare();
+    const q = find(plan(s), /Excel/);
+    const none = { ...answerFor(s, q), evidence: [] };
+    const claim = starReadiness({ ...none, action: [own('a0', 'I trained 12 kitchen staff.', true)] }, cvStateOf(s));
+    expect(claim.unsupported).toHaveLength(1);
+    const unrelated = { ...answerFor(s, q), action: [{ ...own('a0', 'I trained 12 staff.', true), factIds: [s.facts.find((f) => f.text === T.train)!.id] }] };
+    expect(starReadiness(unrelated, cvStateOf(s)).unsupported).toHaveLength(1);
+  });
+  it('allows naming the target company and role in a motivation answer', async () => {
+    const { s } = await prepare();
+    const p = plan(s);
+    const m = answerFor(s, p.questions[0]!, 'en');
+    const r = (d: StarDocument) => starReadiness({ ...d, action: [own('a0', 'I want to work as Logistikplaner at Beispiel GmbH.', true)] }, cvStateOf(s)).unsupported;
+    expect(r(m)).toEqual([]);
+  });
+  it('refuses goals, interests and transitions as achievement evidence', async () => {
+    const { s, c } = await prepare();
+    ok(await c.send({ action: 'fact', fact: { kind: 'objective', mode: 'fact', text: 'I want to move into logistics planning.', quote: '', source: 'manual' } }));
+    const s2 = await c.state();
+    const goal = s2.facts.find((f) => f.kind === 'objective')!;
+    const q = find(plan(s2), /Excel/);
+    const d = answerFor(s2, q);
+    const v = checkAnswer({ ...d, evidence: [...d.evidence, { id: 'ev-g', text: goal.text, origin: 'fact', factIds: [goal.id], verified: true }] }, is(s2));
+    expect(v.ok ? 'ok' : v.code).toBe('EVIDENCE_INVALID');
+    expect(answerFor(s2, q, 'en', [goal.id]).evidence).toEqual([]);
+    expect(s.facts.length).toBeGreaterThan(0);
   });
 });
 

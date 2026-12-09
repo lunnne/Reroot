@@ -365,6 +365,8 @@ Delivered:
 
 Verification (local, synthetic, Linux): see [the test report](docs/TEST_REPORT.md).
 
+Review fix: claims rest only on the selected evidence set; vacancy wording is context, not proof; aspirations are not evidence; notes label unstated and hypothetical results.
+
 Limitations: question wording is fixed templates plus the original requirement quote, not translated or tailored; the checklist matches surface tokens and concept overlap only and judges no language ability; follow-ups are fixed practice prompts; no audio; remote 0011 to 0015 need owner approval.
 
 Next: S6.4 follow-up and thank-you email; S7 Atlas; S8 live evaluation only with explicit approval. S4 durable plan and S5 semantic drafting remain pending.

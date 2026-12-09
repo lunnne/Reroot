@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { assess, type Level } from './assessment';
 import { trustedConnections } from './connections';
 import { factText, languages, line, placeholdersIn, type CvState, type Lang } from './cv';
-import { hasContact, hasInstructionLike, unsupportedClaims } from './identity';
+import { aspirationKinds, hasContact, hasInstructionLike, unsupportedClaims } from './identity';
 import type { Job } from './journal';
 import { conceptKeysIn, conceptLabel } from './market';
 import { profileText, allProfileTemplates } from './profiles';
@@ -72,6 +72,9 @@ const OUTLINE: Record<Lang, Record<'S' | 'T' | 'A' | 'R' | 'G', string>> = {
     G: 'Gap: what do you not know yet, and how would you concretely learn or verify it?',
   },
 };
+
+/** Goals, interests and a stated transition are the owner's aspirations, never proof of an achievement. */
+export const isAchievementKind = (kind: string) => !(aspirationKinds as readonly string[]).includes(kind);
 
 const hash = (s: string) => {
   let h = 0x811c9dc5;
@@ -225,7 +228,7 @@ export function buildAnswer(state: CvState, opts: { language: Lang; question: Qu
   const { language: lang, question } = opts;
   const ids = (opts.factIds ?? question.factIds).slice(0, 6);
   const evidence = ids.flatMap((id, n) => {
-    const f = state.facts.find((x) => x.id === id && x.mode === 'fact');
+    const f = state.facts.find((x) => x.id === id && x.mode === 'fact' && isAchievementKind(x.kind));
     return f ? [{ id: `ev-${n + 1}`, text: f.text, origin: 'fact' as const, factIds: [f.id], verified: true }] : [];
   });
   return {
@@ -281,6 +284,7 @@ export function checkAnswer(raw: unknown, state: InterviewState): { ok: true; do
       const f = state.facts.find((x) => x.id === id);
       if (!f) return no('FOREIGN_FACT');
       if (f.mode !== 'fact') return no('UNCONFIRMED_FACT');
+      if (!isAchievementKind(f.kind)) return no('EVIDENCE_INVALID');
       if (l.origin === 'fact' && (l.factIds.length !== 1 || f.text !== l.text)) return no('FACT_TEXT_CHANGED');
     }
     if (l.origin === 'fact' && l.factIds.length !== 1) return no('FACT_TEXT_CHANGED');
@@ -300,19 +304,19 @@ export type StarReadiness = {
 };
 const HANGUL = /[가-힣]/u;
 export function starReadiness(d: StarDocument, state: CvState): StarReadiness {
+  // Personal claims may only rest on the evidence the owner selected for this answer (shown in the
+  // editor). The vacancy's requirement wording, title and company are employer context and are never
+  // a source for a personal number, title or credential, and facts cited elsewhere do not count.
+  const sources = d.evidence.flatMap((l) => l.factIds.map((id) => state.facts.find((x) => x.id === id)).flatMap((f) => (f && f.mode === 'fact' && isAchievementKind(f.kind) ? [factText(f)] : []))).join('\n');
   const job = state.jobs.find((j) => j.id === d.jobId);
-  const parts: string[] = [job?.company ?? '', job?.title ?? '', d.requirementRef?.quote ?? ''];
-  for (const id of new Set(starLines(d).flatMap((l) => l.factIds))) {
-    const f = state.facts.find((x) => x.id === id);
-    if (f) parts.push(factText(f));
-  }
-  const sources = parts.join('\n');
+  // Only a motivation answer may name the target company and role (as the target, not as a past title).
+  const context = d.category === 'motivation' ? [job?.company ?? '', job?.title ?? ''].filter(Boolean) : [];
   const out: StarReadiness = { ready: true, unverified: [], unsupported: [], placeholders: [], foreignLanguage: [], identifiers: [] };
   for (const l of starLines(d)) {
     out.placeholders.push(...placeholdersIn(l.text));
     if (l.origin === 'owner_edit') {
       if (!l.verified) out.unverified.push(l.id);
-      const claims = unsupportedClaims(l.text, sources);
+      const claims = unsupportedClaims(context.reduce((t, c) => t.split(c).join(' '), l.text), sources);
       if (claims.length) out.unsupported.push({ lineId: l.id, claims });
       if (hasContact(l.text)) out.identifiers.push(l.id);
     }
@@ -412,8 +416,8 @@ export function interviewExportable(v: StoredInterview): { ok: true } | { ok: fa
 /** Clean notes: the question and the owner's answer parts. No evidence list, provenance or feedback. */
 export function starPlainText(d: StarDocument, question: string): string {
   const lab = d.language === 'de'
-    ? { s: 'Situation', t: 'Aufgabe', a: 'Handlung', r: d.outcomeKind === 'hypothesis' ? 'Erwartetes Ergebnis (Annahme, noch nicht eingetreten)' : 'Ergebnis', n: 'Notiz' }
-    : { s: 'Situation', t: 'Task', a: 'Action', r: d.outcomeKind === 'hypothesis' ? 'Expected result (assumption, has not happened)' : 'Result', n: 'Note' };
+    ? { s: 'Situation', t: 'Aufgabe', a: 'Handlung', r: d.outcomeKind === 'hypothesis' ? 'Erwartetes Ergebnis (Annahme, noch nicht eingetreten)' : d.outcomeKind === 'none' ? 'Ergebnis (nicht angegeben)' : 'Ergebnis', n: 'Notiz' }
+    : { s: 'Situation', t: 'Task', a: 'Action', r: d.outcomeKind === 'hypothesis' ? 'Expected result (assumption, has not happened)' : d.outcomeKind === 'none' ? 'Result (not stated)' : 'Result', n: 'Note' };
   const join = (ls: ILine[]) => ls.map((l) => l.text).join(' ');
   return [question, `${lab.s}\n${join(d.situation)}`, `${lab.t}\n${join(d.task)}`, `${lab.a}\n${join(d.action)}`, `${lab.r}\n${join(d.result)}`, d.reflection.length ? `${lab.n}\n${join(d.reflection)}` : '']
     .filter(Boolean)
