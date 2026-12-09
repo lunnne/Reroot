@@ -28,6 +28,7 @@ import {
   identityClear,
 } from '../shared/memory';
 import { checkTerm } from '../shared/market';
+import { statuses } from '../shared/identity';
 
 /**
  * Persistence for identity reviews and market memory. Every write is one statement list that the
@@ -48,9 +49,12 @@ export const marketObservationsSQL = `SELECT family_id,job_id,quote,kind,categor
   FROM market_observations WHERE user_id=? ORDER BY rowid`;
 
 type Row = Record<string, unknown>;
+// Same text sourceText() uses for a fact, so a fingerprint matches what the quote was checked against.
+const factText = (f: Fact) => f.text + '\n' + f.quote;
 const str = (v: unknown) => z.string().parse(v);
 const num = (v: unknown) => z.number().parse(v);
 
+const evidenceOf = z.array(z.object({ factId: z.string(), hash: z.string().length(64) })).max(6);
 const detailOf = z.object({
   text: z.string(),
   skillKey: z.string().nullable(),
@@ -60,6 +64,7 @@ const detailOf = z.object({
   limitation: z.string(),
   followUp: z.string(),
 });
+const contentOf = detailOf.extend({ evidence: evidenceOf.optional() });
 
 export async function readIdentityReviews(
   rows: Row[],
@@ -74,8 +79,30 @@ export async function readIdentityReviews(
     const source = { type: z.enum(['fact', 'turn']).parse(r.source_type), id: str(r.source_id) };
     const text = sourceText(source, state);
     // current: the owner's source still exists, still contains the quote and is unchanged.
+    const content = contentOf.parse(JSON.parse(str(r.content)));
+    const status = z.enum(statuses).parse(r.status);
+    // Every cited fact must still exist, still be confirmed (an aspiration may cite a preference)
+    // and be unchanged since the decision.
+    const evidence = await Promise.all(
+      (content.evidence ?? []).map(async (e) => {
+        const fact = facts.find((f) => f.id === e.factId);
+        return {
+          factId: e.factId,
+          current:
+            !!fact && (status === 'aspiration' || fact.mode === 'fact') &&
+            (await digest(factText(fact))) === e.hash,
+        };
+      }),
+    );
+    const recorded = content.evidence !== undefined;
+    // current: source unchanged, evidence chain intact, written under the current rule version.
     const current =
-      text !== undefined && (await digest(text)) === str(r.source_hash) && text.includes(str(r.quote));
+      text !== undefined &&
+      (await digest(text)) === str(r.source_hash) &&
+      text.includes(str(r.quote)) &&
+      str(r.version) === IDENTITY_VERSION &&
+      evidence.every((e) => e.current) &&
+      (status !== 'interpretation' || recorded);
     out.push(
       identityReviewRow.parse({
         id: str(r.id),
@@ -89,7 +116,9 @@ export async function readIdentityReviews(
         profileRevision: num(r.profile_revision),
         createdAt: str(r.created_at),
         current,
-        detail: detailOf.parse(JSON.parse(str(r.content))),
+        evidence,
+        evidenceRecorded: recorded,
+        detail: detailOf.parse(content),
       }),
     );
   }
@@ -131,6 +160,7 @@ export function readMarketFamilies(
           origin: o.origin,
           confirmed: o.confirmed === 1,
           ignored: o.ignored === 1,
+          reviewRevision: num(o.job_review_revision),
           stale: revisionOf.get(str(o.job_id)) !== num(o.job_review_revision),
         })),
       createdRevision: num(f.created_revision),
@@ -158,7 +188,15 @@ export async function identityReviewStatement(
   const source = sourceRef(a.item);
   const text = source ? sourceText(source, a.state) : undefined;
   if (!source || text === undefined) throw issue('INVALID_IDENTITY', 422);
+  const evidence = await Promise.all(
+    a.item.factIds.map(async (id) => {
+      const fact = a.state.facts.find((f) => f.id === id);
+      if (!fact) throw issue('INVALID_IDENTITY', 422);
+      return { factId: id, hash: await digest(factText(fact)) };
+    }),
+  );
   const content = JSON.stringify({
+    evidence,
     text: a.item.text,
     skillKey: a.item.skillKey,
     skillLabel: a.item.skillLabel,
@@ -224,7 +262,12 @@ function pinned(
 const clean = (text: string) =>
   !!text.trim() && !hasContact(text) && !hasSensitive(text) && !hasInstructionLike(text);
 
-function checkObservation(o: MarketObservationInput, jobs: Job[], sample: Set<string>) {
+function checkObservation(
+  o: MarketObservationInput,
+  jobs: Job[],
+  sample: Set<string>,
+  saved: MarketFamilyRow['observations'][number] | undefined,
+) {
   const job = jobs.find((j) => j.id === o.jobId);
   const bad = () => issue('INVALID_OBSERVATION', 422);
   if (!job || !sample.has(o.jobId)) throw bad();
@@ -235,7 +278,19 @@ function checkObservation(o: MarketObservationInput, jobs: Job[], sample: Set<st
   if (o.ignored && !(o.confirmed && o.origin === 'owner' && o.skillKey === null)) throw bad();
   if (o.confirmed && o.origin !== 'owner' && o.origin !== 'rule') throw bad();
   if (o.origin === 'owner' && !o.confirmed) throw bad();
-  return job;
+  // Review pin, decided on the server from the stored job and the saved row, never from the client.
+  const current = job.reviewRevision ?? 0;
+  const unchanged =
+    !!saved &&
+    saved.reviewRevision === o.reviewRevision &&
+    saved.kind === o.kind && saved.category === o.category && saved.skillKey === o.skillKey &&
+    saved.skillLabel === o.skillLabel && saved.origin === o.origin &&
+    saved.confirmed === o.confirmed && saved.ignored === o.ignored;
+  // Fresh label: made against the review that is stored now. Stale label: only an unchanged,
+  // already saved one may stay, and it stays stale. Anything else needs a new review first.
+  if (o.reviewRevision === current) return { job, pin: current };
+  if (unchanged) return { job, pin: o.reviewRevision };
+  throw issue('MARKET_STALE', 409);
 }
 
 export function marketSaveStatements(
@@ -266,7 +321,8 @@ export function marketSaveStatements(
     const k = `${o.jobId}\n${o.quote}`;
     if (seen.has(k)) throw issue('INVALID_OBSERVATION', 422);
     seen.add(k);
-    return { o, job: checkObservation(o, state.jobs, sample) };
+    const saved = existing?.observations.find((x) => x.jobId === o.jobId && x.quote === o.quote);
+    return { o, ...checkObservation(o, state.jobs, sample, saved) };
   });
   const id = existing ? existing.id : crypto.randomUUID();
   const revision = state.revision + 1;
@@ -295,7 +351,7 @@ export function marketSaveStatements(
     ...cmd.sampleJobIds.map((job) =>
       db.prepare('INSERT INTO market_sample_jobs(user_id,family_id,job_id) VALUES(?,?,?)').bind(user, id, job),
     ),
-    ...observed.map(({ o, job }) =>
+    ...observed.map(({ o, pin }) =>
       db
         .prepare(
           `INSERT INTO market_observations(user_id,family_id,job_id,quote,kind,category,skill_key,skill_label,origin,confirmed,ignored,job_review_revision,updated_revision)
@@ -313,8 +369,7 @@ export function marketSaveStatements(
           o.origin,
           Number(o.confirmed),
           Number(o.ignored),
-          // Re-derived here: the client never says which review version a label belongs to.
-          job.reviewRevision ?? 0,
+          pin,
           revision,
         ),
     ),

@@ -59,7 +59,7 @@ const family = (s: Journal, over: object = {}) => ({
   action: 'market_family_save', name: 'Onboarding roles', relation: 'target', conceptKeys: ['onboarding-training'],
   terms: [{ text: 'Onboarding Specialist', language: 'en', origin: 'owner', confirmed: true }, { text: 'Einarbeitung', language: 'de', origin: 'rule', confirmed: false }],
   sampleJobIds: [jobA(s).id],
-  observations: [{ jobId: jobA(s).id, quote: 'SQL required.', kind: 'mandatory', category: 'skill', skillKey: 'sql', skillLabel: 'SQL', origin: 'owner', confirmed: true, ignored: false }],
+  observations: [{ jobId: jobA(s).id, quote: 'SQL required.', kind: 'mandatory', category: 'skill', skillKey: 'sql', skillLabel: 'SQL', origin: 'owner', confirmed: true, ignored: false, reviewRevision: jobA(s).reviewRevision ?? 0 }],
   basis: basis(s), ...over,
 });
 
@@ -268,7 +268,7 @@ describe('market memory', () => {
     };
     await bad({ sampleJobIds: [other.s.jobs[0]!.id] }, 'INVALID_SAMPLE');
     await bad({ sampleJobIds: [jobA(s).id, jobA(s).id] }, 'INVALID_SAMPLE');
-    const obs = (o: object) => ({ jobId: jobA(s).id, quote: 'SQL required.', kind: 'mandatory', category: 'skill', skillKey: 'sql', skillLabel: 'SQL', origin: 'owner', confirmed: true, ignored: false, ...o });
+    const obs = (o: object) => ({ jobId: jobA(s).id, quote: 'SQL required.', kind: 'mandatory', category: 'skill', skillKey: 'sql', skillLabel: 'SQL', origin: 'owner', confirmed: true, ignored: false, reviewRevision: jobA(s).reviewRevision ?? 0, ...o });
     await bad({ observations: [obs({ quote: 'Python required.' })] }, 'INVALID_OBSERVATION');
     await bad({ observations: [obs({ jobId: jobB(s).id, quote: 'Excel required.' })] }, 'INVALID_OBSERVATION');
     await bad({ observations: [obs({}), obs({})] }, 'INVALID_OBSERVATION');
@@ -293,8 +293,8 @@ describe('market memory', () => {
     const lines = jobA(s).requirements.map((r) => r.quote);
     ok(await c.send(family(s, {
       observations: [
-        { jobId: jobA(s).id, quote: lines[0], kind: 'mandatory', category: 'skill', skillKey: 'sql', skillLabel: 'SQL', origin: 'fixture', confirmed: false, ignored: false },
-        { jobId: jobA(s).id, quote: lines[1], kind: 'preferred', category: 'unclear', skillKey: null, skillLabel: null, origin: 'owner', confirmed: true, ignored: true },
+        { jobId: jobA(s).id, quote: lines[0], kind: 'mandatory', category: 'skill', skillKey: 'sql', skillLabel: 'SQL', origin: 'fixture', confirmed: false, ignored: false, reviewRevision: jobA(s).reviewRevision ?? 0 },
+        { jobId: jobA(s).id, quote: lines[1], kind: 'preferred', category: 'unclear', skillKey: null, skillLabel: null, origin: 'owner', confirmed: true, ignored: true, reviewRevision: jobA(s).reviewRevision ?? 0 },
       ],
     })));
     const row = (await c.state()).marketFamilies[0]!;

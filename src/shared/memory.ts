@@ -35,8 +35,24 @@ const basis = identityBasis.pick({ profileKey: true, profileRevision: true });
 export const reviewDecisions = ['confirmed', 'corrected', 'rejected'] as const;
 
 /** The key that decides whether a stored review hides a proposal. Same on server and client. */
-export const identitySlot = (item: Pick<IdentityItem, 'status' | 'skillKey' | 'dimension'>) =>
-  item.status === 'unknown' ? `dimension:${item.dimension ?? ''}` : (item.skillKey ?? '');
+/** Short non-cryptographic fingerprint (cyrb53) of the cited evidence set. An identity key, not a secret. */
+function evidenceTag(ids: readonly string[]) {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (const ch of [...ids].sort().join(',')) {
+    const c = ch.charCodeAt(0);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+/** Skill key (or dimension) plus the evidence set: a different cited set is a different proposal. */
+export const identitySlot = (item: Pick<IdentityItem, 'status' | 'skillKey' | 'dimension' | 'factIds'>) =>
+  item.status === 'unknown'
+    ? `dimension:${item.dimension ?? ''}`
+    : (item.skillKey ?? '') + (item.factIds.length ? '#' + evidenceTag(item.factIds) : '');
 /** The owner's source for an item: its own source, else the first cited confirmed fact. */
 export function sourceRef(item: Pick<IdentityItem, 'source' | 'factIds'>) {
   if (item.source) return item.source;
@@ -71,6 +87,10 @@ export const identityReviewRow = z.strictObject({
   profileRevision: z.int().nonnegative(),
   createdAt: z.string(),
   current: z.boolean(),
+  // The cited confirmed facts, as recorded at decision time. Empty for reviews that cite none or
+  // were stored before evidence was recorded (nothing is invented for those).
+  evidence: z.array(z.strictObject({ factId: z.string(), current: z.boolean() })).max(6),
+  evidenceRecorded: z.boolean(),
   detail: z.strictObject({
     text: z.string(),
     skillKey: z.string().nullable(),
@@ -117,6 +137,10 @@ export const marketObservationInput = z.strictObject({
   origin: z.enum(origins),
   confirmed: z.boolean(),
   ignored: z.boolean(),
+  // The job review revision the owner saw when making (or last confirming) this label. The server
+  // compares it with the job: a label made against an older review is refused, and a saved label
+  // that is already stale is kept as it is (still stale) until the owner revalidates or removes it.
+  reviewRevision: z.int().nonnegative(),
 });
 export type MarketObservationInput = z.infer<typeof marketObservationInput>;
 

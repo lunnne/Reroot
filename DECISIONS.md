@@ -216,3 +216,16 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | Staleness computed at read time (hash / job review revision) | Nothing is rewritten silently; the owner revalidates explicitly. |
 | Restore compares only relationship keys present in the manifest | Older backups remain restorable; new backups carry the new checks. |
 | Observations are server-validated against the stored job quote | A client cannot persist an invented requirement or a foreign job. |
+
+## Milestone 6C persistence — PM review follow-up (issue #34)
+
+| Decision | Rationale |
+|---|---|
+| Evidence chain lives in `content` JSON, set key in `slot`; no new table or column | Stays inside the approved five tables. |
+| New migration 0010 (trigger only) instead of editing 0009 | 0009 is already on main; a forward migration is testable from a populated 0009 database. |
+| `current` needs all cited facts unchanged, confirmed, the same rule version, and a recorded chain | A secondary fact changing must not leave a stale interpretation looking valid (S3 trusts this). |
+| Different evidence set = different proposal | An old rejection must not suppress an interpretation built on other evidence. |
+| Created fact survives deletion of a cited fact | It is the owner's own wording; only the owner removes it. The review (derived data) is removed. |
+| No retroactive evidence for old reviews | Provenance is never fabricated. |
+| Per-observation review pin checked on the server; unchanged stale labels preserved | Prevents silent promotion and silent deletion of labels. |
+| Choosing another family detaches from the saved one | Prevents overwriting a saved family by accident. |
