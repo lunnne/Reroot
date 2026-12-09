@@ -194,3 +194,14 @@ Owner approval: migration 0014 is approved for **local and test databases only**
 | `profile_version_facts` | `(user_id, version_id, fact_id)` | The confirmed facts a version cites. Composite FKs with cascade; a trigger deletes the version when a cited fact is deleted. |
 
 Master entries and market families are referenced inside the document and pinned in `basis` (entry and family revisions); freshness is computed on read: `stale` (text kept) when the profile, header, a used entry or the family changed, `invalid` only when nothing explains a mismatch. Both tables are in `CONTENT_TABLES` and the backup manifest.
+
+## Implemented: migration 0015 (issue #51), S6.3 interview intelligence
+
+Owner approval: migration 0015 is approved for **local and test databases only**. It does not authorize a remote or production migration. 0012 to 0014 and existing tables are unchanged.
+
+| Table | Key | Notes |
+|---|---|---|
+| `interview_versions` | `(user_id, id)`; unique `(user_id, application_id, language, question_id, seq)` | Append-only STAR answers (abort-on-update trigger). Composite FK `(user_id, application_id)` to `applications` with cascade. `kind` is `star_answer`; `content` is a JSON object up to 40000 characters; `basis` pins profile key and revision, job review revision and question id. |
+| `interview_version_facts` | `(user_id, version_id, fact_id)` | The confirmed facts a version cites. Composite FKs with cascade; deleting a cited fact deletes the version. |
+
+The question set is computed from current records and never stored. Versions are re-validated on write and on read; a changed profile, review or requirement marks a version stale or invalid.

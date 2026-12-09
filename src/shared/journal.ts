@@ -19,6 +19,7 @@ import {
 import { connectionReviewClear, connectionReviewCommand, storedConnection } from './connection-commands';
 import { materialSave, storedMaterial } from './material-commands';
 import { profileSave, storedProfile } from './profile-commands';
+import { interviewSave, storedInterview } from './interview-commands';
 import { documentSave, masterEntry, masterEntryDelete, masterEntrySave, storedVersion } from './cv-commands';
 import {
   growthScope,
@@ -158,6 +159,7 @@ export const journalSchema = z.object({
   documentVersions: z.array(storedVersion).default([]),
   materialVersions: z.array(storedMaterial).default([]),
   profileVersions: z.array(storedProfile).default([]),
+  interviewVersions: z.array(storedInterview).default([]),
   learningTasks: z.array(learningTask).default([]),
   insights: insightSchema,
   usage: z.object({
@@ -198,6 +200,7 @@ export const commandSchema = z.discriminatedUnion('action', [
   documentSave,
   materialSave,
   profileSave,
+  interviewSave,
   z.strictObject({
     action: z.literal('turn'),
     question: z.string().min(1).max(500),

@@ -121,3 +121,7 @@ S6 application artifacts: motivation letter and application email are **Implemen
 ## Update — Milestone 6H (issue #49)
 
 Professional profile drafts (LinkedIn, Xing) and portfolio case studies are **Implemented offline** (deterministic, owner-reviewed, append-only, 0014 local/test approval only). Not implemented: semantic drafting (disabled contract), any platform integration or publication, interview preparation. The S6.1 inspection found no demonstrated regression. Real-owner and live gates remain open.
+
+## Update — Milestone 6I (issue #51)
+
+Interview question planning and STAR practice are **Implemented offline** (deterministic, owner-written, append-only, 0015 local/test approval only). Not implemented: semantic drafting (disabled contract), audio or recording, a language-ability or readiness assessment, follow-up and thank-you email (S6.4). No profile-version deletion or ownership regression was found in S6.2. Real-owner and live gates remain open.

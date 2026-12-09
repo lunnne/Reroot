@@ -58,3 +58,5 @@ The backup manifest counts `material_versions` and `material_version_facts` and 
 ## Profile and portfolio (issue #49)
 
 The backup manifest counts `profile_versions` and `profile_version_facts` and checks `profileVersionFactsWithVersion` and `profileVersionFactsWithFact`. The 0014 upgrade test starts from a populated 0013 database and proves existing rows are unchanged; the backup test restores the seeded profile rows with identical counts. Applying 0014 anywhere remote needs the owner's approval.
+
+The backup manifest also counts `interview_versions` and `interview_version_facts` and checks `interviewVersionFactsWithVersion`, `interviewVersionFactsWithFact` and `interviewVersionsWithApplication`. The 0015 upgrade test starts from a populated 0014 database and proves existing rows are unchanged; the backup test restores the seeded interview rows with identical counts. Applying 0015 anywhere remote needs the owner's approval.

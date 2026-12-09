@@ -349,3 +349,24 @@ Verification (local, synthetic, Linux): see [the test report](docs/TEST_REPORT.m
 Limitations: wording is templates plus the owner's own text, not translated or polished; claim checks compare surface tokens only; relatedness to a family is concept overlap, not qualification; platform field limits are not checked; semantic drafting is disabled; remote 0011 to 0014 need owner approval.
 
 Next: S6.3 interview STAR and follow-up/thank-you; S7 Atlas; S8 live evaluation only with explicit approval. S4 durable plan and S5 semantic drafting remain pending.
+
+## Milestone 6I — S6.3 Interview Intelligence (branch `feature/interview-intelligence`, issue #51)
+
+Migration **0015 approved by the owner for local and test databases only** (answer "0015 로컬·테스트 한정 승인"); not applied anywhere remote. 0012 to 0014 untouched. No real data, remote resource, paid/live call, model, key, new route, microphone, recording, third-party service, external send or deployment. Legacy real-owner (#1) and live-evaluation gates remain required.
+
+S6.2 handoff: PR #50 merged as `d23a882` by the owner's choice after green CI (feature runs 48358015512 and 48357998319, main run 48361383121). Its limits stand: templates plus owner text, surface-token claim checks, concept-overlap relatedness, platform field limits not checked, semantic drafting disabled. No profile-version deletion or ownership regression was found; nothing was changed there.
+
+Delivered:
+1. **Computed question plan** (`src/shared/interview.ts`, `interview-v1`): at most 14 DE/EN questions per saved application, never stored: two common motivation questions, up to 6 mandatory and 2 preferred requirement questions (gap, unknown, partial, then met; original-language quote embedded verbatim), three generic questions the owner can ask (no company facts). Each question carries a stable id (hash of kind and quote), category, origin (common or requirement), the owner's current assessment (gap and unknown kept apart), linked confirmed fact ids, reviewed connections as labelled hypotheses (never proof), a heuristic difficulty and the missing items. The owner's job conditions are listed apart from abilities. The UI says practice questions are not a forecast of what is asked.
+2. **STAR answer** (`star_answer`): situation, task, action, result, outcome kind (reported, hypothesis, none), reflection or gap next step, owner-selected confirmed facts quoted verbatim as private evidence, revisit flag. Validated against current records (unknown application, job or question, changed requirement, foreign or unconfirmed fact, altered fact or template text, instruction-like text); "reviewed" is refused for unverified owner edits and unsupported numbers, titles and credentials.
+3. **Practice mode** (`src/web/Interview.tsx`, page 서류 작성): one question at a time, previous and next, optional answer, example outline, deterministic checklist (evidence, STAR completeness, result, requirement overlap, unsupported claims, gap next step) with no score and no readiness or hiring claim, fixed follow-up questions chosen from what the answer leaves open, revisit list, clean notes copy and `.txt` download without evidence or provenance. Keyboard operable, no horizontal overflow at 375 px.
+4. **Persistence** (migration 0015, `src/worker/interview.ts`, `interview-commands.ts`): `interview_save` (append-only, `expectedSeq` fence, re-validation on write). Tables `interview_versions` (composite FK to applications, cascade) and `interview_version_facts` with an abort-on-update trigger and a delete-version-with-fact trigger; in export, reset and backup. Tracker statuses and facts are never changed.
+5. **Disabled semantic contract**: `INTERVIEW_LIVE_ENABLED=false`, `reviewInterviewProposal` reuses the shared mechanical rejections, `requestInterviewProposal` returns DISABLED; no gateway path added.
+
+Verification (local, synthetic, Linux): see [the test report](docs/TEST_REPORT.md).
+
+Review fix: claims rest only on the selected evidence set; vacancy wording is context, not proof; aspirations are not evidence; notes label unstated and hypothetical results.
+
+Limitations: question wording is fixed templates plus the original requirement quote, not translated or tailored; the checklist matches surface tokens and concept overlap only and judges no language ability; follow-ups are fixed practice prompts; no audio; remote 0011 to 0015 need owner approval.
+
+Next: S6.4 follow-up and thank-you email; S7 Atlas; S8 live evaluation only with explicit approval. S4 durable plan and S5 semantic drafting remain pending.

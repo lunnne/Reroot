@@ -58,6 +58,7 @@ import {
   materialVersionsSQL,
   readMaterialVersions,
 } from './materials';
+import { INTERVIEW_ACTIONS, interviewStatements, interviewVersionFactsSQL, interviewVersionsSQL, readInterviewVersions } from './interview';
 import { PROFILE_ACTIONS, profileStatements, profileVersionFactsSQL, profileVersionsSQL, readProfileVersions } from './profiles';
 import { materialStateOf } from '../shared/materials';
 import {
@@ -174,11 +175,13 @@ export async function loadJournal(
     materialVersionFactsSQL,
     profileVersionsSQL,
     profileVersionFactsSQL,
+    interviewVersionsSQL,
+    interviewVersionFactsSQL,
   ];
   const [
     rev, facts, turns, jobs, insights, usage, apps, drafts, scope, tasks, schedule,
     reviewRows, familyRows, termRows, sampleRows, observationRows, connectionRows, connectionFactRows, connectionTargetRows,
-    entryRows, entryFactRows, versionRows, versionFactRows, materialRows, materialFactRows, profileRows, profileFactRows,
+    entryRows, entryFactRows, versionRows, versionFactRows, materialRows, materialFactRows, profileRows, profileFactRows, interviewRows, interviewFactRows,
   ] =
     await db.batch<Record<string, unknown>>(
       queries.map((q) => db.prepare(q).bind(user)),
@@ -229,6 +232,7 @@ export async function loadJournal(
     materialStateOf(cv, { applications, documentVersions, materialVersions: [] }),
   );
   const profileVersions = readProfileVersions(profileRows!.results, profileFactRows!.results, cv);
+  const interviewVersions = readInterviewVersions(interviewRows!.results, interviewFactRows!.results, { ...cv, applications });
   return journalSchema.parse({
     profileRevision,
     revision: rev!.results[0]?.n,
@@ -243,6 +247,7 @@ export async function loadJournal(
     documentVersions,
     materialVersions,
     profileVersions,
+    interviewVersions,
     applications,
     growthScope: readGrowthScope(scope!.results),
     learningTasks: readLearningTasks(tasks!.results),
@@ -282,7 +287,8 @@ type ConnectionCommand = Extract<Command, { action: 'connection_review' | 'conne
 type CvCommand = Extract<Command, { action: 'master_entry_save' | 'master_entry_delete' | 'document_save' }>;
 type MaterialCommand = Extract<Command, { action: 'material_save' }>;
 type ProfileCommand = Extract<Command, { action: 'profile_save' }>;
-type StoredCommand = Exclude<Command, { action: 'identity_confirm' } | MemoryCommand | ConnectionCommand | CvCommand | MaterialCommand | ProfileCommand>;
+type InterviewCommand = Extract<Command, { action: 'interview_save' }>;
+type StoredCommand = Exclude<Command, { action: 'identity_confirm' } | MemoryCommand | ConnectionCommand | CvCommand | MaterialCommand | ProfileCommand | InterviewCommand>;
 /**
  * Turns an owner-reviewed identity item into the existing `fact` command, or refuses.
  * Nothing the model or the rules wrote is stored except through the owner's own text.
@@ -612,6 +618,10 @@ journal.post('/', async (c) => {
   } else if (PROFILE_ACTIONS.has(command.action)) {
     // Profile drafts and portfolio cases change no profile fact. Nothing is published or uploaded.
     const writes = profileStatements(db, user, state, command as ProfileCommand);
+    await db.batch([bump(db, user, state.revision), ...writes]);
+  } else if (INTERVIEW_ACTIONS.has(command.action)) {
+    // Practice answers change no profile fact. Nothing is recorded, published or sent.
+    const writes = interviewStatements(db, user, state, cvStateOf(state), command as InterviewCommand);
     await db.batch([bump(db, user, state.revision), ...writes]);
   } else await mutate(db, user, state, command as StoredCommand);
   return c.json(await loadJournal(db, user, c.env));

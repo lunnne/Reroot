@@ -103,3 +103,7 @@ Motivation letter and application email per saved application are implemented of
 ## S6.2 status (Milestone 6H, 2026-12-09)
 
 General and target-family LinkedIn and Xing drafts and portfolio case studies are implemented offline with migration 0014 (local and test approval only). Semantic drafting is a hard-disabled contract. S6.3 (interview STAR, follow-up and thank-you), S7 Atlas and S8 live evaluation each need their own scope and approval.
+
+## S6.3 status (Milestone 6I, 2026-12-09)
+
+Interview preparation and STAR practice are implemented offline with migration 0015 (local and test approval only): computed DE/EN question plan, owner-written STAR answers with verbatim confirmed evidence, a transparent checklist, follow-ups, revisit list and clean notes. Semantic drafting is a hard-disabled contract. S6.4 (follow-up and thank-you email), S7 Atlas and S8 live evaluation each need their own scope and approval.
