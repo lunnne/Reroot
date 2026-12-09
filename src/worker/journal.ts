@@ -26,6 +26,7 @@ import {
   scheduleSQL,
 } from './briefing-schedule';
 import { extractLines, initialInsights } from '../shared/analysis';
+import { checkIdentityItem, factFromConfirmation } from '../shared/identity';
 import { applicationSchema, validateApplication } from '../shared/applications';
 import {
   DRAFT_VERSION,
@@ -174,11 +175,41 @@ function bump(
     )
     .bind(user, revision + 1, Number(profileEdit));
 }
+type StoredCommand = Exclude<Command, { action: 'identity_confirm' }>;
+/**
+ * Turns an owner-reviewed identity item into the existing `fact` command, or refuses.
+ * Nothing the model or the rules wrote is stored except through the owner's own text.
+ */
+function resolveIdentity(
+  cmd: Extract<Command, { action: 'identity_confirm' }>,
+  state: Journal,
+): StoredCommand {
+  if (
+    cmd.basis.profileKey !== state.profileKey ||
+    cmd.basis.profileRevision !== state.profileRevision
+  )
+    throw new ServiceIssue('IDENTITY_STALE', 409);
+  const verdict = checkIdentityItem(cmd.item, state);
+  if (!verdict.ok) throw new ServiceIssue('INVALID_IDENTITY', 422);
+  const made = factFromConfirmation(verdict.item, cmd.text, cmd.kind);
+  if (!made.ok)
+    throw new ServiceIssue(
+      made.code === 'NOT_CONFIRMABLE' ? 'IDENTITY_NOT_CONFIRMABLE' : 'INVALID_IDENTITY',
+      422,
+    );
+  if (
+    state.facts.some(
+      (f) => f.text === made.fact.text && f.quote === made.fact.quote && f.mode === made.fact.mode,
+    )
+  )
+    throw new ServiceIssue('ALREADY_CONFIRMED', 409);
+  return { action: 'fact', fact: made.fact };
+}
 async function mutate(
   db: D1Database,
   user: string,
   state: Journal,
-  cmd: Command,
+  cmd: StoredCommand,
 ) {
   const writes = [
     bump(
@@ -431,7 +462,12 @@ journal.post('/', async (c) => {
   const state = await loadJournal(db, user, c.env);
   if (state.revision !== revision)
     throw new ServiceIssue('STALE_REVISION', 409);
-  await mutate(db, user, state, command);
+  await mutate(
+    db,
+    user,
+    state,
+    command.action === 'identity_confirm' ? resolveIdentity(command, state) : command,
+  );
   return c.json(await loadJournal(db, user, c.env));
 });
 journal.get('/export', async (c) => {

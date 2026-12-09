@@ -77,3 +77,7 @@ The default order is S1 → S2 → S3 → S4 → S5 → S6 → S7 → S8 → S9.
 
 ### Recommended next issue
 **S1: Deep Identity Intelligence, offline contracts and validators.** It has no migration risk beyond a small journal addition the owner approves, makes no live call, directly attacks the largest gap between the promise and the current implementation (the interview is a fixed Korean question list and the skill detection is keyword-based), and every later slice consumes its output. If the owner needs a usable application sooner, start with S5-lite instead.
+
+## S1 status (Milestone 6B, 2026-12-09)
+
+**Delivered offline:** criteria 2 to 6 and 8 for the contracts, validators, planner, owner confirm path and UI, with tests; criterion 7 as a mechanical contract test on five synthetic cases. **Partial:** criterion 1 is met for the mechanical check only; criterion 9 holds because only confirmed `fact` rows reach drafts, and an aspiration is stored as `explore`. **Pending, needs the owner:** persistence of four-way status and rejections (a schema proposal is in PROGRESS.md), and live semantic quality (needs the owner-approved smoke and human evaluation). Next recommended: S2, or S5-lite if an application is needed sooner.

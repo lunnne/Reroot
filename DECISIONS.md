@@ -171,3 +171,17 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | Separate deterministic contract tests from human and live semantic evaluation | A schema-valid or mocked pass cannot show insight or CV quality. Fictional generic cases only; real data stays private. |
 | Slice order S1 to S9 with S5-lite allowed first | S1 is the largest gap and feeds the rest; the owner may need a usable application sooner and the inputs for it already exist. Acceptance and safety are never waived. |
 | Documentation only in this issue | No migration, live call or code, as the issue requires; every slice that needs one asks for approval. |
+
+## Milestone 6B — Deep Identity Intelligence (offline)
+
+| Decision | Rationale |
+|---|---|
+| No migration: derive coverage from stored turns and recompute proposals from current state | The issue forbids a migration without separate approval. A turn answering the question this planner would ask for a fact and dimension counts as covered, so an answer or a skip is never asked twice. The cost is disclosed: nothing about status or rejection is persisted. |
+| Confirmation is a new command that re-validates and then writes the existing `fact` | The client can never submit a trusted fact. The server checks the profile pin, quote, ownership and confirmation, and stores only the owner's text and the source quote. |
+| Aspiration is stored as mode `explore` with interest-type kinds; unknown is never confirmable | Keeps a wish out of every factual draft and match, and keeps a gap a question, not a claim. |
+| Interpretation needs the owner to write their own sentence | Copying rule or model prose into a fact would launder a guess into evidence. |
+| Heuristic filters are labelled as limits and tested as limits | Number, title, credential and sensitive-term checks are word lists. A pass is not truth. Passing fixtures that a human must reject are kept as tests so the limit stays visible. |
+| Instruction-like source text is rejected and excluded from model input | Cited text is the owner's, but pasted text can carry instructions. Rejecting it narrows the injection surface; it is a heuristic, not a guarantee. |
+| Live path is a constant, not a configuration | There is no environment variable to flip by mistake. Enabling it later is a code change with its own review and the existing budget guard. |
+| Rule candidates are the visible fallback | Free, offline, honest. Every one is labelled a keyword rule and the owner may reject it. |
+| `wireSchema` exported from `ai.ts` for reuse | The identity schema must pass the same strict-subset conversion as the four existing tasks without copying it. |
