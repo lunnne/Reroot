@@ -296,3 +296,20 @@ Verification (local, synthetic, Linux): `npm run typecheck` clean; `npm run lint
 Limitations: no durable plan or history; effort values are rule estimates and exercise templates are generic (SQL, Excel, Python, German, English, one fallback); no resource lookup; the rule skill mapping covers a 12-concept catalog; the model path does not exist; semantic quality and real-owner usefulness are unmeasured. The item key for credentials and conditions uses a non-cryptographic hash of the normalized line.
 
 Next: S5 Intelligent CV Studio; a durable S4 plan only with a separate local/test proposal and explicit owner approval.
+
+## Milestone 6F — S5 CV Studio (branch `feature/cv-studio`, issue #45)
+
+Migration **0012 approved by the owner for local and test databases only** (answer "0012 로컬·테스트 한정 승인"); not applied anywhere remote. No real data, remote resource, paid/live call, model, key, route, external PDF service, external send or deployment. Legacy real-owner and live gates remain required.
+
+S4 handoff: PR #44 merged (`388ea62`); merged-main CI Ubuntu and Windows success. One Windows job first failed on a 10 s hook timeout in `backup-restore.test.ts` and passed on a single re-run of the failed job (suspected runner slowness, not confirmed). S4 plan, edits and resources remain **session-only**; CV does not depend on them.
+
+Delivered:
+1. **Contracts and engine** `src/shared/cv.ts`: `MasterEntry` (header, employment, education, project, language, qualification, skill; exact fields, year or year-month precision, unknown dates explicit), `CvDocument` and `LetterDocument` (`document-v1`), deterministic builders for German and English, tailoring by overlap with the saved job's stored requirement lines and still-valid owner-confirmed connections, `checkDocument` (structured fields equal the master record, fact lines verbatim, template wording fixed, recipient from the stored job), `reviewReadiness`, `versionState`, `exportable`, `plainText`. Mandatory unknown and gap requirements are listed and never claimed.
+2. **Persistence** (migration 0012, `src/worker/cv.ts`, `src/shared/cv-commands.ts`): `master_entry_save/delete`, `document_save` (append-only, `expectedSeq` conflict check, re-validation on write, "reviewed" refused when not ready). In export, reset and backup; existing `application_drafts` untouched.
+3. **UI** `src/web/CvStudio.tsx` (page "서류 작성"): master record form with proposals from existing facts (titles, employers, dates left empty), build generic/tailored CV or cover letter, editable lines with explicit verification, why and limits panel, versions list with stale/invalid states, clean print view and print CSS (one column, no provenance), acknowledgement before printing placeholders or Korean text.
+
+Verification (local, synthetic, Linux): `npm run typecheck` clean; `npm run lint` clean; `npx vitest run` 654 passed, 2 skipped; `npm run db:migrate:local` applies 0012; `npm run build` ok; Playwright foundation 7 passed, journal 27 passed (pre-installed Chromium via a temporary uncommitted config), including a Chromium PDF read back with pdf.js. Windows/Ubuntu CI pending on the PR.
+
+Limitations: text is the owner's own fact text and is not translated or polished; claim checks compare surface tokens only; profile summary and motivation are placeholders unless a matching confirmed fact exists; letters use 3 evidence facts at most; the connection-based ranking reason is rarely distinct from word overlap and its positive path is untested; semantic quality and real-owner usefulness are unmeasured; no semantic generation path exists.
+
+Next: S6 remaining application artifacts; a durable S4 plan only with separate explicit approval; remote 0012 needs owner approval.

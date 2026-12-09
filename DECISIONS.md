@@ -264,3 +264,13 @@ The owner explicitly approved migration 0011 (`connection_reviews`, `connection_
 - **Documented sort, no scores.** Tier (mandatory gap, mandatory unknown, mandatory partial, other), then sample frequency only at five or more distinct vacancies, then label. Effort numbers are labelled estimates with an owner override; no completion date is produced.
 - **No resource creation.** Only owner-typed https links, labelled owner-provided or owner-verified.
 - **Handoff audit fix.** Family-target validation now requires every cited job to be a counted, deduplicated member of the saved sample.
+
+## S5 CV Studio (issue #45)
+
+- **Migration 0012 approved for local and test databases only** (owner answer "0012 로컬·테스트 한정 승인"). Four owner-scoped tables with composite FKs; 0009 to 0011 and `application_drafts` unchanged. Remote or production application remains unapproved.
+- **Structured fields are never edited inside a document.** Titles, employers, institutions, periods, language levels and headings must equal the master record; the owner changes the master record, and a version made from the old values turns stale. Rationale: the issue forbids invented dates, titles or employers, and a document that can drift from its source cannot be validated.
+- **Bullets are confirmed facts verbatim, or the owner's own edit.** An owner edit starts unverified, and "reviewed" is refused while one is unverified or adds a number, title word or credential that no cited source contains. Fixed template wording (headings, greetings, placeholders) is recomputed by the validator.
+- **No translation, no fluent generation.** The baseline never rewrites text; German or English documents built from facts written in another language are flagged for the owner. Rationale: a rule-based translator would raise or lower scope silently.
+- **Append-only versions.** A database trigger aborts updates; a new review or edit is a new version. A version is `stale` when a record it was made from changed (text kept) and `invalid` only when nothing explains a mismatch. Deleting a cited fact deletes the versions that quoted it (privacy over history), the entry itself stays.
+- **Clean output is the browser's print function.** No external PDF service; print CSS gives one column of selectable text and the clean view carries no provenance. Placeholders or Korean text left in a reviewed version need an explicit acknowledgement before printing.
+- **S4 stays session-only.** Persistence of the growth plan is not a dependency of the CV and is a separately approved follow-up.

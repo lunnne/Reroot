@@ -53,3 +53,10 @@ The master career record and generated CVs and letters contain the owner's name,
 - Each write re-validates the proposal against the owner's current records. A stored decision is used only while it still passes; text from stale decisions is kept for the owner and never consumed by later features.
 - The S4 plan makes no network call. Owner-provided resource links are accepted only as `https` URLs without credentials (the same rule as job source links), shown with `rel="noopener noreferrer"`, and never fetched by the application.
 - Migration 0011 is approved for local and test databases only; nothing was applied remotely.
+
+## CV Studio (issue #45)
+
+- The master record and versions are owner-scoped with composite FKs. The owner is always the Access-derived user; a command never carries a title, employer, date, fact text or recipient the server trusts: `document_save` re-validates the whole document against the owner's current records (exact structured fields, verbatim fact lines, fixed template wording, recipient from the stored job) and refuses a mismatch.
+- No model, provider, key, route or network call is involved. No raw CV file is stored. Contact details live only in the optional header entry the owner typed, are never sent anywhere, and appear in a document only through that header.
+- "Reviewed" is refused while an owner edit is unverified or adds a number, title word or credential that no cited source contains (a surface-token check; a paraphrased invention can slip through, so the owner's reading remains the control).
+- Clean output has no provenance markup and is produced by the browser's own print function; there is no external PDF service. Deleting a cited fact deletes the versions that quoted it. Migration 0012 is approved for local and test databases only.

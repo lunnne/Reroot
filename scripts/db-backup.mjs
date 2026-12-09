@@ -66,6 +66,11 @@ export function inspect(file) {
       connectionFactsWithReview: joined('SELECT count(*) AS n FROM connection_facts c JOIN connection_reviews r ON r.user_id=c.user_id AND r.id=c.connection_id', ['connection_facts', 'connection_reviews']),
       connectionTargetsWithJob: joined('SELECT count(*) AS n FROM connection_targets c JOIN opportunities o ON o.user_id=c.user_id AND o.id=c.job_id', ['connection_targets', 'opportunities']),
       connectionTargetsWithReview: joined('SELECT count(*) AS n FROM connection_targets c JOIN connection_reviews r ON r.user_id=c.user_id AND r.id=c.connection_id', ['connection_targets', 'connection_reviews']),
+      masterEntryFactsWithEntry: joined('SELECT count(*) AS n FROM master_entry_facts l JOIN master_entries e ON e.user_id=l.user_id AND e.id=l.entry_id', ['master_entry_facts', 'master_entries']),
+      masterEntryFactsWithFact: joined('SELECT count(*) AS n FROM master_entry_facts l JOIN career_facts f ON f.user_id=l.user_id AND f.id=l.fact_id', ['master_entry_facts', 'career_facts']),
+      documentVersionFactsWithVersion: joined('SELECT count(*) AS n FROM document_version_facts l JOIN document_versions v ON v.user_id=l.user_id AND v.id=l.version_id', ['document_version_facts', 'document_versions']),
+      documentVersionFactsWithFact: joined('SELECT count(*) AS n FROM document_version_facts l JOIN career_facts f ON f.user_id=l.user_id AND f.id=l.fact_id', ['document_version_facts', 'career_facts']),
+      documentVersionsWithApplication: joined('SELECT count(*) AS n FROM document_versions v JOIN applications a ON a.user_id=v.user_id AND a.id=v.application_id', ['document_versions', 'applications']),
       factsWithOwner: joined('SELECT count(*) AS n FROM career_facts f JOIN users u ON u.id=f.user_id', ['career_facts', 'users']),
     };
     const migrations = has('d1_migrations')

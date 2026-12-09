@@ -41,6 +41,17 @@ import {
   readMarketFamilies,
 } from './memory';
 import {
+  CV_ACTIONS,
+  cvStateOf,
+  cvStatements,
+  documentVersionFactsSQL,
+  documentVersionsSQL,
+  masterEntriesSQL,
+  masterEntryFactsSQL,
+  readDocumentVersions,
+  readMasterEntries,
+} from './cv';
+import {
   CONNECTION_ACTIONS,
   connectionFactsSQL,
   connectionReviewsSQL,
@@ -146,10 +157,15 @@ export async function loadJournal(
     connectionReviewsSQL,
     connectionFactsSQL,
     connectionTargetsSQL,
+    masterEntriesSQL,
+    masterEntryFactsSQL,
+    documentVersionsSQL,
+    documentVersionFactsSQL,
   ];
   const [
     rev, facts, turns, jobs, insights, usage, apps, drafts, scope, tasks, schedule,
     reviewRows, familyRows, termRows, sampleRows, observationRows, connectionRows, connectionFactRows, connectionTargetRows,
+    entryRows, entryFactRows, versionRows, versionFactRows,
   ] =
     await db.batch<Record<string, unknown>>(
       queries.map((q) => db.prepare(q).bind(user)),
@@ -181,6 +197,18 @@ export async function loadJournal(
     observationRows!.results,
     opportunities,
   );
+  const connectionReviews = readConnectionReviews(
+    connectionRows!.results,
+    connectionFactRows!.results,
+    connectionTargetRows!.results,
+    { facts: profile, jobs: opportunities, identityReviews, marketFamilies, profileKey, profileRevision },
+  );
+  const masterEntries = readMasterEntries(entryRows!.results, entryFactRows!.results);
+  const documentVersions = readDocumentVersions(
+    versionRows!.results,
+    versionFactRows!.results,
+    cvStateOf({ facts: profile, jobs: opportunities, masterEntries, profileKey, profileRevision, identityReviews, marketFamilies, connectionReviews }),
+  );
   return journalSchema.parse({
     profileRevision,
     revision: rev!.results[0]?.n,
@@ -190,12 +218,9 @@ export async function loadJournal(
     jobs: opportunities,
     identityReviews,
     marketFamilies,
-    connectionReviews: readConnectionReviews(
-      connectionRows!.results,
-      connectionFactRows!.results,
-      connectionTargetRows!.results,
-      { facts: profile, jobs: opportunities, identityReviews, marketFamilies, profileKey, profileRevision },
-    ),
+    connectionReviews,
+    masterEntries,
+    documentVersions,
     applications,
     growthScope: readGrowthScope(scope!.results),
     learningTasks: readLearningTasks(tasks!.results),
@@ -232,7 +257,8 @@ function bump(
 }
 type MemoryCommand = Extract<Command, { action: 'identity_reject' | 'identity_review_revalidate' | 'identity_review_clear' | 'market_family_save' | 'market_family_delete' | 'market_revalidate' }>;
 type ConnectionCommand = Extract<Command, { action: 'connection_review' | 'connection_review_clear' }>;
-type StoredCommand = Exclude<Command, { action: 'identity_confirm' } | MemoryCommand | ConnectionCommand>;
+type CvCommand = Extract<Command, { action: 'master_entry_save' | 'master_entry_delete' | 'document_save' }>;
+type StoredCommand = Exclude<Command, { action: 'identity_confirm' } | MemoryCommand | ConnectionCommand | CvCommand>;
 /**
  * Turns an owner-reviewed identity item into the existing `fact` command, or refuses.
  * Nothing the model or the rules wrote is stored except through the owner's own text.
@@ -550,6 +576,10 @@ journal.post('/', async (c) => {
   } else if (CONNECTION_ACTIONS.has(command.action)) {
     // Decisions about connections change no profile fact either.
     const writes = connectionStatements(db, user, state, command as ConnectionCommand);
+    await db.batch([bump(db, user, state.revision), ...writes]);
+  } else if (CV_ACTIONS.has(command.action)) {
+    // The master record and document versions change no profile fact either.
+    const writes = cvStatements(db, user, state, command as CvCommand);
     await db.batch([bump(db, user, state.revision), ...writes]);
   } else await mutate(db, user, state, command as StoredCommand);
   return c.json(await loadJournal(db, user, c.env));

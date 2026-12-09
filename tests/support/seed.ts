@@ -1,6 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { as } from './d1';
 import { buildConnections } from '../../src/shared/connections';
+import { buildCv } from '../../src/shared/cv';
+import { cvStateOf } from '../../src/worker/cv';
 
 // Synthetic data only.
 export const fact = { kind: 'project', mode: 'fact', text: 'Synthetic SQL project.', quote: '', source: 'manual' };
@@ -39,6 +41,16 @@ export async function seed(sql: DatabaseSync, user = 'owner') {
   const s5 = await c.state();
   const proposal = buildConnections(s5).connections.find((x) => x.skillKey === 'sql')!;
   await c.send({ action: 'connection_review', key: proposal.id, decision: 'confirmed' });
+  // CV Studio (issue #45): one master entry citing a fact and one tailored version, through the real commands.
+  const s6 = await c.state();
+  await c.send({
+    action: 'master_entry_save',
+    entry: { content: { kind: 'project', name: 'Synthetic SQL project', role: '', start: { year: 2024 }, end: { year: 2025 } }, factIds: [s6.facts[0]!.id] },
+  });
+  const s7 = await c.state();
+  const app = s7.applications[0]!;
+  const doc = buildCv(cvStateOf(s7), { language: 'en', job: s7.jobs.find((j) => j.id === app.jobId)!, applicationId: app.id }).document;
+  await c.send({ action: 'document_save', applicationId: app.id, language: 'en', documentType: 'cv', variant: 'tailored', document: doc, reviewed: false, expectedSeq: 0 });
   sql.prepare('INSERT INTO growth_scope(user_id,job_id,selected,labels) VALUES(?,?,1,?)').run(user, jobId, '[]');
   sql.prepare('INSERT INTO learning_tasks(user_id,id,job_id,quote,skill,content) VALUES(?,?,?,?,?,?)').run(user, taskId(user), jobId, 'SQL required.', 'sql', JSON.stringify({ title: 't', purpose: 'p', deliverable: 'd', minutes: 30, completionNote: '', status: 'accepted', version: 'v', profileKey: '', profileRevision: 0, reviewRevision: 0, updatedRevision: 1 }));
   sql.prepare("INSERT INTO briefing_schedules(user_id,enabled,local_time,discovery_enabled,terms,location) VALUES(?,1,'07:30',0,'[]','')").run(user);

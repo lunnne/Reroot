@@ -295,6 +295,8 @@ describe('ownership, export, reset and migration', () => {
     const snapshot = tables.map((t) => old.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all());
     old.exec(readFileSync('migrations/0011_connection_memory.sql', 'utf8'));
     expect(tables.map((t) => old.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all())).toEqual(snapshot);
+    // The current code also reads the later CV Studio tables, so bring the database up to date.
+    old.exec(readFileSync('migrations/0012_cv_studio.sql', 'utf8'));
     const state = await loadJournal(d1(old) as unknown as D1Database, 'owner', {});
     expect(state.facts).toHaveLength(1);
     expect(state.connectionReviews).toEqual([]);
