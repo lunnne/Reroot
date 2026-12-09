@@ -40,6 +40,14 @@ import {
   readIdentityReviews,
   readMarketFamilies,
 } from './memory';
+import {
+  CONNECTION_ACTIONS,
+  connectionFactsSQL,
+  connectionReviewsSQL,
+  connectionStatements,
+  connectionTargetsSQL,
+  readConnectionReviews,
+} from './connections';
 import { applicationSchema, validateApplication } from '../shared/applications';
 import {
   DRAFT_VERSION,
@@ -135,10 +143,13 @@ export async function loadJournal(
     marketTermsSQL,
     marketSampleSQL,
     marketObservationsSQL,
+    connectionReviewsSQL,
+    connectionFactsSQL,
+    connectionTargetsSQL,
   ];
   const [
     rev, facts, turns, jobs, insights, usage, apps, drafts, scope, tasks, schedule,
-    reviewRows, familyRows, termRows, sampleRows, observationRows,
+    reviewRows, familyRows, termRows, sampleRows, observationRows, connectionRows, connectionFactRows, connectionTargetRows,
   ] =
     await db.batch<Record<string, unknown>>(
       queries.map((q) => db.prepare(q).bind(user)),
@@ -156,6 +167,20 @@ export async function loadJournal(
   const jobsByApplication = new Map(
     applications.map((a) => [a.id, jobsById.get(a.jobId)]),
   );
+  const identityReviews = await readIdentityReviews(
+    reviewRows!.results,
+    profile,
+    turnList,
+    profileKey,
+    profileRevision,
+  );
+  const marketFamilies = readMarketFamilies(
+    familyRows!.results,
+    termRows!.results,
+    sampleRows!.results,
+    observationRows!.results,
+    opportunities,
+  );
   return journalSchema.parse({
     profileRevision,
     revision: rev!.results[0]?.n,
@@ -163,19 +188,13 @@ export async function loadJournal(
     profileKey,
     turns: turnList,
     jobs: opportunities,
-    identityReviews: await readIdentityReviews(
-      reviewRows!.results,
-      profile,
-      turnList,
-      profileKey,
-      profileRevision,
-    ),
-    marketFamilies: readMarketFamilies(
-      familyRows!.results,
-      termRows!.results,
-      sampleRows!.results,
-      observationRows!.results,
-      opportunities,
+    identityReviews,
+    marketFamilies,
+    connectionReviews: readConnectionReviews(
+      connectionRows!.results,
+      connectionFactRows!.results,
+      connectionTargetRows!.results,
+      { facts: profile, jobs: opportunities, identityReviews, marketFamilies, profileKey, profileRevision },
     ),
     applications,
     growthScope: readGrowthScope(scope!.results),
@@ -212,7 +231,8 @@ function bump(
     .bind(user, revision + 1, Number(profileEdit));
 }
 type MemoryCommand = Extract<Command, { action: 'identity_reject' | 'identity_review_revalidate' | 'identity_review_clear' | 'market_family_save' | 'market_family_delete' | 'market_revalidate' }>;
-type StoredCommand = Exclude<Command, { action: 'identity_confirm' } | MemoryCommand>;
+type ConnectionCommand = Extract<Command, { action: 'connection_review' | 'connection_review_clear' }>;
+type StoredCommand = Exclude<Command, { action: 'identity_confirm' } | MemoryCommand | ConnectionCommand>;
 /**
  * Turns an owner-reviewed identity item into the existing `fact` command, or refuses.
  * Nothing the model or the rules wrote is stored except through the owner's own text.
@@ -526,6 +546,10 @@ journal.post('/', async (c) => {
   } else if (MEMORY_ACTIONS.has(command.action)) {
     // Memory commands change no profile fact, so the profile revision does not move.
     const writes = await memoryStatements(db, user, state, command as MemoryCommand);
+    await db.batch([bump(db, user, state.revision), ...writes]);
+  } else if (CONNECTION_ACTIONS.has(command.action)) {
+    // Decisions about connections change no profile fact either.
+    const writes = connectionStatements(db, user, state, command as ConnectionCommand);
     await db.batch([bump(db, user, state.revision), ...writes]);
   } else await mutate(db, user, state, command as StoredCommand);
   return c.json(await loadJournal(db, user, c.env));

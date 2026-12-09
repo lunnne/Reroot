@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { as } from './d1';
+import { buildConnections } from '../../src/shared/connections';
 
 // Synthetic data only.
 export const fact = { kind: 'project', mode: 'fact', text: 'Synthetic SQL project.', quote: '', source: 'manual' };
@@ -34,6 +35,10 @@ export async function seed(sql: DatabaseSync, user = 'owner') {
     observations: [{ jobId, quote: 'SQL required.', kind: 'mandatory', category: 'skill', skillKey: 'sql', skillLabel: 'SQL', origin: 'owner', confirmed: true, ignored: false, reviewRevision: s4.jobs.find((j) => j.id === jobId)!.reviewRevision ?? 0 }],
     basis: { profileKey: s4.profileKey, profileRevision: s4.profileRevision },
   });
+  // Connection memory (issue #41): one confirmed decision through the real command path.
+  const s5 = await c.state();
+  const proposal = buildConnections(s5).connections.find((x) => x.skillKey === 'sql')!;
+  await c.send({ action: 'connection_review', key: proposal.id, decision: 'confirmed' });
   sql.prepare('INSERT INTO growth_scope(user_id,job_id,selected,labels) VALUES(?,?,1,?)').run(user, jobId, '[]');
   sql.prepare('INSERT INTO learning_tasks(user_id,id,job_id,quote,skill,content) VALUES(?,?,?,?,?,?)').run(user, taskId(user), jobId, 'SQL required.', 'sql', JSON.stringify({ title: 't', purpose: 'p', deliverable: 'd', minutes: 30, completionNote: '', status: 'accepted', version: 'v', profileKey: '', profileRevision: 0, reviewRevision: 0, updatedRevision: 1 }));
   sql.prepare("INSERT INTO briefing_schedules(user_id,enabled,local_time,discovery_enabled,terms,location) VALUES(?,1,'07:30',0,'[]','')").run(user);

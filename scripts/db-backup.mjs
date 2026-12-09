@@ -62,6 +62,10 @@ export function inspect(file) {
       marketObservationsWithFamily: joined('SELECT count(*) AS n FROM market_observations m JOIN market_role_families f ON f.user_id=m.user_id AND f.id=m.family_id', ['market_observations', 'market_role_families']),
       marketSampleWithJob: joined('SELECT count(*) AS n FROM market_sample_jobs m JOIN opportunities o ON o.user_id=m.user_id AND o.id=m.job_id', ['market_sample_jobs', 'opportunities']),
       marketTermsWithFamily: joined('SELECT count(*) AS n FROM market_terms t JOIN market_role_families f ON f.user_id=t.user_id AND f.id=t.family_id', ['market_terms', 'market_role_families']),
+      connectionFactsWithFact: joined('SELECT count(*) AS n FROM connection_facts c JOIN career_facts f ON f.user_id=c.user_id AND f.id=c.fact_id', ['connection_facts', 'career_facts']),
+      connectionFactsWithReview: joined('SELECT count(*) AS n FROM connection_facts c JOIN connection_reviews r ON r.user_id=c.user_id AND r.id=c.connection_id', ['connection_facts', 'connection_reviews']),
+      connectionTargetsWithJob: joined('SELECT count(*) AS n FROM connection_targets c JOIN opportunities o ON o.user_id=c.user_id AND o.id=c.job_id', ['connection_targets', 'opportunities']),
+      connectionTargetsWithReview: joined('SELECT count(*) AS n FROM connection_targets c JOIN connection_reviews r ON r.user_id=c.user_id AND r.id=c.connection_id', ['connection_targets', 'connection_reviews']),
       factsWithOwner: joined('SELECT count(*) AS n FROM career_facts f JOIN users u ON u.id=f.user_id', ['career_facts', 'users']),
     };
     const migrations = has('d1_migrations')

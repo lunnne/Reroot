@@ -269,3 +269,15 @@ Limitations: reviews are not durable; rule links are word overlap on a 12-concep
 **Persistence proposal (needs separate explicit approval, nothing written):** `connection_reviews(user_id, id, fact_ids JSON via connection_facts, job_id, quote, skill_key, relation, status, content, basis_profile_key, basis_profile_revision, basis_review_revision, created_at)` with PK `(user_id, id)`, composite FKs to `career_facts` and `jobs` ON DELETE CASCADE, plus `connection_facts(user_id, connection_id, fact_id)` composite FKs; included in export, reset and backup; stale computed on read.
 
 Next: durable connection review if approved, then S4 growth plan, then S5.
+
+## Milestone 6D persistence — Durable Connection Memory (branch `feature/connection-memory`, issue #41)
+
+Migration 0011 approved by the owner for local/test databases only (see DECISIONS.md). No remote migration, deployment, live/paid call or real data. Real-owner and live evaluation gates remain required.
+
+Delivered: stricter `checkConnection` (per-target review pins, family-target validation, mandatory-line and gap rules, text-field checks), owner decisions persisted atomically with the journal revision, included in export/reset/backup, Korean UI showing saved/stale/unsaved state.
+
+Verification (local, synthetic; Linux): `npm run typecheck` clean; `npm run lint` clean; `npx vitest run` 581 passed, 2 skipped; `npm run db:migrate:local` applies 0011; `npm run build` ok; Playwright foundation 7 passed and journal 22 passed (run with the pre-installed Chromium via a temporary config, because the pinned Playwright build is not installed here). Windows/Ubuntu CI not yet run.
+
+Limitations: rule links remain word overlap on a small catalog; model proposals stay disabled; docs DATA_SCHEMA/SECURITY/BACKUP_RESTORE were not re-audited in this handoff.
+
+Next: CI on the PR, then S4 growth plan.
