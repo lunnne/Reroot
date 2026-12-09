@@ -46,3 +46,10 @@ The master career record and generated CVs and letters contain the owner's name,
 **Evidence chain and stale labels (PM review of PR #35).** Deleting any fact an identity review cites removes that review, including references inside its JSON. A market label cannot be re-pinned to a newer job review by the client unless it was made against that review; changed evidence needs an explicit re-confirmation. Scope unchanged: local/test databases only, the same five private tables; no remote migration, deployment, live or paid call.
 
 **Trusted input (issue #36).** Only `verified` identity reviews and fresh market labels may feed later features. Revalidation commands are owner-scoped, pinned to the current profile, and name exact evidence; no client-supplied revision is trusted to promote a stale label.
+
+## Connection memory and growth plan (issues #41, #43)
+
+- `connection_reviews`, `connection_facts` and `connection_targets` are owner-scoped with composite FKs; the owner is always the Access-derived user, never a client value. They are exported, reset and backed up with the other private content, and deleting a cited fact or job removes the decision.
+- Each write re-validates the proposal against the owner's current records. A stored decision is used only while it still passes; text from stale decisions is kept for the owner and never consumed by later features.
+- The S4 plan makes no network call. Owner-provided resource links are accepted only as `https` URLs without credentials (the same rule as job source links), shown with `rel="noopener noreferrer"`, and never fetched by the application.
+- Migration 0011 is approved for local and test databases only; nothing was applied remotely.

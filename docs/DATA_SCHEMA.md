@@ -140,6 +140,22 @@ The five proposed tables are implemented as proposed with these deviations: `mar
 
 **Update, issue #36:** Migration approval record (issue #36): migration 0010 (trigger replacement only; no new table or column) had been merged in PR #37 before this issue asked for separate approval. The owner was asked and **retroactively approved 0010 for local/test databases only** ("0010을 로컬·테스트 범위로 소급 승인"). Remote or production application remains unapproved. **This issue adds no migration.** Reads derive `trust` from existing columns and `content.evidence`. `identity_reviews` rows are never rewritten except by the owner-driven revalidate command (slot, content, source hash, version, profile pin).
 
-## S3 connections (issue #39): no migration
+## Implemented: migration 0011 (issue #41), S3 durable connection decisions
 
-Connections, forward and backward views are derived at read time from `career_facts`, `jobs` (requirements, reviews, review revision), `identity_reviews` and `market_*`. Nothing new is stored and no existing migration (0009, 0010) is changed. Owner decisions are browser-session state. A durable `connection_reviews` plus `connection_facts` proposal (owner-scoped, composite FKs, stale computed on read, export/reset/backup included) is in PROGRESS.md and needs separate explicit approval.
+Owner approval: migration 0011 is approved for **local and test databases only**. It does not authorize a remote or production migration. 0009 and 0010 are unchanged.
+
+Three owner-scoped tables, all keyed with `user_id` and server-issued IDs:
+
+| Table | Key | Content |
+|---|---|---|
+| `connection_reviews` | `(user_id, id)`, unique logical identity `(user_id, key)` | The owner's decision (`confirmed`, `corrected`, `rejected`), origin, target kind (job or family), skill key, relation, strength, profile key/revision, validated JSON `content` (the owner's final version) and `proposal` (lineage of what was proposed), created and updated revision. Bounded by CHECKs. |
+| `connection_facts` | `(user_id, connection_id, fact_id)` | Composite FKs to `connection_reviews` and `career_facts`, both ON DELETE CASCADE. |
+| `connection_targets` | `(user_id, connection_id, job_id, quote)` | The exact stored job lines (one for a job target, up to 24 for a family target). Composite FKs to `connection_reviews` and `opportunities`, ON DELETE CASCADE. |
+
+Two triggers remove the review itself when a cascade removed one of its link rows, so deleting any cited fact or job removes the decision. Only the owner's decision is stored; proposals are recomputed on every read and write, and a stored decision counts only while `checkConnection` (connection-v2) passes against current records (stale state is computed on read, never cached). Zero-evidence `unknown` and `gap` decisions are stored but never returned by `trustedConnections`. The three tables are in `CONTENT_TABLES`, the owner export, reset and backup/restore manifest.
+
+Validator audit (issue #43): a family target must cite only jobs that currently count as one distinct vacancy of the saved sample. A repeated posting or any copy outside the deduplicated sample is `FAMILY_MISMATCH` (stale, text kept). Before this fix a stored family decision kept validating after a newer copy of the same vacancy displaced the cited job.
+
+## S4 growth plan (issue #43): no migration
+
+`GrowthPlan` v2 (`growth-plan-v2`, rules `growth-plan-rules-1`) is computed from `career_facts`, `jobs`, `market_*` and trusted `connection_reviews` at read time. Nothing new is stored and the existing `learning_tasks` rows are untouched. Time budget, effort overrides, owner-provided resource links and the accepted plan are browser-session state. If a durable plan, history or resource table is wanted it needs a separate local/test proposal and explicit owner approval; none is written.

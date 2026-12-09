@@ -282,3 +282,7 @@ Not run: remote migration, deployment, live or paid calls, real owner data.
 ## Milestone 6D persistence — issue #41, 2026-12-09
 
 Local, synthetic, Linux: `npm run typecheck` clean; `npm run lint` clean; `npx vitest run` 581 passed / 2 skipped; `npm run db:migrate:local` ok through 0011; `npm run build` ok; Playwright `playwright.config.ts` 7 passed and `playwright.journal.config.ts` 22 passed (pre-installed Chromium through a temporary config, not committed). Windows/Ubuntu CI not yet run.
+
+## Milestone 6E — S4 growth plan, issue #43, 2026-12-09
+
+Local, synthetic, Linux. New: `tests/unit/growth-plan.test.ts` (priority tiers, gap vs unknown, credential/condition/language kinds, small and duplicate samples, stale and rejected connections, capacity and effort sums, owner override, resources, staleness against an accepted snapshot, foreign job ids, apply-while-learning) and a family-target deduplication regression in `tests/unit/connections-integrity.test.ts` (failed before the fix with `ok`, passes after). `tests/journey/y-growth-plan.spec.ts`: gap-before-unknown, editable estimate, capacity, invalid and valid resource link, no server write from the UI, session-only reload, keyboard order, 375px overflow. Commands and totals are in PROGRESS.md. Not covered: durable plan (not built), live semantic quality, real-owner usefulness.

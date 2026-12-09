@@ -7,6 +7,7 @@ import { Applications } from './Applications';
 import { Growth } from './Growth';
 import { Market } from './Market';
 import { Connections } from './Connections';
+import { GrowthPlanPanel } from './GrowthPlan';
 import { Briefing } from './Briefing';
 import { Daily } from './Daily';
 import { Data } from './Data';
@@ -146,6 +147,7 @@ function Workspace() {
                   />
                   <Market {...{ state, save, run, refresh }} />
                   <Connections {...{ state, save, run, refresh }} />
+                  <GrowthPlanPanel {...{ state, save, run, refresh }} />
                 </>
               ) : page === '내 데이터' ? (
                 <Data {...{ state, save, run, refresh }} />

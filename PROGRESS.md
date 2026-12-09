@@ -281,3 +281,18 @@ Verification (local, synthetic; Linux): `npm run typecheck` clean; `npm run lint
 Limitations: rule links remain word overlap on a small catalog; model proposals stay disabled; docs DATA_SCHEMA/SECURITY/BACKUP_RESTORE were not re-audited in this handoff.
 
 Next: CI on the PR, then S4 growth plan.
+
+## Milestone 6E — S4 Growth Intelligence (branch `feature/growth-intelligence`, issue #43)
+
+**No migration.** Computed preview only (`growth-plan-v2`); time budget, effort overrides, owner-provided resource links and the accepted plan are session-only and labelled so. No real data, remote resource, paid/live call, web search, external send or deployment. Migration 0011 stays approved for local/test only. Legacy real-owner and live gates remain required.
+
+Delivered:
+1. **S3 handoff audit.** DATA_SCHEMA, ROADMAP, IMPLEMENTATION_AUDIT, AGENT_SPEC, SECURITY, BACKUP_RESTORE now describe the three 0011 tables, approval scope, cascade/export/reset/backup and limits. Demonstrable defect found and fixed: a stored family-target connection kept validating after a newer copy of the same vacancy displaced the cited job from the deduplicated sample; it is now `FAMILY_MISMATCH` (stale, text kept). Regression test written first and seen failing.
+2. **`src/shared/growth-plan.ts`**: `GrowthPlan`/`PlanItem` with family, exact requirement refs and review pins, owner-only state, tier and reason with inputs, task, deliverable, completion evidence, estimated effort (owner override), week allocation, resources, provenance. Kinds: verify_unknown, develop_skill, language, credential, condition. Unknown gets verification, never training. Counts only at five or more distinct vacancies. `planFreshness` reports changes against an accepted snapshot without rewriting it.
+3. **UI** `src/web/GrowthPlan.tsx` on 성장 탐색: target family, editable constraints, priority list with rationale, weekly timeline, owner resource links (https only), apply-while-learning by existing assessment band, accepted-plan stale banner, explicit session-only label, empty and small-sample states.
+
+Verification (local, synthetic, Linux): `npm run typecheck` clean; `npm run lint` clean; `npx vitest run` 605 passed, 2 skipped; `npm run db:migrate:local` nothing to apply (0011 already current); `npm run build` ok; Playwright foundation 7 passed, journal 24 passed (pre-installed Chromium via a temporary uncommitted config). Windows/Ubuntu CI pending on the PR.
+
+Limitations: no durable plan or history; effort values are rule estimates and exercise templates are generic (SQL, Excel, Python, German, English, one fallback); no resource lookup; the rule skill mapping covers a 12-concept catalog; the model path does not exist; semantic quality and real-owner usefulness are unmeasured. The item key for credentials and conditions uses a non-cryptographic hash of the normalized line.
+
+Next: S5 Intelligent CV Studio; a durable S4 plan only with a separate local/test proposal and explicit owner approval.
