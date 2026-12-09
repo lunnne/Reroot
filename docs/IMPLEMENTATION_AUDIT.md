@@ -14,7 +14,7 @@ Infrastructure completeness (private workspace, owner scoping, budget guard, bac
 | Cap. | Status | One line |
 |---|---|---|
 | C1 Deep Identity Intelligence | Partial (offline slice delivered) | Adaptive probe planner, four-way proposal contract, mechanical validators and an owner confirm, correct and reject path exist offline (Milestone 6B); status and rejections are not persisted, the AI path is disabled and live semantic quality is unmeasured. |
-| C2 Market Intelligence | Partial (thin) | Manual and permitted provider listings, exact quotes and source status exist; no role families, normalization or cross-job role statistics |
+| C2 Market Intelligence | Partial (offline slice delivered) | Role families, bilingual normalization baseline, distinct-job sample counts with a five-job threshold and a bounded search-plan preview exist in a session-local view (Milestone 6C); nothing persists, no live semantic extraction, no provider data is stored in bulk. |
 | C3 Connecting the Dots | Partial | Owner-linked requirement→evidence reviews and keyword suggestions exist; no typed evidence→skill→requirement→role→selling-point chain |
 | C4 Bidirectional Navigation | Partial / Missing | Forward-style shortlist of owner-recorded jobs exists; backward (target role → requirements → gaps → plan) is missing |
 | C5 Growth Intelligence | Partial | Evidence-backed gap counts over an owner-selected sample and manual learning tasks exist; no roadmap, prioritization, resources or demonstration model |

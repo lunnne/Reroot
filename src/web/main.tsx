@@ -5,6 +5,7 @@ import { Profile, Interview, Library } from './Profile';
 import { Jobs } from './Jobs';
 import { Applications } from './Applications';
 import { Growth } from './Growth';
+import { Market } from './Market';
 import { Briefing } from './Briefing';
 import { Daily } from './Daily';
 import { Data } from './Data';
@@ -133,14 +134,17 @@ function Workspace() {
               ) : page === '지원 관리' ? (
                 <Applications {...{ state, save, run, refresh, openReview }} />
               ) : page === '성장 탐색' ? (
-                <Growth
-                  {...{ state, save, run, refresh, openReview }}
-                  openEvidence={() => {
-                    setFocusEvidence(true);
-                    setPage('경력 노트');
-                    setMessage('');
-                  }}
-                />
+                <>
+                  <Growth
+                    {...{ state, save, run, refresh, openReview }}
+                    openEvidence={() => {
+                      setFocusEvidence(true);
+                      setPage('경력 노트');
+                      setMessage('');
+                    }}
+                  />
+                  <Market state={state} />
+                </>
               ) : page === '내 데이터' ? (
                 <Data {...{ state, save, run, refresh }} />
               ) : (
