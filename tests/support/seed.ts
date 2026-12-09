@@ -3,6 +3,7 @@ import { as } from './d1';
 import { buildConnections } from '../../src/shared/connections';
 import { buildCv } from '../../src/shared/cv';
 import { cvStateOf } from '../../src/worker/cv';
+import { buildCase, buildProfile } from '../../src/shared/profiles';
 import { buildApplicationEmail, buildMotivationLetter, materialStateOf } from '../../src/shared/materials';
 
 // Synthetic data only.
@@ -58,6 +59,12 @@ export async function seed(sql: DatabaseSync, user = 'owner') {
   const ms = materialStateOf(cvStateOf(s8), s8);
   await c.send({ action: 'material_save', applicationId: app.id, language: 'en', kind: 'motivation_letter', document: buildMotivationLetter(ms, { language: 'en', job: job8, applicationId: app.id }).document, reviewed: false, expectedSeq: 0 });
   await c.send({ action: 'material_save', applicationId: app.id, language: 'en', kind: 'application_email', document: buildApplicationEmail(ms, { language: 'en', job: job8, applicationId: app.id }).document, reviewed: false, expectedSeq: 0 });
+  // Profile and portfolio (issue #49): one LinkedIn draft and one case study, through the real command.
+  const s9 = await c.state();
+  const ps = cvStateOf(s9);
+  await c.send({ action: 'profile_save', language: 'en', kind: 'linkedin_profile', document: buildProfile(ps, { language: 'en', platform: 'linkedin_profile' }).document, reviewed: false, expectedSeq: 0 });
+  const entry9 = s9.masterEntries.find((e) => e.content.kind === 'project')!;
+  await c.send({ action: 'profile_save', language: 'en', kind: 'portfolio_case', document: buildCase(ps, { language: 'en', subject: { entryId: entry9.id } }).document, reviewed: false, expectedSeq: 0 });
   sql.prepare('INSERT INTO growth_scope(user_id,job_id,selected,labels) VALUES(?,?,1,?)').run(user, jobId, '[]');
   sql.prepare('INSERT INTO learning_tasks(user_id,id,job_id,quote,skill,content) VALUES(?,?,?,?,?,?)').run(user, taskId(user), jobId, 'SQL required.', 'sql', JSON.stringify({ title: 't', purpose: 'p', deliverable: 'd', minutes: 30, completionNote: '', status: 'accepted', version: 'v', profileKey: '', profileRevision: 0, reviewRevision: 0, updatedRevision: 1 }));
   sql.prepare("INSERT INTO briefing_schedules(user_id,enabled,local_time,discovery_enabled,terms,location) VALUES(?,1,'07:30',0,'[]','')").run(user);

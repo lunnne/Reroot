@@ -46,7 +46,7 @@ describe('backup and restore of synthetic data', () => {
     expect(m.integrity).toEqual(['ok']);
     expect(m.foreignKeyViolations).toBe(0);
     expect(m.migrations).toEqual(migrationFiles());
-    expect(m.counts).toMatchObject({ users: 2, career_facts: 2, opportunities: 2, applications: 2, application_drafts: 2, learning_tasks: 2, briefing_archive: 2, ai_usage: 4, identity_reviews: 2, market_role_families: 2, market_terms: 2, market_sample_jobs: 2, market_observations: 2, connection_reviews: 2, connection_facts: 2, connection_targets: 2, master_entries: 2, master_entry_facts: 2, document_versions: 2, material_versions: 4 });
+    expect(m.counts).toMatchObject({ users: 2, career_facts: 2, opportunities: 2, applications: 2, application_drafts: 2, learning_tasks: 2, briefing_archive: 2, ai_usage: 4, identity_reviews: 2, market_role_families: 2, market_terms: 2, market_sample_jobs: 2, market_observations: 2, connection_reviews: 2, connection_facts: 2, connection_targets: 2, master_entries: 2, master_entry_facts: 2, document_versions: 2, material_versions: 4, profile_versions: 4 });
     expect(m.relationships).toEqual({
       applicationsWithJob: 2, draftsWithApplication: 2, learningTasksWithJob: 2, archiveWithRun: 2,
       // Memory tables (issue #34): the seed saves one market family per owner and skips one identity question.
@@ -54,7 +54,7 @@ describe('backup and restore of synthetic data', () => {
       // Connection memory (issue #41): one confirmed review per owner citing one fact and one job line.
       connectionFactsWithFact: 2, connectionFactsWithReview: 2, connectionTargetsWithJob: 2, connectionTargetsWithReview: 2,
       // CV Studio (issue #45): one entry with one fact link and one tailored version per owner.
-      masterEntryFactsWithEntry: 2, masterEntryFactsWithFact: 2, materialVersionFactsWithVersion: 4, materialVersionFactsWithFact: 4, materialVersionsWithApplication: 4, documentVersionFactsWithVersion: 2, documentVersionFactsWithFact: 2, documentVersionsWithApplication: 2,
+      masterEntryFactsWithEntry: 2, masterEntryFactsWithFact: 2, materialVersionFactsWithVersion: 4, materialVersionFactsWithFact: 4, materialVersionsWithApplication: 4, profileVersionFactsWithVersion: 4, profileVersionFactsWithFact: 4, documentVersionFactsWithVersion: 2, documentVersionFactsWithFact: 2, documentVersionsWithApplication: 2,
       factsWithOwner: 2,
     });
     expect(m.ledger).toEqual({ rows: 4, microUsd: 580000, held: 2 });
@@ -67,7 +67,7 @@ describe('backup and restore of synthetic data', () => {
     const made = backup({ root, db: source, name: 'old1' });
     const path = join(root, 'private', 'backups', 'old1.manifest.json');
     const manifest = JSON.parse(readFileSync(path, 'utf8')) as { relationships: Record<string, number> };
-    for (const k of ['identityReviewsWithFact', 'marketObservationsWithJob', 'marketObservationsWithFamily', 'marketSampleWithJob', 'marketTermsWithFamily', 'connectionFactsWithFact', 'connectionFactsWithReview', 'connectionTargetsWithJob', 'connectionTargetsWithReview', 'masterEntryFactsWithEntry', 'masterEntryFactsWithFact', 'documentVersionFactsWithVersion', 'documentVersionFactsWithFact', 'documentVersionsWithApplication', 'materialVersionFactsWithVersion', 'materialVersionFactsWithFact', 'materialVersionsWithApplication']) delete manifest.relationships[k];
+    for (const k of ['identityReviewsWithFact', 'marketObservationsWithJob', 'marketObservationsWithFamily', 'marketSampleWithJob', 'marketTermsWithFamily', 'connectionFactsWithFact', 'connectionFactsWithReview', 'connectionTargetsWithJob', 'connectionTargetsWithReview', 'masterEntryFactsWithEntry', 'masterEntryFactsWithFact', 'documentVersionFactsWithVersion', 'documentVersionFactsWithFact', 'documentVersionsWithApplication', 'materialVersionFactsWithVersion', 'materialVersionFactsWithFact', 'materialVersionsWithApplication', 'profileVersionFactsWithVersion', 'profileVersionFactsWithFact']) delete manifest.relationships[k];
     writeFileSync(path, JSON.stringify({ ...made.manifest, relationships: manifest.relationships }));
     expect(restore({ root, from: 'old1', to: 'check-old' }).report.counts).toMatchObject({ market_observations: 2 });
   });

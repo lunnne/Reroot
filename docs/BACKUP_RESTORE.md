@@ -54,3 +54,7 @@ The unit test `recovers from a migration that fails halfway` simulates the worst
 ## Application materials (issue #47)
 
 The backup manifest counts `material_versions` and `material_version_facts` and checks their relationships (`materialVersionFactsWithVersion`, `materialVersionFactsWithFact`, `materialVersionsWithApplication`). A restore of a populated database keeps the versions; the 0013 upgrade test starts from a populated 0012 database and proves existing rows are unchanged. Applying 0013 anywhere remote needs the owner's approval.
+
+## Profile and portfolio (issue #49)
+
+The backup manifest counts `profile_versions` and `profile_version_facts` and checks `profileVersionFactsWithVersion` and `profileVersionFactsWithFact`. The 0014 upgrade test starts from a populated 0013 database and proves existing rows are unchanged; the backup test restores the seeded profile rows with identical counts. Applying 0014 anywhere remote needs the owner's approval.

@@ -306,6 +306,8 @@ describe('migration 0013', () => {
     const tables = ['career_facts', 'journal_changes', 'users', 'application_drafts', 'applications', 'document_versions', 'master_entries'];
     const snapshot = tables.map((t) => old.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all());
     old.exec(readFileSync('migrations/0013_application_materials.sql', 'utf8'));
+    // The current code also reads the later profile tables, so bring the database up to date.
+    old.exec(readFileSync('migrations/0014_professional_profile.sql', 'utf8'));
     expect(tables.map((t) => old.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all())).toEqual(snapshot);
     const state: Journal = await loadJournal(d1(old) as unknown as D1Database, 'owner', {});
     expect(state.facts).toHaveLength(1);

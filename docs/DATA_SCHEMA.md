@@ -183,3 +183,14 @@ Owner approval: migration 0013 is approved for **local and test databases only**
 | `material_version_facts` | `(user_id, version_id, fact_id)` | The confirmed facts a version cites. Composite FKs with cascade; a trigger deletes the version when a cited fact is deleted, so deleted private text does not survive. |
 
 Staleness is computed on read: `stale` (text kept) when the profile, the header, a cited master entry or the job review changed, with a structural reason appended; `invalid` only when nothing explains a mismatch. Attachment status is computed on read and is not stored. Both tables are in `CONTENT_TABLES` (export, reset) and the backup manifest counts and relationship checks.
+
+## Implemented: migration 0014 (issue #49), S6.2 profile and portfolio
+
+Owner approval: migration 0014 is approved for **local and test databases only**. It does not authorize a remote or production migration. 0012, 0013 and existing tables are unchanged.
+
+| Table | Key | Content |
+|---|---|---|
+| `profile_versions` | `(user_id, id)`, unique `(user_id, scope, language, kind, seq)` | One append-only version of a LinkedIn draft, Xing draft or portfolio case study. `scope` is `general`, a saved market family id, or `case:<subject>:<family or general>`. Validated JSON `content` (at most 60000 characters) and a `basis` pin. A BEFORE UPDATE trigger aborts edits. |
+| `profile_version_facts` | `(user_id, version_id, fact_id)` | The confirmed facts a version cites. Composite FKs with cascade; a trigger deletes the version when a cited fact is deleted. |
+
+Master entries and market families are referenced inside the document and pinned in `basis` (entry and family revisions); freshness is computed on read: `stale` (text kept) when the profile, header, a used entry or the family changed, `invalid` only when nothing explains a mismatch. Both tables are in `CONTENT_TABLES` and the backup manifest.

@@ -71,6 +71,8 @@ export function inspect(file) {
       documentVersionFactsWithVersion: joined('SELECT count(*) AS n FROM document_version_facts l JOIN document_versions v ON v.user_id=l.user_id AND v.id=l.version_id', ['document_version_facts', 'document_versions']),
       documentVersionFactsWithFact: joined('SELECT count(*) AS n FROM document_version_facts l JOIN career_facts f ON f.user_id=l.user_id AND f.id=l.fact_id', ['document_version_facts', 'career_facts']),
       documentVersionsWithApplication: joined('SELECT count(*) AS n FROM document_versions v JOIN applications a ON a.user_id=v.user_id AND a.id=v.application_id', ['document_versions', 'applications']),
+      profileVersionFactsWithVersion: joined('SELECT count(*) AS n FROM profile_version_facts l JOIN profile_versions v ON v.user_id=l.user_id AND v.id=l.version_id', ['profile_version_facts', 'profile_versions']),
+      profileVersionFactsWithFact: joined('SELECT count(*) AS n FROM profile_version_facts l JOIN career_facts f ON f.user_id=l.user_id AND f.id=l.fact_id', ['profile_version_facts', 'career_facts']),
       materialVersionFactsWithVersion: joined('SELECT count(*) AS n FROM material_version_facts l JOIN material_versions v ON v.user_id=l.user_id AND v.id=l.version_id', ['material_version_facts', 'material_versions']),
       materialVersionFactsWithFact: joined('SELECT count(*) AS n FROM material_version_facts l JOIN career_facts f ON f.user_id=l.user_id AND f.id=l.fact_id', ['material_version_facts', 'career_facts']),
       materialVersionsWithApplication: joined('SELECT count(*) AS n FROM material_versions v JOIN applications a ON a.user_id=v.user_id AND a.id=v.application_id', ['material_versions', 'applications']),
