@@ -159,3 +159,16 @@ Validator audit (issue #43): a family target must cite only jobs that currently 
 ## S4 growth plan (issue #43): no migration
 
 `GrowthPlan` v2 (`growth-plan-v2`, rules `growth-plan-rules-1`) is computed from `career_facts`, `jobs`, `market_*` and trusted `connection_reviews` at read time. Nothing new is stored and the existing `learning_tasks` rows are untouched. Time budget, effort overrides, owner-provided resource links and the accepted plan are browser-session state. If a durable plan, history or resource table is wanted it needs a separate local/test proposal and explicit owner approval; none is written.
+
+## Implemented: migration 0012 (issue #45), S5 CV Studio
+
+Owner approval: migration 0012 is approved for **local and test databases only**. It does not authorize a remote or production migration. 0009 to 0011 and `application_drafts` are unchanged and keep working.
+
+| Table | Key | Content |
+|---|---|---|
+| `master_entries` | `(user_id, id)` | One structured entry: kind (`header`, `employment`, `education`, `project`, `language`, `qualification`, `skill`), validated JSON `content` (exact title, employer, institution, level, date precision year or year-month, `present`, or null for unknown), created and updated revision. Bounded by CHECKs; no raw uploaded CV is stored. |
+| `master_entry_facts` | `(user_id, entry_id, fact_id)` | Ordered link (position 0 to 7) to the confirmed facts that become CV bullets. Composite FKs to `master_entries` and `career_facts`, both ON DELETE CASCADE; deleting a fact removes only the link and the entry stays. |
+| `document_versions` | `(user_id, id)`, unique `(user_id, scope, language, document_type, variant, seq)` | One append-only version of a CV or cover letter: application (nullable for a generic CV, composite FK to `applications` ON DELETE CASCADE), `scope` (the application id or `generic`, because SQLite treats NULLs as distinct), language, type, variant (generic or tailored), seq, review status (`draft`, `reviewed`), validated JSON `content` (at most 60000 characters) and a JSON `basis` pinning profile key and revision, the entry revisions used and the job review revision. A BEFORE UPDATE trigger aborts any update: a change is a new version. |
+| `document_version_facts` | `(user_id, version_id, fact_id)` | The facts a version cites. Composite FKs with cascade; a trigger deletes the version when a cited fact is deleted, so deleted private text does not survive in a document. |
+
+Staleness is computed on read, never stored: a version is `stale` (text kept) when the profile, a pinned master entry or the job review changed, and `invalid` only when its structure no longer matches although no pinned record changed. A version is exportable only when reviewed and current. All four tables are in `CONTENT_TABLES`, the owner export, reset and the backup manifest. Deleting an application removes its versions; generic versions stay.

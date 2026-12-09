@@ -8,6 +8,7 @@ import { Growth } from './Growth';
 import { Market } from './Market';
 import { Connections } from './Connections';
 import { GrowthPlanPanel } from './GrowthPlan';
+import { CvStudio } from './CvStudio';
 import { Briefing } from './Briefing';
 import { Daily } from './Daily';
 import { Data } from './Data';
@@ -15,7 +16,7 @@ import { request } from './client';
 import './styles.css';
 
 const pages = [
-  '오늘의 브리핑', '경력 노트', '인터뷰', '강점과 진로', '공고 연구', '지원 관리', '성장 탐색', '커리어 브리핑', '내 데이터',
+  '오늘의 브리핑', '경력 노트', '인터뷰', '강점과 진로', '공고 연구', '지원 관리', '서류 작성', '성장 탐색', '커리어 브리핑', '내 데이터',
 ] as const;
 function Workspace() {
   const [state, setState] = useState<Journal>(),
@@ -67,16 +68,16 @@ function Workspace() {
   }).format();
   return (
     <div className="edition">
-      <a className="skip" href="#content">
+      <a className="skip no-print" href="#content">
         본문으로 건너뛰기
       </a>
-      <header className="masthead">
+      <header className="masthead no-print">
         <p className="wordmark" lang="en">
           REROOT
         </p>
         <p>{date} · 베를린</p>
       </header>
-      <div role="status" aria-live="polite">
+      <div role="status" aria-live="polite" className="no-print">
         {busy ? '불러오는 중…' : message}
       </div>
       {!state ? (
@@ -91,7 +92,7 @@ function Workspace() {
         </main>
       ) : (
         <>
-          <nav aria-label="연구 노트">
+          <nav aria-label="연구 노트" className="no-print">
             {pages.map((p) => (
               <button
                 key={p}
@@ -135,6 +136,8 @@ function Workspace() {
                 />
               ) : page === '지원 관리' ? (
                 <Applications {...{ state, save, run, refresh, openReview }} />
+              ) : page === '서류 작성' ? (
+                <CvStudio {...{ state, save, run, refresh }} />
               ) : page === '성장 탐색' ? (
                 <>
                   <Growth

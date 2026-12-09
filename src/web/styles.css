@@ -386,3 +386,27 @@ footer {
 .chain { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; gap: 0.5rem; }
 .chain blockquote { margin: 0.25rem 0 0; padding-left: 0.75rem; border-left: 3px solid currentColor; overflow-wrap: anywhere; }
 .chain cite, .chain small, .record blockquote small { display: block; font-style: normal; }
+
+/* CV Studio (issue #45). The print document is one column of selectable text: no grid, no
+   floats, no icons, no tables and no provenance, so an applicant-tracking parser reads it in order. */
+.cv-line { list-style: none; margin: 0 0 0.75rem; }
+.cv-line textarea { display: block; width: 100%; max-width: 100%; box-sizing: border-box; }
+.cv-line[data-placeholder] textarea { border-style: dashed; }
+.cv-origin { display: block; font-size: 0.85rem; color: var(--muted); }
+.cv-studio label.check { display: block; margin: 0.25rem 0; }
+.print-doc { background: var(--paper-raised); border: 1px solid var(--rule-soft); padding: 1.25rem; margin-top: 1rem; max-width: 46rem; overflow-wrap: anywhere; font-family: var(--sans); }
+.print-doc h1 { font-size: 1.6rem; margin: 0 0 0.25rem; }
+.print-doc h2 { font-size: 1.1rem; margin: 1.25rem 0 0.35rem; border-bottom: 1px solid var(--rule); }
+.print-doc h3 { font-size: 1rem; margin: 0.75rem 0 0; }
+.print-doc p { margin: 0.25rem 0 0.75rem; }
+.print-doc ul { margin: 0.25rem 0 0.5rem 1.25rem; padding: 0; }
+@page { size: A4; margin: 18mm 16mm; }
+@media print {
+  .no-print, .skip, .masthead, nav { display: none !important; }
+  html, body, .edition, .workspace, .cv-studio, fieldset { background: #fff !important; color: #000 !important; padding: 0 !important; margin: 0 !important; border: 0 !important; min-width: 0 !important; max-width: none !important; }
+  .print-doc { border: 0; padding: 0; margin: 0; max-width: none; font-size: 10.5pt; line-height: 1.4; font-family: Arial, Helvetica, sans-serif; background: #fff; color: #000; }
+  .print-doc h1 { font-size: 18pt; }
+  .print-doc h2 { font-size: 12pt; border-bottom: 0.5pt solid #000; break-after: avoid; }
+  .print-doc h3 { font-size: 10.5pt; break-after: avoid; }
+  .print-doc li, .print-doc p { break-inside: avoid; }
+}

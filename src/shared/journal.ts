@@ -17,6 +17,7 @@ import {
   marketRevalidate,
 } from './memory';
 import { connectionReviewClear, connectionReviewCommand, storedConnection } from './connection-commands';
+import { documentSave, masterEntry, masterEntryDelete, masterEntrySave, storedVersion } from './cv-commands';
 import {
   growthScope,
   learningDetails,
@@ -151,6 +152,8 @@ export const journalSchema = z.object({
   identityReviews: z.array(identityReviewRow).default([]),
   marketFamilies: z.array(marketFamilyRow).default([]),
   connectionReviews: z.array(storedConnection).default([]),
+  masterEntries: z.array(masterEntry).default([]),
+  documentVersions: z.array(storedVersion).default([]),
   learningTasks: z.array(learningTask).default([]),
   insights: insightSchema,
   usage: z.object({
@@ -186,6 +189,9 @@ export const commandSchema = z.discriminatedUnion('action', [
   marketRevalidate,
   connectionReviewCommand,
   connectionReviewClear,
+  masterEntrySave,
+  masterEntryDelete,
+  documentSave,
   z.strictObject({
     action: z.literal('turn'),
     question: z.string().min(1).max(500),

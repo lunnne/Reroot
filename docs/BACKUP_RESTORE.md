@@ -46,3 +46,7 @@ The unit test `recovers from a migration that fails halfway` simulates the worst
 ## Connection memory (issue #41)
 
 `connection_reviews`, `connection_facts` and `connection_targets` are part of the backup manifest counts and relationship checks (`connectionFactsWithFact`, `connectionFactsWithReview`, `connectionTargetsWithJob`, `connectionTargetsWithReview`). An older backup whose manifest lacks these keys still restores; restore compares only the keys the manifest contains, so a missing key is not checked (it is not reported as a pass). Verified on synthetic data only (`tests/unit/backup-restore.test.ts`).
+
+## CV Studio (issue #45)
+
+`master_entries`, `master_entry_facts`, `document_versions` and `document_version_facts` are in the manifest counts and relationship checks (`masterEntryFactsWithEntry`, `masterEntryFactsWithFact`, `documentVersionFactsWithVersion`, `documentVersionFactsWithFact`, `documentVersionsWithApplication`). A manifest written before these keys existed still restores (only keys the manifest contains are compared). Verified on synthetic data in `tests/unit/backup-restore.test.ts`, including a real restore that reproduces identical counts and relationships.
