@@ -100,3 +100,18 @@ No migration. `src/worker/privacy.ts` lists every private table once.
 | users | no | kept (identity) |
 
 A unit test compares this table with the migrated schema, so a later migration that adds a `user_id` table fails until the new table is classified. The export is a JSON object with `format`, `version`, `exportedAt`, `revision`, `notes` and `tables`. The reset response is the empty workspace. A reset never changes `reservation`, `actual`, token counts or held rows.
+
+## Planned structures for the Career Intelligence slices (no migration in issue #28)
+Planning only. The contracts are in [AGENT_SPEC.md](AGENT_SPEC.md) sections 7 to 9; each slice that needs a table writes its own migration, with owner approval, composite owner foreign keys and the existing revision and stale semantics. No graph database and no vector store.
+
+| Planned table | Slice | Purpose and invariants |
+|---|---|---|
+| `evidence_status` columns on or beside `career_facts` | S1 | per-item status observed, interpretation, aspiration or unknown, with the verbatim source quote; existing facts are migrated as observed or explore by their current mode |
+| `role_families`, `family_terms` | S2 | owner-scoped families, German and English terms with origin and confirmation; owner-editable |
+| `requirement_observations` | S2 | `(user_id, job_id, quote)` references an existing job quote, plus kind, normalized skill key (owner-correctable) and family; never copies listing text beyond what is already stored |
+| `connections`, `connection_facts` | S3 | the chain record of AGENT_SPEC section 8 with `(user_id, fact_id)` foreign keys to confirmed facts and a basis (profile key, profile revision, review revision) for stale detection |
+| `growth_plan_items`, `growth_plan_resources` | S4 | targets and weekly tasks referencing requirement observations; resources with a source and who verified it |
+| `master_entries` | S5 | structured role, education, language, certification and project entries with provenance and confirmed flag |
+| `document_versions` | S5 and S6 | append-only versions of CV and letters per application, language and type, with citations and placeholders; the current `application_drafts` rows migrate as version 1 without loss |
+
+Any new owner-private table must be added to `CONTENT_TABLES` in `src/worker/privacy.ts` (export and reset); the table-inventory test fails until it is classified. Export covers the new content; reset removes it and keeps the spend ledger.

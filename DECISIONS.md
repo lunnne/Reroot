@@ -154,3 +154,20 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | Backup is a local-file command with new-name-only targets under `private/` | It cannot reach a remote database, cannot overwrite, and cannot be pointed at live state, so a typo cannot damage real data. Restore produces a verification copy. |
 | Add an optional `smoke` limit instead of only documenting the ceiling | The existing caps are $1, $2 and $30, so a procedure alone cannot keep a first live check at two calls and USD 0.50. The guard is lifetime and database-wide on purpose and is documented as smoke-only. It does not replace the provider's own limit. |
 | No change to authentication code | The audit found no defect. Tests lock the current behavior; hosted Access stays unverified until an owner-approved staging exists. |
+
+## Milestone 6A — product realignment
+
+| Decision | Rationale |
+|---|---|
+| Keep F01–F15 and add F16–F26; add capability IDs C1–C8 | Stable IDs for tests and issues; nothing existing is renumbered. Capabilities group features by the promise they deliver. |
+| Say outright that infrastructure completeness is not user value, and audit against the vision | Test counts hid that the interview is fixed, skill detection is keyword-based and the CV is a scaffold. The audit states status per capability with code references. |
+| Four-way evidence status (observed, interpretation, aspiration, unknown) | The owner needs to see what is their word and what is a guess; aspiration must never count as evidence of ability, and unknown must produce a question, not a claim. |
+| Hybrid connection method: rules baseline, model proposals, reference validator, owner confirmation | Rules alone (nine word groups) cannot find cross-domain links; a model alone is unverifiable prose. Validating by reference (facts, quotes, dates) keeps the model out of the truth path and keeps a free baseline. |
+| Typed relational rows, no graph database or vector store | The chain is a small owner-scoped relation like `learning_tasks`. D1 with composite foreign keys already gives ownership and stale handling. |
+| Qualitative strength words, no match percentages | A percentage invites false precision; the existing assessment never produced one. |
+| Master career record before any finished CV | Titles, employers and dates cannot be correct if they only live in free-text facts. A CV validator needs a structured source. |
+| CV and letter first among application materials; the rest as separate small issues | They are the artifacts the owner takes outside the app; the rest reuse the same citation and placeholder rules. |
+| Export through browser print and a print stylesheet, to be confirmed in S5 | Keeps document text on the device and gives selectable text without a server renderer. Not yet tested; S5 acceptance includes extraction checks. |
+| Separate deterministic contract tests from human and live semantic evaluation | A schema-valid or mocked pass cannot show insight or CV quality. Fictional generic cases only; real data stays private. |
+| Slice order S1 to S9 with S5-lite allowed first | S1 is the largest gap and feeds the rest; the owner may need a usable application sooner and the inputs for it already exist. Acceptance and safety are never waived. |
+| Documentation only in this issue | No migration, live call or code, as the issue requires; every slice that needs one asks for approval. |
