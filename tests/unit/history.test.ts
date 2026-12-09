@@ -26,6 +26,7 @@ beforeEach(() => {
     '0012_cv_studio.sql',
     '0013_application_materials.sql',
     '0014_professional_profile.sql',
+    '0015_interview_intelligence.sql',
   ])
     sql.exec(readFileSync('migrations/' + name, 'utf8'));
   for (const user of ['owner', 'other'])

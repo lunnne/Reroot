@@ -68,3 +68,7 @@ The master career record and generated CVs and letters contain the owner's name,
 ## Profile and portfolio (issue #49)
 
 `profile_versions` and `profile_version_facts` hold personal text (confirmed facts, master record fields, owner-written narrative, an optional owner-typed https link). Rows are owner-scoped, re-validated against the owner's current records on every write and read, exported and reset with the other content tables, and removed when a cited fact is deleted. Nothing is sent to a model, a platform or any URL: no scraping, login, upload or publication exists; the link is stored text and is never fetched. The clean copy excludes provenance, hypotheses and private evidence. Personal identifiers in owner-written lines are flagged; employer confidentiality needs the owner's own check.
+
+## Interview practice (issue #51)
+
+`interview_versions` and `interview_version_facts` hold personal text (the owner's narrative and confirmed facts quoted verbatim). Rows are owner-scoped, re-validated on every write and read, exported and removed by reset. The practice screen uses no microphone, recording, third-party service or model, makes no new network request and sends nothing. Clean notes exclude the evidence list, provenance and checklist. Questions are generic practice and never contain inferred employer or personal details.

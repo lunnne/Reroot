@@ -310,6 +310,7 @@ describe('migration 0014', () => {
     const tables = ['career_facts', 'journal_changes', 'users', 'applications', 'document_versions', 'material_versions', 'master_entries'];
     const snapshot = tables.map((t) => old.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all());
     old.exec(readFileSync('migrations/0014_professional_profile.sql', 'utf8'));
+    old.exec(readFileSync('migrations/0015_interview_intelligence.sql', 'utf8'));
     expect(tables.map((t) => old.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all())).toEqual(snapshot);
     const state: Journal = await loadJournal(d1(old) as unknown as D1Database, 'owner', {});
     expect(state.facts).toHaveLength(1);

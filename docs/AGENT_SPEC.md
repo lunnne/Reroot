@@ -126,3 +126,7 @@ Deterministic, offline. `src/shared/materials.ts` builds and validates a motivat
 ## S6.2 implementation status (Milestone 6H)
 
 Deterministic and offline. `src/shared/profiles.ts` builds and validates profile drafts and portfolio cases from the master record and confirmed facts. `reviewProfileProposal` and `PROFILE_LIVE_ENABLED = false` define a disabled model-proposal contract with the same mechanical rejections as application materials; a proposal may only become unverified owner edits. Enabling it later is a reviewed change following the owner-approved smoke protocol and the budget guard.
+
+## S6.3 implementation status (Milestone 6I)
+
+Deterministic and offline. `src/shared/interview.ts` computes the question plan and builds and validates STAR answers. `reviewInterviewProposal` and `INTERVIEW_LIVE_ENABLED=false` define the disabled semantic contract: a proposal would reuse `reviewProposedParagraphs` and could only become unverified owner edits; `requestInterviewProposal` returns DISABLED and no gateway path exists. The checklist is a rule table and never a score, probability, readiness verdict or language grade.

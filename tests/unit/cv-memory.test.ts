@@ -247,6 +247,7 @@ describe('migration 0012', () => {
     old.exec(readFileSync('migrations/0012_cv_studio.sql', 'utf8'));
     old.exec(readFileSync('migrations/0013_application_materials.sql', 'utf8'));
     old.exec(readFileSync('migrations/0014_professional_profile.sql', 'utf8'));
+    old.exec(readFileSync('migrations/0015_interview_intelligence.sql', 'utf8'));
     expect(tables.map((t) => old.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all())).toEqual(snapshot);
     const state: Journal = await loadJournal(d1(old) as unknown as D1Database, 'owner', {});
     expect(state.facts).toHaveLength(1);

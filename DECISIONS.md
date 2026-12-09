@@ -294,3 +294,11 @@ The owner explicitly approved migration 0011 (`connection_reviews`, `connection_
 - **Private evidence versus clean export.** A case keeps its verbatim evidence facts for the owner; the clean text excludes them, provenance and hypotheses. Personal identifiers in owner-written lines are flagged; confidentiality of employer information is a standing warning because no rule can detect it.
 - **Reuse.** The CV section validator checks profile sections (exact titles, employers, periods, fact lines); the line, template recomputation, claim check, stale-with-reason and append-only plus cascade design are shared with S5 and S6.1. The disabled proposal contract shares its mechanical rejections with application materials.
 - **No platform assertions.** Output labels are generic (Headline, About, Experience); platform character limits are not claimed or checked.
+
+## S6.3 Interview intelligence (issue #51)
+
+- **Migration 0015 approved for local and test databases only** (owner answer "0015 로컬·테스트 한정 승인"). Two additive owner-scoped tables, `interview_versions` (composite FK to `applications`) and `interview_version_facts`. 0012 to 0014 and existing tables are unchanged. Remote application remains unapproved.
+- **The question set is computed, not stored.** It derives from the requirement review, confirmed facts and reviewed connections, so it cannot go stale or invent employer facts. Only the owner's answer is stored. Question ids hash the requirement kind and quote and not the category, so an answer keeps its identity when the owner's assessment changes; the validator then flags a changed category as `REQUIREMENT_CHANGED`.
+- **Feedback is a checklist, not a score.** No number, probability, readiness or language grade is produced, because a deterministic surface check cannot support one. Practice never changes a fact, an assessment or a tracker status.
+- **An outcome is reported, a hypothesis or absent**, chosen by the owner; clean notes label a hypothesis. Gap questions ask for what the owner does not know and how they would learn or verify it, instead of a result.
+- **Semantic drafting stays a hard-disabled contract** reusing the shared mechanical rejections; no new gateway path.
