@@ -40,6 +40,7 @@ const errors: Record<string, string> = {
   INVALID_AI_OUTPUT: 'AI 결과의 원문 또는 경력 근거를 확인할 수 없어 반영하지 않았습니다.',
   INVALID_USAGE: '사용량을 확인할 수 없어 비용 예약을 유지합니다.',
   AI_REFUSED: 'AI가 요청을 거절했습니다. 비용은 기록되고, 기록은 수동으로 검토할 수 있습니다.',
+  SMOKE_LIMIT: '스모크 검사의 요청 횟수 또는 비용 상한에 도달했습니다. 더 요청하지 않습니다.',
   INPUT_TOO_LARGE: '입력이 설정한 모델 컨텍스트보다 커서 요청하지 않았습니다. 비용은 발생하지 않았습니다.',
   SOURCE_UNAVAILABLE:
     'Arbeitnow 응답을 확인할 수 없습니다. 다시 시도하거나 공고를 직접 입력하세요.',

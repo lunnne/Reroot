@@ -28,6 +28,8 @@ REROOT is a private career navigation workspace for immigrants changing careers 
 
 ## Current milestone
 
+Milestone 5B.1 (issue #26) prepares private release safety without deploying anything: Worker authentication and cross-owner tests, an owner-only JSON export and a guarded full reset of personal content (the spend ledger is kept), an offline backup and restore command (`npm run db:backup`, see [BACKUP_RESTORE.md](docs/BACKUP_RESTORE.md)), an enforceable smoke ceiling for the isolated live check, and a [private staging checklist](docs/PRIVATE_STAGING_CHECKLIST.md). Hosted Access, staging, live AI and real-data deletion are **not** verified or run. Next step: owner-approved AI smoke and real-job evaluation (5A.2), then staging only after explicit approval.
+
 Milestone 4B (issue #22) prepares the first owner walkthrough: a Korean [quickstart](docs/OWNER_QUICKSTART.md), an offline owner-label evaluation command (`npm run eval:owner`, see [OWNER_EVALUATION.md](docs/OWNER_EVALUATION.md)), synthetic screenshot capture (`npm run capture:screens`, output in the ignored `private/screenshots/`), measured contrast and a [first-use checklist](docs/FIRST_USE_CHECKLIST.md). No real evaluation has been run. Next step: the owner labels 5-10 real listings and reviews the screenshots.
 
 Milestone 4A (issue #20) adds the editorial "오늘의 브리핑" landing page and a shared visual system; it is awaiting owner visual review and changes no data behavior. Next step: owner review, then real-use evaluation.
@@ -74,7 +76,7 @@ The manual journal requires no key. For an approved AI evaluation, put `OPENAI_A
 | `priceVersion`, `validUntil` | Operator's rate-sheet revision and UTC expiry in ISO 8601 format ending in Z. |
 | `inputPerMillion`, `cachedInputPerMillion`, `outputPerMillion` | Integer micro-USD per million tokens for the selected model, billing tier and context. For example, USD 1 per million is represented by 1000000. Supply conservative rates covering every supported input length. |
 
-Confirm model availability, supported structured output and current official prices before enabling the model. Choose reasoning models for interpretation and evaluate extraction accuracy before selecting a cheaper override. Keep one paid environment per dedicated provider project and ledger. Reservations assume standard text requests with no tools. [OpenAI pricing](https://developers.openai.com/api/docs/pricing)
+Confirm model availability, supported structured output and current official prices before enabling the model. Choose reasoning models for interpretation and evaluate extraction accuracy before selecting a cheaper override. Keep one paid environment per dedicated provider project and ledger. Reservations assume standard text requests with no tools. For the isolated smoke database only, a top-level `"smoke": {"maxCalls": 2, "ceilingMicroUsd": 500000}` limits the whole database to that many requests and that total spend ([protocol](docs/AI_LIVE_SMOKE_PROTOCOL.md)). [OpenAI pricing](https://developers.openai.com/api/docs/pricing)
 
 ## Optional Adzuna Germany provider
 

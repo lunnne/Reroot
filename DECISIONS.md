@@ -141,3 +141,16 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | Add prompt and schema to the cache key and bump the prompt version | Changing either must never reuse an old answer. |
 | Hold-forever reservations stay, with a documented manual settlement | Releasing automatically would assume billing accuracy. The cost is operational and is stated, not hidden. |
 | Keep one concrete live plan, not a live test | Live calls need a separate written owner approval. This milestone made none. |
+
+## Milestone 5B.1
+
+| Decision | Rationale |
+|---|---|
+| Keep the spend ledger, revision sequence and identity row on reset | Deleting rows that enforce caps would let a delete-and-retry cycle erase uncertain usage. Only personal content and cached model output are removed. The ledger holds no CV or job text. |
+| Block reset while a briefing is queued or running, and re-check inside every statement | An active run fences the owner's data. A run that starts between check and batch makes the whole reset a no-op instead of a partial deletion. |
+| Require a typed phrase, the current revision, same-origin JSON | Deletion is irreversible. The phrase is deliberate friction and the revision refuses a stale tab. |
+| Export raw table contents, decoded, without `user_id` and `cache_key` | It lets the owner see exactly what is stored. A test ties the table list to the schema so a new private table cannot be forgotten. |
+| Fence the AI cache write to the journal revision | A provider answer can arrive after a reset or edit. Without the fence a late write would restore personal content or an answer for an old profile. |
+| Backup is a local-file command with new-name-only targets under `private/` | It cannot reach a remote database, cannot overwrite, and cannot be pointed at live state, so a typo cannot damage real data. Restore produces a verification copy. |
+| Add an optional `smoke` limit instead of only documenting the ceiling | The existing caps are $1, $2 and $30, so a procedure alone cannot keep a first live check at two calls and USD 0.50. The guard is lifetime and database-wide on purpose and is documented as smoke-only. It does not replace the provider's own limit. |
+| No change to authentication code | The audit found no defect. Tests lock the current behavior; hosted Access stays unverified until an owner-approved staging exists. |

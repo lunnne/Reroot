@@ -204,3 +204,17 @@ Local Windows run, `feature/ai-readiness`, synthetic data and mocked transport o
 | `REROOT_TEST_PORT=4290 npx playwright test` | 7 passed (foundation). |
 
 A pre-existing time bomb was found and fixed: `tests/unit/briefing.test.ts` mixed an injected clock with the real clock and failed from 2026-12-09 (Berlin) on, also on clean main. It failed four of four reruns before the fix and passes after. Not run: any live request (see [AI_LIVE_SMOKE_PROTOCOL.md](AI_LIVE_SMOKE_PROTOCOL.md)), full `npm run verify` (CI).
+
+## Milestone 5B.1 — private release safety, 2026-12-09
+
+Host: Windows, Node.js 22.23.2. No network, key, hosted resource or real data was used.
+
+| Command | Observed result |
+|---|---|
+| `npm run typecheck` | PASS (exit 0) |
+| `npx eslint .` | PASS (clean) |
+| `npx vitest run` | PASS, 318 passed, 2 skipped (opt-in network tests). New files: `access-routes` 27, `privacy` 12, `cross-owner` 4, `backup-restore` 16, plus 5 smoke-guard cases in `history.test.ts`. |
+| `npm run build`, then `REROOT_TEST_PORT=4290 npx playwright test --config playwright.journal.config.ts` | PASS, 13 of 13 including `z-data-reset.spec.ts` (export is private JSON, cross-site reset refused, reset blocked until the phrase matches, workspace empty afterwards). The reset spec runs last because it deletes the shared synthetic workspace. |
+| `npx wrangler d1 migrations apply DB --local --persist-to private/demo-state`, then `npm run db:backup` backup, restore, overwrite attempt and remote attempt on a synthetic row set | Backup and restore verified (integrity ok, 0 foreign-key violations, 8 migrations, ledger 1 row / 250000 micro-USD held); the second restore was refused ("never overwritten"); the remote target was refused. Demo files were deleted afterwards. |
+
+Foundation Playwright (`npx playwright test`, same port) passed 7 of 7. Not run: `npm run verify` locally (CI), hosted Access, hosted D1, real deletion, any live AI call. Windows file locking can block a backup while a process holds the state file.

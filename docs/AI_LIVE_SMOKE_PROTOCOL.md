@@ -24,7 +24,10 @@ The key lives only in `.dev.vars`. Never paste it into chat, a terminal history 
 
 ## 3. Cost ceiling
 - At most **2 requests** and a total of **USD 0.50**.
-- The reservation for one request is `contextTokens x inputPerMillion / 1e6 + 2200 x outputPerMillion / 1e6` micro-USD. Choose `contextTokens` (any value you are sure the model supports, at most 272000) so that this is **at most USD 0.25**. The gateway refuses any request that does not fit `contextTokens`, so a small value is safe. The app's own limits (USD 1 per call, USD 2 per day, USD 30 per month) stay in force and are not a substitute for this ceiling.
+- The reservation for one request is `contextTokens x inputPerMillion / 1e6 + 2200 x outputPerMillion / 1e6` micro-USD. Choose `contextTokens` (any value you are sure the model supports, at most 272000) so that this is **at most USD 0.25**. The gateway refuses any request that does not fit `contextTokens`, so a small value is safe. The app's own limits (USD 1 per call, USD 2 per day, USD 30 per month) stay in force but do **not** enforce this ceiling or the two-request limit.
+- **Enforce it in the smoke database.** Add a top-level `"smoke": {"maxCalls": 2, "ceilingMicroUsd": 500000}` to `AI_POLICY` (values may only be lower: calls 1 to 2, ceiling up to 500000). The gateway then refuses any reservation that would make the database hold more than that many rows or more than that total (settled cost, or the reservation for rows still held), and answers 429. It counts every row in the database, so use it only in the empty `smoke-state` database, never in your real journal. A malformed `smoke` value invalidates the whole policy and nothing is requested. Cache hits make no request and use no call.
+- **What the guard cannot do.** It does not see the provider invoice, does not limit the free model-availability lookup that precedes each request (make no more than the two attempts anyway), and cannot stop a request already sent whose cost turns out higher. The provider-side spending limit or prepaid balance (precondition above) is the only control on the real invoice.
+- A failed request keeps its reservation and still counts as a call, so a retry is refused by the guard once two rows exist.
 - If the formula gives more than USD 0.25 for your rates, lower `contextTokens` or stop.
 
 ## 4. The two requests (synthetic only)

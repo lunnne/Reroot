@@ -7,11 +7,12 @@ import { Applications } from './Applications';
 import { Growth } from './Growth';
 import { Briefing } from './Briefing';
 import { Daily } from './Daily';
+import { Data } from './Data';
 import { request } from './client';
 import './styles.css';
 
 const pages = [
-  '오늘의 브리핑', '경력 노트', '인터뷰', '강점과 진로', '공고 연구', '지원 관리', '성장 탐색', '커리어 브리핑',
+  '오늘의 브리핑', '경력 노트', '인터뷰', '강점과 진로', '공고 연구', '지원 관리', '성장 탐색', '커리어 브리핑', '내 데이터',
 ] as const;
 function Workspace() {
   const [state, setState] = useState<Journal>(),
@@ -140,6 +141,8 @@ function Workspace() {
                     setMessage('');
                   }}
                 />
+              ) : page === '내 데이터' ? (
+                <Data {...{ state, save, run, refresh }} />
               ) : (
                 <Briefing
                   {...{ state, save, run, refresh, openReview }}
