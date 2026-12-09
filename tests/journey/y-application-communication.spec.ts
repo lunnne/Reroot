@@ -82,7 +82,7 @@ test('communication: follow-up uses the recorded date, blocks an invented promis
   await expect(region.getByRole('status').filter({ hasText: '제안일 2026-12-08' })).toBeVisible();
   await region.getByRole('button', { name: '텍스트 복사' }).click();
   await expect(region.getByRole('status').filter({ hasText: '복사했습니다' })).toBeVisible();
-  const text = await page.evaluate(() => navigator.clipboard.readText());
+  const text = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n');
   expect(text).toContain('Subject: Following up on my application as Communication Spec Role 1');
   expect(text).toContain('Dear Sir or Madam,');
   expect(text).toContain('Thank you for considering my application.');
