@@ -249,3 +249,23 @@ Most of the provenance and freshness fixes already landed in PR #37. This issue 
 3. **UX.** Per-label "다시 확인" (disabled while unsaved changes exist, then reloaded from the server pin), unsaved warning when removing the open family, history shows trust state and a fact chooser for incomplete reviews.
 
 Limitations: the fingerprint covers fact text and quote only; the evidence-set key is a 53-bit non-cryptographic identity key; incomplete reviews stay visible but untrusted until restated.
+
+## Milestone 6D — Connecting the Dots (branch `feature/connecting-dots`, issue #39)
+
+**No migration.** Everything is computed from stored S1/S2 inputs on each visit; owner review decisions (확인/수정/거절) live only in browser state and are labelled "이번 방문에서만" in the UI. No real data, remote resource, paid/live call, external send or deployment. Legacy deleted-#1 real-owner gates remain required.
+
+Delivered (offline, synthetic):
+1. **Contract `connection-v1`** (`src/shared/connections.ts`): 0 to 6 evidence references (fact ID, entry source, chain `verified`/`unverified`/`none`, review ID), normalized skill, target (exact stored job line, or trusted market observations of a saved family), relation `direct|transferable|adjacent|gap|unknown`, qualitative strength, rationale, limitation, contradiction, next verification, optional selling point, origin rule/model/owner, status proposed/confirmed/rejected, basis (profile key/revision, job review revision). No percentage field. `unknown` is separate from `gap`.
+2. **Validator `checkConnection`** against current records: ownership, mode `fact`, evidence kind, honest chain, job freshness and exact stored quote, observation trust (fresh, confirmed, not ignored, in the sample), relation shape and strength caps, mandatory-not-met, numbers/titles/credentials, contact/sensitive/instruction text.
+3. **Deterministic baseline `buildConnections`**: transferable/adjacent links shown as hypotheses; direct only for a named tool or language and never on a mandatory line the owner has not marked met; adjacent always weak, no selling point; gap only from the owner's own "gap"; otherwise `unknown` with one concrete next check. Stale, unreviewed or dismissed jobs are never connected.
+4. **Navigation** (`forwardView`, `backwardView`): forward = confirmed experience → saved/catalog role families (hypothesis, never readiness) → saved vacancies in existing assessment bands with unknown mandatory lines; backward = owner-selected saved family → trusted observations → owner state (only the owner's review sets met/partial/gap) with the rule hypothesis shown separately, counts only at five or more distinct jobs, dates, next check, apply-while-learning list.
+5. **Disabled semantic path** (`src/worker/connection-ai.ts`, `connection-proposal-v1`): constant-disabled flag, strict Structured Outputs schema, request body (store:false) built but never sent, `readConnectionAnswer` that derives provenance from the owner's records. No route, key, fetch or budget use.
+6. **UI** (`src/web/Connections.tsx`, on the 성장 탐색 page below the market sample): side-by-side forward/backward views and evidence-chain cards with source quote, job quote, relation/strength, why/limit/next check, session-only confirm/edit/reject, stale and unknown state, relation filter; mobile-safe grid.
+
+Verification (local, synthetic): `npx tsc --noEmit` clean; `npx eslint .` clean; `npx vitest run` 532 passed, 2 skipped; `npx vite build` ok; journal Playwright 21 passed (new `y-connections.spec.ts`: chain card, unknown vs gap, keyboard review, rejected fabricated edit, review not persisted after reload, no extra API call, 375px no horizontal overflow); foundation Playwright 7 passed. The journey found and fixed a UI bug (origin label ignored the owner's edit).
+
+Limitations: reviews are not durable; rule links are word overlap on a 12-concept catalog (mechanical, not semantic truth); model proposal quality is unverified (live path disabled); a family-target connection is validated but the baseline builds job-line targets only; Atlas, graph store and CV rewriting are not built.
+
+**Persistence proposal (needs separate explicit approval, nothing written):** `connection_reviews(user_id, id, fact_ids JSON via connection_facts, job_id, quote, skill_key, relation, status, content, basis_profile_key, basis_profile_revision, basis_review_revision, created_at)` with PK `(user_id, id)`, composite FKs to `career_facts` and `jobs` ON DELETE CASCADE, plus `connection_facts(user_id, connection_id, fact_id)` composite FKs; included in export, reset and backup; stale computed on read.
+
+Next: durable connection review if approved, then S4 growth plan, then S5.

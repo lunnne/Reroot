@@ -380,3 +380,9 @@ footer {
   width: 100%;
   max-width: 100%;
 }
+
+/* Connections: evidence chain and side-by-side navigation */
+.split { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; }
+.chain { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; gap: 0.5rem; }
+.chain blockquote { margin: 0.25rem 0 0; padding-left: 0.75rem; border-left: 3px solid currentColor; overflow-wrap: anywhere; }
+.chain cite, .chain small, .record blockquote small { display: block; font-style: normal; }

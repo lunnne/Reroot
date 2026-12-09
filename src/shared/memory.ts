@@ -36,7 +36,7 @@ export const reviewDecisions = ['confirmed', 'corrected', 'rejected'] as const;
 
 /** The key that decides whether a stored review hides a proposal. Same on server and client. */
 /** Short non-cryptographic fingerprint (cyrb53) of the cited evidence set. An identity key, not a secret. */
-function evidenceTag(ids: readonly string[]) {
+export function evidenceTag(ids: readonly string[]) {
   let h1 = 0xdeadbeef;
   let h2 = 0x41c6ce57;
   for (const ch of [...ids].sort().join(',')) {
