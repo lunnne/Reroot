@@ -5,6 +5,7 @@ import {
   DEFAULT_BRIEFING_SCHEDULE,
 } from './briefing-schedule';
 import { draftFields, draftSchema, draftSlot } from './preparation';
+import { identityBasis, identityItem } from './identity';
 import {
   growthScope,
   learningDetails,
@@ -153,6 +154,16 @@ export const commandSchema = z.discriminatedUnion('action', [
     fact: factInput,
   }),
   z.strictObject({ action: z.literal('remove'), id }),
+  // The owner's explicit review of one proposed identity item. The server re-checks the item
+  // against the owner's current records and stores only the owner's own wording.
+  z.strictObject({
+    action: z.literal('identity_confirm'),
+    item: identityItem,
+    basis: identityBasis.pick({ profileKey: true, profileRevision: true }),
+    kind: z.enum(kinds),
+    text: z.string().trim().min(1).max(2000),
+    reviewed: z.literal(true),
+  }),
   z.strictObject({
     action: z.literal('turn'),
     question: z.string().min(1).max(500),

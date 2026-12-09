@@ -352,3 +352,31 @@ footer {
     scroll-behavior: auto !important;
   }
 }
+
+/* Identity review: status is shown by text, a marker and the border style, never by colour alone. */
+.identity-card {
+  border-left: 4px solid var(--forest);
+  padding-left: 1rem;
+  margin-block: 1rem;
+}
+.identity-interpretation {
+  border-left-style: dashed;
+}
+.identity-aspiration {
+  border-left-style: dotted;
+}
+.identity-unknown {
+  border-left-style: double;
+  border-left-width: 6px;
+}
+.identity-card blockquote {
+  margin-inline: 0;
+  padding-left: 0.8rem;
+  border-left: 2px solid var(--rule-soft);
+  white-space: pre-wrap;
+}
+.identity-card textarea,
+.identity-card select {
+  width: 100%;
+  max-width: 100%;
+}

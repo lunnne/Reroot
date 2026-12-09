@@ -111,7 +111,11 @@ type Json = Record<string, unknown>;
  * (docs/AI_READINESS.md). A schema the API rejects would leave a held reservation.
  */
 export function strictSchema(task: keyof typeof outputs): Json {
-  const schema = z.toJSONSchema(outputs[task], { target: 'draft-7' }) as Json;
+  return wireSchema(outputs[task]);
+}
+/** The strict-mode wire form of any Zod schema: see strictSchema for what is removed and why. */
+export function wireSchema(type: z.ZodType): Json {
+  const schema = z.toJSONSchema(type, { target: 'draft-7' }) as Json;
   delete schema.$schema;
   const strip = (node: unknown): void => {
     if (Array.isArray(node)) return node.forEach(strip);
@@ -119,7 +123,7 @@ export function strictSchema(task: keyof typeof outputs): Json {
     const o = node as Json;
     delete o.minLength;
     delete o.maxLength;
-    if (o.format === 'uuid') delete o.pattern;
+    delete o.pattern;
     Object.values(o).forEach(strip);
   };
   strip(schema);

@@ -161,3 +161,27 @@ Audit result in one line: infrastructure is largely complete, user-value complet
 Verification: documentation checks only (relative links resolve, feature IDs consistent, no stray escapes). No code changed, so typecheck, lint and unit tests were not re-run for this change; CI runs the full suite. Not verified: any claim about live behavior, quality or the owner's real use.
 
 Tradeoffs and blockers: semantic quality needs human and live evaluation that costs money and needs the owner's approval (smoke first: at most 2 synthetic requests, USD 0.50); every slice that adds a table needs a migration the owner approves; the PDF method is decided in S5 (browser print preferred so no document text leaves the device). Recommended next issue: **S1 Deep Identity Intelligence, offline contracts and validators**; if the owner needs a usable application sooner, S5-lite (a CV and letter from existing confirmed facts) first.
+
+## Milestone 6B — Deep Identity Intelligence, offline (branch `feature/deep-identity`, issue #30)
+
+Branch from main after PR #29. **No migration, paid or live call, credential, remote resource or deployment.** Issue #1's real-owner gates stay in force (the legacy issue is deleted, the gates are not).
+
+Delivered and verified offline:
+- **Contracts** ([src/shared/identity.ts](src/shared/identity.ts), `identity-v1`): `EvidenceProbe` (one missing dimension, a Korean question and purpose, a reference to an owned fact) and `IdentityProposal` (items with status observed, interpretation, aspiration or unknown, exact quote, cited confirmed fact IDs, skill key, explanation, limitation, follow-up; pinned to the profile key and revision). Flat schema with nullable fields so it is strict-mode compatible.
+- **Adaptive probe planner** `planProbe`: situation, action, outcome, tool and language for experiences; constraint for mandatory or preferred conditions; interest for exploration. It finishes a started experience first, never repeats a question, treats a skip as a decision, re-asks after a fact is reworded and keeps the earlier generic question list as the fallback. Coverage is derived from stored turns, so nothing new is persisted.
+- **Mechanical validation** `checkIdentityItem` / `reviewProposal`: quote must be a verbatim substring of an owned source; fact IDs must be owned and confirmed (an aspiration never counts as evidence); contact details and URLs, sensitive terms, unsupported numbers, titles and credentials are rejected; instruction-like source text is rejected and kept out of any model input; stale or duplicate proposals are refused as a whole.
+- **Owner review command** `identity_confirm` (revision-checked, [src/worker/journal.ts](src/worker/journal.ts)): re-validates against current records and stores only the owner's own wording plus the source quote as an ordinary `fact`. Unknown is never confirmable; an aspiration is stored as mode `explore` with an interest-type kind. Model or rule prose (explanation, limitation, skill label) is never stored.
+- **AI path, hard-disabled** ([src/worker/identity-ai.ts](src/worker/identity-ai.ts)): versioned prompt `identity-proposal-v1`, strict wire schema, request builder that is never sent, answer reader that validates fixture or model output like any other. No environment switch, no fetch, no key, no budget use. `requestIdentityProposal` always rejects with `IDENTITY_LIVE_DISABLED`.
+- **UI** (Interview page, [src/web/Identity.tsx](src/web/Identity.tsx)): planned question with its purpose, then for the chosen answer an original-quote card per candidate, labelled by text, a marker and border style (fact, interpretation, aspiration, unknown), with reason and limit, an editable owner wording, confirm or correct-and-save, and reject. Candidates come from the free rules path and say they are keyword rules, not AI analysis.
+
+Verification: see [TEST_REPORT.md](docs/TEST_REPORT.md) Milestone 6B.
+
+**Not delivered, disclosed gaps (a migration needs owner approval):**
+1. The four-way status and probe metadata are not persisted. A confirmed item becomes a normal fact, so its status survives only as its mode, and its structured limitation and evidence link survive only in the quote and the owner's text.
+2. Reject is session-local; a rejected interpretation can reappear after a reload.
+3. No live semantic quality was measured. Fixtures are hand-written test data, not model output.
+4. The checks are mechanical. They do not catch an invented tool name, a paraphrased invention, or inflation without a title word (for example "leadership"); these are tested as documented limits that need a human.
+
+**Minimal schema proposed for approval (not written):** one table `identity_reviews(user_id, id, content JSON, PRIMARY KEY(user_id,id))` holding the item, its status, the decision (confirmed, corrected, rejected), the resulting fact ID and the profile revision; added to `CONTENT_TABLES` for export, reset and backup, with a composite foreign key on `(user_id, fact_id)`. This would persist rejections and the evidence link.
+
+Recommended next issue: **S2 Market requirement and role intelligence**, or **S5-lite** (a CV and letter from confirmed facts) if a usable application is needed sooner. The schema above can ride along with whichever slice needs it, after approval. Do not merge or deploy without the owner's instruction.

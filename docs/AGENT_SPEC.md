@@ -98,3 +98,7 @@ Storage when the slice starts is plain relational rows with composite owner fore
 
 ## 9. Prompts and live use
 Each new model task gets its own versioned prompt, strict schema and offline fixtures **before** any live call, goes through the same budget guard, `store: false` and one-reservation-per-request rules (section 2 and [AI_READINESS.md](AI_READINESS.md)), and is disabled until the owner approves a live evaluation. The first live step is the smoke protocol ([AI_LIVE_SMOKE_PROTOCOL.md](AI_LIVE_SMOKE_PROTOCOL.md): at most 2 synthetic requests, USD 0.50); semantic quality is judged by humans on fictional cross-domain cases ([EVALUATION.md](EVALUATION.md) section 7), not by schema validity.
+
+## C1 implementation status (Milestone 6B)
+
+`EvidenceProbe` and `IdentityProposal` are implemented offline as `identity-v1` in `src/shared/identity.ts`; the prompt `identity-proposal-v1` and a strict schema exist in `src/worker/identity-ai.ts` behind a constant that is false. What is code and what is not: coverage and the next question are deterministic; mechanical checks (verbatim quote, ownership, confirmation, contact, sensitive terms, numbers, titles, credentials, instruction-like text) are deterministic and heuristic; whether an interpretation is true is a human decision. Nothing is persisted except through the owner's `identity_confirm`, which stores the owner's own wording and the source quote as a normal fact. Persistence of the four-way status needs an approved migration (see PROGRESS.md).

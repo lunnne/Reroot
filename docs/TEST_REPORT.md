@@ -218,3 +218,19 @@ Host: Windows, Node.js 22.23.2. No network, key, hosted resource or real data wa
 | `npx wrangler d1 migrations apply DB --local --persist-to private/demo-state`, then `npm run db:backup` backup, restore, overwrite attempt and remote attempt on a synthetic row set | Backup and restore verified (integrity ok, 0 foreign-key violations, 8 migrations, ledger 1 row / 250000 micro-USD held); the second restore was refused ("never overwritten"); the remote target was refused. Demo files were deleted afterwards. |
 
 Foundation Playwright (`npx playwright test`, same port) passed 7 of 7. Not run: `npm run verify` locally (CI), hosted Access, hosted D1, real deletion, any live AI call. Windows file locking can block a backup while a process holds the state file.
+
+## Milestone 6B — Deep Identity Intelligence, 2026-12-09
+
+Host: Windows, Node.js 22. Branch `feature/deep-identity`. Synthetic, fictional data; no key, no network call to any model API, no price.
+
+| Command | Observed result |
+|---|---|
+| `npx tsc --noEmit` and `npx eslint src tests` | Clean. |
+| `npx vitest run` | 391 passed, 2 skipped (opt-in network tests). New: `identity.test.ts` 57 (validator per synthetic case, review and staleness, shape rules, aspiration never evidence, source hygiene, planner, rule candidates, confirmation mapping) and `identity-confirm.test.ts` 16 (route boundary, adapter, fallback). |
+| `npx vite build` | Built. |
+| `npx playwright test --config playwright.journal.config.ts` | 15 passed, including the new `y-identity.spec.ts` (question, original quote, correct-and-save, reject stores nothing, skip, no horizontal overflow at 390 px, keyboard order) and `z-data-reset.spec.ts`. |
+| `npx playwright test` (foundation) | 7 passed. |
+
+Mechanical result on five synthetic cases (A restaurant trainer to onboarding, B inventory and vendor orders to operations, C personal automation to process improvement, D thin profile, E keyword bait): every expected accept and reject matches, with the rejection codes asserted. Two items that a human must refuse (an invented tool name, a leadership claim from a shop job) pass mechanically and are asserted as such. Multilingual quotes (English, German, Korean) are preserved verbatim. This is a contract test, not a quality measurement: no claim is made about live semantic quality.
+
+Not run: any live AI call, hosted Access, staging, human evaluation on real data, `npm run verify` locally (CI). The legacy journey in `journal.spec.ts` still passes unchanged, so the earlier interview path and the old answer-as-fact button remain available.

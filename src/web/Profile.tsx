@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { factInput, kinds, modes } from '../shared/journal';
 import type { Fact } from '../shared/journal';
 import { nextQuestion } from '../shared/analysis';
+import { dimensionKo, planProbe } from '../shared/identity';
+import { IdentityReview } from './Identity';
 import { readCV } from './cv-file';
 import { labels, modesKo, request, type PanelProps } from './client';
 
@@ -231,10 +233,16 @@ export function Profile({ state, run, save, focusEvidence }: PanelProps & { focu
   );
 }
 
-export function Interview({ state, save, run }: PanelProps) {
+export function Interview({ state, save, run, refresh }: PanelProps) {
   const [custom, setCustom] = useState(''),
-    [answer, setAnswer] = useState('');
-  const question = custom || nextQuestion(state.facts, state.turns);
+    [answer, setAnswer] = useState(''),
+    [picked, pick] = useState<string>();
+  const plan = planProbe(state.facts, state.turns);
+  const probe = plan.kind === 'probe' ? plan.probe : undefined;
+  // Planned, fact-based question first; the earlier generic question list is the fallback.
+  const question = custom || probe?.question || nextQuestion(state.facts, state.turns);
+  const answered = state.turns.filter((t) => !t.skipped && t.answer.trim());
+  const reviewTurn = picked ?? answered[answered.length - 1]?.id;
   const record = (skipped: boolean) =>
     run(async () => {
       if (!question) return;
@@ -250,6 +258,18 @@ export function Interview({ state, save, run }: PanelProps) {
           {question ? (
             <>
               <h2>{question}</h2>
+              {!custom && probe && probe.question === question && (
+                <p>
+                  <small>
+                    {dimensionKo[probe.dimension]} · {probe.purpose} 모르면 건너뛰어도 됩니다.
+                  </small>
+                </p>
+              )}
+              {!state.facts.length && (
+                <p>
+                  <small>먼저 근무 이력이나 프로젝트를 한 가지 기록하면 그 경험에 맞춘 질문을 드립니다.</small>
+                </p>
+              )}
               <label>
                 내 답변
                 <textarea
@@ -266,6 +286,11 @@ export function Interview({ state, save, run }: PanelProps) {
           ) : (
             <p>현재 준비된 질문을 마쳤습니다.</p>
           )}
+          <IdentityReview
+            {...{ state, save, run, refresh }}
+            turnId={reviewTurn}
+            ask={setCustom}
+          />
           <button
             disabled={!state.usage.aiConfigured}
             onClick={() =>
@@ -288,6 +313,11 @@ export function Interview({ state, save, run }: PanelProps) {
             <div key={t.id} className="record">
               <strong>{t.question}</strong>
               <p>{t.skipped ? '건너뜀' : t.answer}</p>
+              {!t.skipped && (
+                <button aria-pressed={reviewTurn === t.id} onClick={() => pick(t.id)}>
+                  이 답변의 후보 검토
+                </button>
+              )}{' '}
               {!t.skipped &&
                 !state.facts.some(
                   (f) => f.source === 'interview' && f.quote === t.answer,

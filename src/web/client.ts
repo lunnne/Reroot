@@ -69,6 +69,11 @@ const errors: Record<string, string> = {
   BRIEFING_WORKFLOW_UNAVAILABLE: '로컬 Workflow를 확인할 수 없습니다. 저장 지점부터 수동으로 재개할 수 있습니다.',
   INVALID_INPUT: '입력 길이와 형식을 확인하세요.',
   SPLIT_REQUIREMENTS: '원문을 요건별 줄로 나누어 입력하세요.',
+  IDENTITY_STALE: '프로필이 바뀌어 이 후보는 더 이상 유효하지 않습니다. 새로고침 후 다시 검토하세요.',
+  INVALID_IDENTITY: '원문 또는 근거를 확인할 수 없어 저장하지 않았습니다.',
+  IDENTITY_NOT_CONFIRMABLE: '아직 모르는 항목은 저장할 수 없습니다. 질문에 먼저 답해 주세요.',
+  ALREADY_CONFIRMED: '이미 같은 내용을 확인해 저장했습니다.',
+  IDENTITY_LIVE_DISABLED: 'AI 후보 생성은 아직 사용할 수 없습니다. 규칙 기반 후보만 제공합니다.',
 };
 export function errorMessage(code: string) {
   return errors[code] ?? '출처에서 결과를 가져오지 못했습니다. (' + code + ')';

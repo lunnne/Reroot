@@ -13,7 +13,7 @@ Infrastructure completeness (private workspace, owner scoping, budget guard, bac
 ## Summary table
 | Cap. | Status | One line |
 |---|---|---|
-| C1 Deep Identity Intelligence | Partial | Confirmed facts, local CV import and a fixed Korean question list exist; adaptive probing, four-way evidence status and implicit-skill discovery do not |
+| C1 Deep Identity Intelligence | Partial (offline slice delivered) | Adaptive probe planner, four-way proposal contract, mechanical validators and an owner confirm, correct and reject path exist offline (Milestone 6B); status and rejections are not persisted, the AI path is disabled and live semantic quality is unmeasured. |
 | C2 Market Intelligence | Partial (thin) | Manual and permitted provider listings, exact quotes and source status exist; no role families, normalization or cross-job role statistics |
 | C3 Connecting the Dots | Partial | Owner-linked requirement→evidence reviews and keyword suggestions exist; no typed evidence→skill→requirement→role→selling-point chain |
 | C4 Bidirectional Navigation | Partial / Missing | Forward-style shortlist of owner-recorded jobs exists; backward (target role → requirements → gaps → plan) is missing |
@@ -23,6 +23,8 @@ Infrastructure completeness (private workspace, owner scoping, budget guard, bac
 | C8 Ongoing Career Agent | Partial | Manual briefing and a local-simulated schedule exist; production scheduler and live discovery are inactive by design; feedback is a note |
 
 ## C1 Deep Identity Intelligence — Partial
+
+**Update, Milestone 6B (offline):** an adaptive probe planner, the four-way `IdentityProposal` contract, mechanical validators and an owner confirm, correct and reject path now exist with tests. Still open: persistence of status and rejections (needs an approved migration), a live model path (hard-disabled), and any measured semantic quality.
 **Implemented and verified offline:** typed facts (17 kinds; modes fact, mandatory, preferred, explore) with provenance `manual | cv | interview` (`src/shared/journal.ts`); confirmation before anything is a fact; local text and PDF extraction before ingestion (`src/web/cv-file.ts`); an AI CV-classification task that must return verbatim quotes and no contact details (`src/worker/ai.ts`, mocked transport only); an AI interview task that returns one follow-up; skipped and answered turns persist and are not repeated; stale handling when facts change.
 **Gaps:**
 - The default interview is a **fixed list** of Korean questions (`nextQuestion` in `src/shared/analysis.ts`): one per employment, project or achievement fact ("what problem did you solve and what result"), then four generic prompts. It does not look for a missing situation, action, outcome or constraint, and is not adaptive. The AI interview task is the only adaptive path and has never run live.
