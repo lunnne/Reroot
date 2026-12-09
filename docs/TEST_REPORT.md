@@ -278,3 +278,7 @@ Local, synthetic data: `npx tsc --noEmit` clean; `npx eslint .` clean; `npx vite
 Mechanical checks only: no live model, no semantic-quality claim.
 
 Not run: remote migration, deployment, live or paid calls, real owner data.
+
+## Milestone 6D persistence — issue #41, 2026-12-09
+
+Local, synthetic, Linux: `npm run typecheck` clean; `npm run lint` clean; `npx vitest run` 581 passed / 2 skipped; `npm run db:migrate:local` ok through 0011; `npm run build` ok; Playwright `playwright.config.ts` 7 passed and `playwright.journal.config.ts` 22 passed (pre-installed Chromium through a temporary config, not committed). Windows/Ubuntu CI not yet run.

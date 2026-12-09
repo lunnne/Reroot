@@ -5,6 +5,8 @@ import {
   MAX_CONNECTION_FACTS,
   checkConnection,
   evidenceOf,
+  jobTargetBasis,
+  CONNECTION_RULES,
   lineTarget,
   relations,
   strengths,
@@ -132,14 +134,16 @@ export function readConnectionAnswer(raw: unknown, state: ConnectionState, pinne
     });
     // A foreign, unconfirmed or non-evidence fact gets its precise code from the validator below.
     const evidence = refs.filter((r): r is NonNullable<typeof r> => !!r);
+    const target = jobTargetBasis(state, item.jobId, item.quote);
     const candidate = {
       id: '',
       version: CONNECTION_VERSION,
       evidence: refs.every(Boolean)
         ? evidence
-        : item.factIds.map((factId, i) => refs[i] ?? { factId, source: 'manual', chain: 'none', reviewId: null }),
+        : item.factIds.map((factId, i) => refs[i] ?? { factId, source: 'manual', chain: 'none', reviewId: null, fingerprint: 'x' }),
       skillKey: item.skillKey,
       skillLabel: item.skillLabel,
+      skillSource: target?.line.by ?? 'rule',
       target: { kind: 'job', jobId: item.jobId, quote: item.quote },
       roleFamilyId: null,
       relation: item.relation,
@@ -151,7 +155,13 @@ export function readConnectionAnswer(raw: unknown, state: ConnectionState, pinne
       sellingPoint: item.sellingPoint,
       origin: 'model',
       status: 'proposed',
-      basis: { profileKey: state.profileKey, profileRevision: state.profileRevision, reviewRevision: job.reviewRevision ?? 0 },
+      basis: target?.basis ?? {
+        profileKey: state.profileKey,
+        profileRevision: state.profileRevision,
+        ruleVersion: CONNECTION_RULES,
+        targets: [{ jobId: item.jobId, quote: item.quote, reviewRevision: job.reviewRevision ?? 0, label: '' }],
+        family: null,
+      },
     };
     const key = [item.jobId, item.quote, item.skillKey, ...[...item.factIds].sort()].join('\u0001');
     if (seen.has(key)) {

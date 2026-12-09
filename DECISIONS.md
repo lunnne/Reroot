@@ -251,3 +251,7 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | Model path prepared, constant-disabled, answers are proposals validated by the same `checkConnection` | Same pattern as market-ai; mechanical consistency is proven, semantic truth is not. |
 | Owner state in the backward view comes only from the owner's job reviews; the rule hypothesis is shown beside it | A hypothesis must not raise a met/partial state. |
 | Connections section sits on the 성장 탐색 page, not a new nav entry | Keeps existing navigation tests and layout stable. |
+
+## Durable Connection Memory — migration 0011 approval (issue #41)
+
+The owner explicitly approved migration 0011 (`connection_reviews`, `connection_facts`, plus a target table) for **local and test databases only**. Remote or production application remains unapproved. Only the owner's decision (confirm / correct / reject) is stored; proposals are recomputed and a stored decision is trusted only while it validates against current records. Prior migrations 0009/0010 are unchanged. Rationale: S4 growth planning must consume only owner-reviewed connections, not rule/model hypotheses.
