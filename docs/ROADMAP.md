@@ -85,3 +85,5 @@ The default order is S1 → S2 → S3 → S4 → S5 → S6 → S7 → S8 → S9.
 ## S2 status (Milestone 6C, 2026-12-09)
 
 **Delivered offline:** criteria 1 to 4 and 7, 8 as a computation and preview (distinct counts with denominator and date range, examples only under five jobs, role-level and single-vacancy views separate, nothing implies freshness, no new provider call), plus the bilingual term mapping and owner correction in a session-local preview. **Partial:** criterion 5 (equivalent German and English wording maps to one key for the twelve catalog concepts; owner correction is not persisted). **Pending, needs the owner:** durable role families, observations and terms (one migration, together with `identity_reviews`; proposal in DATA_SCHEMA.md), and live semantic extraction quality. Next recommended: the approved persistence slice, then S3.
+
+**Delivered (issue #34):** the approved persistence slice for S1 and S2 (migration 0009, local/test only), with export, reset, backup/restore and a reload journey. Remaining: owner approval before applying 0009 remotely; S3 next.

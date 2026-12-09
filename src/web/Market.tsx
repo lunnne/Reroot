@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CATALOG,
   adjacentFamilies,
@@ -19,12 +19,13 @@ import {
   type Kind,
   type RoleFamily,
 } from '../shared/market';
+import { toCorrections, toRoleFamily, type MarketFamilyRow, type MarketObservationInput } from '../shared/memory';
 import type { PanelProps } from './client';
 
 /**
  * Role-family sample, requirement labels and a search-plan preview. Everything here is
- * computed in the browser from jobs the owner already saved. Corrections and term choices
- * live only in this visit: nothing is stored until a migration is approved.
+ * computed in the browser from jobs the owner already saved. The owner can save a family
+ * (name, terms, sample, own corrections) and reopen it; the summary itself is never stored.
  */
 const relationKo = { current: '현재 직무', target: '목표 직무', adjacent: '인접 직무', exploratory: '탐색(가설)' };
 const kindKo: Record<Kind, string> = { mandatory: '필수', preferred: '우대', responsibility: '담당 업무', unclear: '미분류' };
@@ -47,6 +48,9 @@ const proposalKo = {
 };
 const dateFmt = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Europe/Berlin', dateStyle: 'medium' });
 const count = (n: number | null) => (n === null ? '표시 안 함' : String(n));
+
+const sign = (f: RoleFamily, sel: ReadonlySet<string>, fix: Corrections) =>
+  JSON.stringify([f, [...sel].sort(), [...fix].sort(([a], [b]) => (a < b ? -1 : 1))]);
 
 function Line({
   jobId,
@@ -135,11 +139,44 @@ function Line({
   );
 }
 
-export function Market({ state }: Pick<PanelProps, 'state'>) {
+export function Market({ state, save, run }: PanelProps) {
   const [family, setFamily] = useState<RoleFamily>(() => familyFromConcept('onboarding-training', 'target')!);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [corrections, setCorrections] = useState<Corrections>(new Map());
   const [newTerm, setNewTerm] = useState('');
+  const [savedId, setSavedId] = useState<string | undefined>();
+  const [baseline, setBaseline] = useState<string | undefined>();
+  const [pending, setPending] = useState<string | undefined>();
+  const [generation, setGeneration] = useState(0);
+  const signature = sign(family, selected, corrections);
+  const saved = state.marketFamilies.find((f) => f.id === savedId);
+  const dirty = baseline === undefined ? selected.size > 0 || corrections.size > 0 : signature !== baseline;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  // After a first save the server has issued the ID: find the family by its name.
+  useEffect(() => {
+    if (!pending) return;
+    const row = state.marketFamilies.find((f) => f.name === pending);
+    if (row) {
+      setSavedId(row.id);
+      setPending(undefined);
+    }
+  }, [pending, state.marketFamilies]);
+  const open = (row: MarketFamilyRow) => {
+    if (dirty && !window.confirm('저장하지 않은 변경이 있습니다. 버리고 저장된 직무군을 열까요?')) return;
+    const next = toRoleFamily(row);
+    const nextSelected = new Set(row.sampleJobIds);
+    setFamily(next);
+    setSelected(nextSelected);
+    setCorrections(toCorrections(row));
+    setSavedId(row.id);
+    setGeneration((g) => g + 1);
+    setBaseline(sign(next, nextSelected, toCorrections(row)));
+  };
   const sample = { jobs: state.jobs, profileKey: state.profileKey, profileRevision: state.profileRevision };
   const summary = useMemo(() => summarize(sample, selected, family, corrections), [state, selected, family, corrections]);
   const plan = useMemo(() => buildSearchPlan(family, state.facts), [family, state.facts]);
@@ -155,6 +192,34 @@ export function Market({ state }: Pick<PanelProps, 'state'>) {
       for (const [k, v] of next) if (v === null) copy.delete(k); else copy.set(k, v);
       return copy;
     });
+  const storedObservations = (): MarketObservationInput[] =>
+    [...corrections].flatMap(([id, fix]) => {
+      const cut = id.indexOf('\n');
+      const jobId = id.slice(0, cut);
+      const quote = id.slice(cut + 1);
+      const req = state.jobs.find((j) => j.id === jobId)?.requirements.find((r) => r.quote === quote);
+      if (!selected.has(jobId) || !req) return [];
+      const skill = fix.category === 'skill' && !fix.ignore;
+      return [{
+        jobId, quote, kind: fix.ignore ? req.kind : (fix.kind ?? req.kind),
+        category: fix.ignore ? 'unclear' : fix.category,
+        skillKey: skill ? fix.skillKey : null, skillLabel: skill ? fix.skillLabel : null,
+        origin: 'owner', confirmed: true, ignored: !!fix.ignore,
+      }];
+    });
+  const saveFamily = () => {
+    const stored = savedId && state.marketFamilies.some((f) => f.id === savedId) ? savedId : undefined;
+    if (!stored) setPending(family.name);
+    run(async () => {
+      await save({
+        action: 'market_family_save', ...(stored ? { id: stored } : {}),
+        name: family.name, relation: family.relation, conceptKeys: family.conceptKeys, terms: family.terms,
+        sampleJobIds: [...selected], observations: storedObservations(),
+        basis: { profileKey: state.profileKey, profileRevision: state.profileRevision },
+      });
+      setBaseline(signature);
+    });
+  };
   const choices = CATALOG.filter((c) => c.roles.en.length);
   const dates = summary.dates;
   return (
@@ -163,13 +228,33 @@ export function Market({ state }: Pick<PanelProps, 'state'>) {
       <p>
         <small>
           직접 고른 저장 공고만으로 만든 표본이며 독일 전체 시장이 아닙니다. 단어가 일치한 규칙 제안이고,
-          “직접 확인함”으로 표시한 것만 내가 확인한 값입니다. 이 화면의 수정은 이번 방문에서만 유지되며
-          아직 저장되지 않습니다.
+          “직접 확인함”으로 표시한 것만 내가 확인한 값입니다. 저장한 직무군은 다시 열 수 있고,
+          “직무군 저장”을 누르기 전에는 저장되지 않습니다.
         </small>
       </p>
 
       <details>
       <summary>표본 고르기, 요건 문장 검토, 검색어 계획 열기</summary>
+      <h3>저장된 직무군</h3>
+      {!state.marketFamilies.length && <p>저장된 직무군이 없습니다.</p>}
+      <ul>
+        {state.marketFamilies.map((row) => {
+          const stale = row.observations.filter((o) => o.stale).length;
+          return (
+            <li key={row.id} className="record">
+              <strong>{row.name}</strong> <small>· {relationKo[row.relation]} · 표본 {row.sampleJobIds.length}건 · 직접 확인 {row.observations.filter((o) => !o.stale).length}개</small>
+              {stale > 0 && <p role="status">공고 검토가 바뀐 확인 {stale}개는 집계에서 제외했습니다.</p>}
+              <button type="button" onClick={() => open(row)}>열기</button>{' '}
+              {stale > 0 && <button type="button" onClick={() => run(() => save({ action: 'market_revalidate', id: row.id }))}>다시 확인(남은 문장만 유지)</button>}{' '}
+              <button type="button" onClick={() => { if (window.confirm('이 직무군과 저장된 표본·확인을 삭제할까요? 되돌릴 수 없습니다.')) { if (savedId === row.id) { setSavedId(undefined); setBaseline(undefined); } run(() => save({ action: 'market_family_delete', id: row.id })); } }}>삭제</button>
+            </li>
+          );
+        })}
+      </ul>
+      <p role="status">
+        {dirty ? '저장하지 않은 변경이 있습니다.' : saved ? '저장된 상태입니다: ' + saved.name : '저장된 직무군과 연결되지 않았습니다.'}
+      </p>
+      <button type="button" disabled={!dirty && !!saved} onClick={saveFamily}>직무군 저장</button>
       <label>
         직무군
         <select
@@ -293,9 +378,9 @@ export function Market({ state }: Pick<PanelProps, 'state'>) {
             </>
           )}
           <h3>요건 문장 검토</h3>
-          <p><small>원문은 그대로 두고 분류만 바꿉니다. 분류 변경은 이번 방문에서만 유지됩니다.</small></p>
+          <p><small>원문은 그대로 두고 분류만 바꿉니다. 직무군을 저장해야 분류가 남습니다.</small></p>
           {lines.map((o) => (
-            <Line key={correctionId(o.jobId, o.quote)} jobId={o.jobId} quote={o.quote} kind={o.kind} corrections={corrections} set={merge} />
+            <Line key={generation + correctionId(o.jobId, o.quote)} jobId={o.jobId} quote={o.quote} kind={o.kind} corrections={corrections} set={merge} />
           ))}
         </>
       )}

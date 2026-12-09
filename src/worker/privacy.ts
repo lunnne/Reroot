@@ -10,6 +10,12 @@ import { z } from 'zod';
 
 /** Personal content. Exported, then removed by a reset. Order is dependency order for deletion. */
 export const CONTENT_TABLES = [
+  // Memory tables first: they reference opportunities and career_facts, which are deleted last.
+  'market_observations',
+  'market_sample_jobs',
+  'market_terms',
+  'market_role_families',
+  'identity_reviews',
   'application_drafts',
   'learning_tasks',
   'growth_scope',
@@ -39,7 +45,7 @@ export const resetEnvelope = z.strictObject({
   confirm: z.literal(RESET_PHRASE),
 });
 
-const JSON_COLUMNS = new Set(['content', 'labels', 'terms', 'evidence_ids']);
+const JSON_COLUMNS = new Set(['content', 'labels', 'terms', 'evidence_ids', 'concept_keys']);
 // cache_key is an internal digest of the request and carries no information for the owner.
 const OMITTED_COLUMNS = new Set(['user_id', 'cache_key']);
 

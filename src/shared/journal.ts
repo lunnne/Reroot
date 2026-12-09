@@ -7,6 +7,15 @@ import {
 import { draftFields, draftSchema, draftSlot } from './preparation';
 import { identityBasis, identityItem } from './identity';
 import {
+  identityClear,
+  identityReject,
+  identityReviewRow,
+  marketFamilyDelete,
+  marketFamilyRow,
+  marketFamilySave,
+  marketRevalidate,
+} from './memory';
+import {
   growthScope,
   learningDetails,
   learningFields,
@@ -137,6 +146,8 @@ export const journalSchema = z.object({
   drafts: z.array(draftSchema).default([]),
   briefingSchedule: briefingSchedule.default(DEFAULT_BRIEFING_SCHEDULE),
   growthScope: z.array(growthScope).default([]),
+  identityReviews: z.array(identityReviewRow).default([]),
+  marketFamilies: z.array(marketFamilyRow).default([]),
   learningTasks: z.array(learningTask).default([]),
   insights: insightSchema,
   usage: z.object({
@@ -164,6 +175,11 @@ export const commandSchema = z.discriminatedUnion('action', [
     text: z.string().trim().min(1).max(2000),
     reviewed: z.literal(true),
   }),
+  identityReject,
+  identityClear,
+  marketFamilySave,
+  marketFamilyDelete,
+  marketRevalidate,
   z.strictObject({
     action: z.literal('turn'),
     question: z.string().min(1).max(500),

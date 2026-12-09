@@ -27,6 +27,19 @@ import {
 } from './briefing-schedule';
 import { extractLines, initialInsights } from '../shared/analysis';
 import { checkIdentityItem, factFromConfirmation } from '../shared/identity';
+import {
+  MEMORY_ACTIONS,
+  assertNotConfirmed,
+  identityReviewStatement,
+  identityReviewsSQL,
+  marketFamiliesSQL,
+  marketObservationsSQL,
+  marketSampleSQL,
+  marketTermsSQL,
+  memoryStatements,
+  readIdentityReviews,
+  readMarketFamilies,
+} from './memory';
 import { applicationSchema, validateApplication } from '../shared/applications';
 import {
   DRAFT_VERSION,
@@ -117,8 +130,16 @@ export async function loadJournal(
     growthScopeSQL,
     learningTasksSQL,
     scheduleSQL,
+    identityReviewsSQL,
+    marketFamiliesSQL,
+    marketTermsSQL,
+    marketSampleSQL,
+    marketObservationsSQL,
   ];
-  const [rev, facts, turns, jobs, insights, usage, apps, drafts, scope, tasks, schedule] =
+  const [
+    rev, facts, turns, jobs, insights, usage, apps, drafts, scope, tasks, schedule,
+    reviewRows, familyRows, termRows, sampleRows, observationRows,
+  ] =
     await db.batch<Record<string, unknown>>(
       queries.map((q) => db.prepare(q).bind(user)),
     );
@@ -130,6 +151,7 @@ export async function loadJournal(
     .parse(rev!.results[0]?.profile_revision);
   const applications = readApplications(apps!.results);
   const opportunities = readRows(jobs!.results, jobSchema);
+  const turnList = readRows(turns!.results, turnSchema);
   const jobsById = new Map(opportunities.map((job) => [job.id, job]));
   const jobsByApplication = new Map(
     applications.map((a) => [a.id, jobsById.get(a.jobId)]),
@@ -139,8 +161,22 @@ export async function loadJournal(
     revision: rev!.results[0]?.n,
     facts: profile,
     profileKey,
-    turns: readRows(turns!.results, turnSchema),
+    turns: turnList,
     jobs: opportunities,
+    identityReviews: await readIdentityReviews(
+      reviewRows!.results,
+      profile,
+      turnList,
+      profileKey,
+      profileRevision,
+    ),
+    marketFamilies: readMarketFamilies(
+      familyRows!.results,
+      termRows!.results,
+      sampleRows!.results,
+      observationRows!.results,
+      opportunities,
+    ),
     applications,
     growthScope: readGrowthScope(scope!.results),
     learningTasks: readLearningTasks(tasks!.results),
@@ -175,15 +211,18 @@ function bump(
     )
     .bind(user, revision + 1, Number(profileEdit));
 }
-type StoredCommand = Exclude<Command, { action: 'identity_confirm' }>;
+type MemoryCommand = Extract<Command, { action: 'identity_reject' | 'identity_review_clear' | 'market_family_save' | 'market_family_delete' | 'market_revalidate' }>;
+type StoredCommand = Exclude<Command, { action: 'identity_confirm' } | MemoryCommand>;
 /**
  * Turns an owner-reviewed identity item into the existing `fact` command, or refuses.
  * Nothing the model or the rules wrote is stored except through the owner's own text.
  */
-function resolveIdentity(
+async function resolveIdentity(
   cmd: Extract<Command, { action: 'identity_confirm' }>,
   state: Journal,
-): StoredCommand {
+  db: D1Database,
+  user: string,
+) {
   if (
     cmd.basis.profileKey !== state.profileKey ||
     cmd.basis.profileRevision !== state.profileRevision
@@ -203,13 +242,31 @@ function resolveIdentity(
     )
   )
     throw new ServiceIssue('ALREADY_CONFIRMED', 409);
-  return { action: 'fact', fact: made.fact };
+  // A current review that already settled this exact proposal blocks a second fact.
+  assertNotConfirmed(state, verdict.item);
+  const factId = crypto.randomUUID();
+  // Editing the owner's own sentence is a correction; an interpretation has no default text.
+  const corrected =
+    verdict.item.status !== 'interpretation' &&
+    cmd.text.trim() !== (verdict.item.quote ?? '').trim();
+  const review = await identityReviewStatement(db, user, {
+    item: verdict.item,
+    decision: corrected ? 'corrected' : 'confirmed',
+    factId,
+    state,
+  });
+  return {
+    cmd: { action: 'fact', fact: made.fact } as StoredCommand,
+    factId,
+    extra: [review],
+  };
 }
 async function mutate(
   db: D1Database,
   user: string,
   state: Journal,
   cmd: StoredCommand,
+  opts: { factId?: string; extra?: D1PreparedStatement[] } = {},
 ) {
   const writes = [
     bump(
@@ -224,7 +281,7 @@ async function mutate(
   const missing = () => new ServiceIssue('NOT_FOUND', 404);
   if (cmd.action === 'fact' || cmd.action === 'remove') {
     if (cmd.id && !state.facts.some((f) => f.id === cmd.id)) throw missing();
-    const id = cmd.id ?? crypto.randomUUID();
+    const id = cmd.id ?? opts.factId ?? crypto.randomUUID();
     const facts = state.facts.filter((f) => f.id !== id);
     if (cmd.action === 'remove')
       put('DELETE FROM career_facts WHERE user_id=? AND id=?', id);
@@ -432,7 +489,8 @@ async function mutate(
         .bind(JSON.stringify(job), user, job.id),
     );
   }
-  await db.batch(writes);
+  // The review of an identity confirmation commits with the fact and the revision, or not at all.
+  await db.batch([...writes, ...(opts.extra ?? [])]);
 }
 journal.use('*', async (c, next) => {
   if (
@@ -462,12 +520,14 @@ journal.post('/', async (c) => {
   const state = await loadJournal(db, user, c.env);
   if (state.revision !== revision)
     throw new ServiceIssue('STALE_REVISION', 409);
-  await mutate(
-    db,
-    user,
-    state,
-    command.action === 'identity_confirm' ? resolveIdentity(command, state) : command,
-  );
+  if (command.action === 'identity_confirm') {
+    const { cmd, factId, extra } = await resolveIdentity(command, state, db, user);
+    await mutate(db, user, state, cmd, { factId, extra });
+  } else if (MEMORY_ACTIONS.has(command.action)) {
+    // Memory commands change no profile fact, so the profile revision does not move.
+    const writes = await memoryStatements(db, user, state, command as MemoryCommand);
+    await db.batch([bump(db, user, state.revision), ...writes]);
+  } else await mutate(db, user, state, command as StoredCommand);
   return c.json(await loadJournal(db, user, c.env));
 });
 journal.get('/export', async (c) => {

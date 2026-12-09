@@ -14,6 +14,26 @@ export async function seed(sql: DatabaseSync, user = 'owner') {
   await c.send({ action: 'review', id: jobId, constraints: [], reviews: [{ quote: 'SQL required.', status: 'met', evidenceIds: [s.facts[0]!.id] }] });
   const s2 = await c.state();
   await c.send({ action: 'draft_save', applicationId: s2.applications[0]!.id, documentType: 'cv', language: 'de', content: 'Synthetischer Entwurf.', evidenceIds: [s.facts[0]!.id], reviewConfirmed: true });
+  // Memory rows (issue #34): a skipped identity question and a saved market family.
+  const s3 = await c.state();
+  await c.send({
+    action: 'identity_reject',
+    basis: { profileKey: s3.profileKey, profileRevision: s3.profileRevision },
+    item: {
+      id: 'seed-unknown', status: 'unknown', text: 'Outcome is not recorded.', source: { type: 'fact', id: s.facts[0]!.id },
+      quote: null, factIds: [], skillKey: null, skillLabel: null, dimension: 'outcome',
+      explanation: 'Unknown.', limitation: '', followUp: 'What changed because of the project?',
+    },
+  });
+  const s4 = await c.state();
+  await c.send({
+    action: 'market_family_save',
+    name: 'Synthetic family', relation: 'target', conceptKeys: [],
+    terms: [{ text: 'SQL analyst', language: 'en', origin: 'owner', confirmed: true }],
+    sampleJobIds: [jobId],
+    observations: [{ jobId, quote: 'SQL required.', kind: 'mandatory', category: 'skill', skillKey: 'sql', skillLabel: 'SQL', origin: 'owner', confirmed: true, ignored: false }],
+    basis: { profileKey: s4.profileKey, profileRevision: s4.profileRevision },
+  });
   sql.prepare('INSERT INTO growth_scope(user_id,job_id,selected,labels) VALUES(?,?,1,?)').run(user, jobId, '[]');
   sql.prepare('INSERT INTO learning_tasks(user_id,id,job_id,quote,skill,content) VALUES(?,?,?,?,?,?)').run(user, taskId(user), jobId, 'SQL required.', 'sql', JSON.stringify({ title: 't', purpose: 'p', deliverable: 'd', minutes: 30, completionNote: '', status: 'accepted', version: 'v', profileKey: '', profileRevision: 0, reviewRevision: 0, updatedRevision: 1 }));
   sql.prepare("INSERT INTO briefing_schedules(user_id,enabled,local_time,discovery_enabled,terms,location) VALUES(?,1,'07:30',0,'[]','')").run(user);

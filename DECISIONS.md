@@ -202,3 +202,17 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | Market panel is a collapsed section on the Growth page | Keeps the existing Growth view and its tests intact (a page-wide checkbox locator collided with an always-open list) and adds no navigation. |
 | Semantic path is a constant-disabled adapter with strict validators | Same pattern as S1: prepare and test the contract offline, enable only after an owner-approved smoke. |
 | No change to identity confirmation | The fence check found no demonstrated defect; five regression tests document the existing guarantees. |
+
+## Milestone 6C persistence (issue #34)
+
+| Decision | Rationale |
+|---|---|
+| Owner approval (issue #34, AskUserQuestion answer "로컬·테스트 범위만 승인"): one scoped migration, `0009_intelligence_memory.sql`, for exactly five private tables (`identity_reviews`, `market_role_families`, `market_terms`, `market_observations`, `market_sample_jobs`), applied to **local and test databases only**. It does NOT authorize a remote or production migration, deployment, live or paid model/provider calls, real owner data, or any other schema change. | Scope recorded exactly as approved. |
+| Persist decisions and owner corrections only; never the computed summary | A stored count can drift from its jobs; recomputing keeps one source of truth. |
+| Family IDs are server UUIDs shown as `f-<uuid>`; catalog slugs are not stored | Prevents collisions between custom names and market-v1 slugs; explicit adapters keep the preview unchanged. |
+| Review key is (status, source, slot, quote); evidence hash stored at decision time | A rejection hides only the identical proposal on unchanged evidence; changed evidence is distinguishable and reconsideration is explicit. |
+| Confirmation review has a cascading FK to its fact; a trigger removes reviews that cite a removed fact | SQLite composite SET NULL would null the owner column. Cascade plus trigger keeps privacy: no deleted personal text survives. |
+| Confirm, review and revision bump in one D1 batch | No fact without its review and no review without its fact. |
+| Staleness computed at read time (hash / job review revision) | Nothing is rewritten silently; the owner revalidates explicitly. |
+| Restore compares only relationship keys present in the manifest | Older backups remain restorable; new backups carry the new checks. |
+| Observations are server-validated against the stored job quote | A client cannot persist an invented requirement or a foreign job. |

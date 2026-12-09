@@ -8,6 +8,7 @@ import {
   statusKo,
   type IdentityItem,
 } from '../shared/identity';
+import { hides } from '../shared/memory';
 import { labels, type PanelProps } from './client';
 
 /**
@@ -15,6 +16,7 @@ import { labels, type PanelProps } from './client';
  * words first, then what is proposed, why, and what is not known. Nothing is stored until the
  * owner confirms. Rejecting only hides a card for this visit (it is not persisted yet).
  */
+const decisionKo = { confirmed: '확인함', corrected: '정정해서 확인함', rejected: '거절함' } as const;
 const tone: Record<IdentityItem['status'], string> = {
   observed: 'identity-observed',
   interpretation: 'identity-interpretation',
@@ -33,13 +35,14 @@ function Card({
   state,
   save,
   run,
-  hide,
   ask,
 }: PanelProps & {
   item: IdentityItem;
-  hide: () => void;
   ask: (question: string) => void;
 }) {
+  const basis = { profileKey: state.profileKey, profileRevision: state.profileRevision };
+  // A rejection is stored: the same proposal on the same evidence does not come back.
+  const reject = () => run(() => save({ action: 'identity_reject', item, basis }));
   const allowed: readonly Fact['kind'][] =
     item.status === 'aspiration' ? aspirationKinds : kinds;
   const start = item.status === 'interpretation' ? '' : (item.quote ?? '');
@@ -78,7 +81,7 @@ function Card({
           <p>{item.text}</p>
           <p>{item.followUp}</p>
           <button onClick={() => ask(item.followUp)}>이 질문에 답하기</button>{' '}
-          <button onClick={hide}>지금은 넘기기</button>
+          <button onClick={reject}>지금은 넘기기</button>
         </>
       ) : (
         <>
@@ -115,25 +118,21 @@ function Card({
           <button
             disabled={!text.trim()}
             onClick={() =>
-              run(async () => {
-                await save({
+              run(() =>
+                save({
                   action: 'identity_confirm',
                   item,
-                  basis: {
-                    profileKey: state.profileKey,
-                    profileRevision: state.profileRevision,
-                  },
+                  basis,
                   kind,
                   text: text.trim(),
                   reviewed: true,
-                });
-                hide();
-              })
+                }),
+              )
             }
           >
             {corrected ? '정정해서 저장' : '확인하고 저장'}
           </button>{' '}
-          <button onClick={hide}>거절</button>
+          <button onClick={reject}>거절</button>
         </>
       )}
     </section>
@@ -146,7 +145,6 @@ export function IdentityReview({
   ...panel
 }: PanelProps & { turnId: string | undefined; ask: (question: string) => void }) {
   const { state } = panel;
-  const [hidden, setHidden] = useState<string[]>([]);
   const review = useMemo(() => {
     const snapshot = {
       facts: state.facts,
@@ -157,31 +155,52 @@ export function IdentityReview({
     };
     return reviewProposal(ruleProposal(snapshot, turnId), snapshot);
   }, [state, turnId]);
-  const shown = review.accepted.filter(
+  const shown = (turnId ? review.accepted : []).filter(
     (i) =>
-      !hidden.includes(i.id) &&
+      !hides(state.identityReviews, i) &&
       !(i.status !== 'unknown' && state.facts.some((f) => f.quote === i.quote && f.source === 'interview')),
   );
-  if (!turnId) return null;
+  if (!turnId && !state.identityReviews.length) return null;
   return (
     <section aria-labelledby="identity-heading">
       <h2 id="identity-heading">답변에서 찾은 후보 검토</h2>
       <p>
         <small>
           키워드 규칙으로 만든 후보이며 AI 분석이 아닙니다. 의미가 맞는지는 직접 판단하세요.
-          저장하기 전에는 아무것도 경력 근거가 되지 않습니다. 거절은 이번 방문에서만 숨깁니다.
+          저장하기 전에는 아무것도 경력 근거가 되지 않습니다. 거절하면 기록으로 남아 같은 근거에서는 다시 나타나지 않으며, 아래 검토 기록에서 다시 검토할 수 있습니다.
         </small>
       </p>
-      {!shown.length && <p>검토할 후보가 없습니다.</p>}
+      {turnId && !shown.length && <p>검토할 후보가 없습니다.</p>}
       {shown.map((item) => (
         <Card
           key={item.id}
           item={item}
           ask={ask}
-          hide={() => setHidden((h) => [...h, item.id])}
           {...panel}
         />
       ))}
+      {state.identityReviews.length > 0 && (
+        <>
+          <h3>검토 기록</h3>
+          <ul>
+            {state.identityReviews.map((r) => (
+              <li key={r.id} className="record">
+                <strong>
+                  {statusKo[r.status]} · {decisionKo[r.decision]}
+                </strong>
+                {!r.current && <small> · 근거가 바뀌어 이 기록은 더 이상 숨기지 않습니다</small>}
+                {r.quote && <blockquote lang="und">{r.quote}</blockquote>}
+                {r.detail.skillLabel && <small>제안된 역량: {r.detail.skillLabel}</small>}
+                {r.decision === 'rejected' && (
+                  <button onClick={() => panel.run(() => panel.save({ action: 'identity_review_clear', id: r.id }))}>
+                    다시 검토하기
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 }
