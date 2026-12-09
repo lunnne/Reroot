@@ -3,9 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 // SYNTHETIC data only. A fictional restaurant trainer; no real owner detail and no live model.
 async function command(page: Page, cmd: unknown) {
   const status = await page.evaluate(async (c) => {
-    const state = (await (await fetch('/api/journal', { cache: 'no-store' })).json()) as {
-      revision: number;
-    };
+    const state: { revision: number } = await (
+      await fetch('/api/journal', { cache: 'no-store' })
+    ).json();
     const res = await fetch('/api/journal', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -56,7 +56,9 @@ test('adaptive question, original quote, then confirm, correct or reject', async
 
   // Reject hides a card for this visit only and stores nothing.
   const before = await page.evaluate(async () => {
-    const s = (await (await fetch('/api/journal', { cache: 'no-store' })).json()) as { facts: unknown[] };
+    const s: { facts: unknown[] } = await (
+      await fetch('/api/journal', { cache: 'no-store' })
+    ).json();
     return s.facts.length;
   });
   const candidate = review.getByRole('region', { name: '해석' }).first();
@@ -65,7 +67,9 @@ test('adaptive question, original quote, then confirm, correct or reject', async
     await candidate.getByRole('button', { name: '거절' }).click();
   }
   const after = await page.evaluate(async () => {
-    const s = (await (await fetch('/api/journal', { cache: 'no-store' })).json()) as { facts: unknown[] };
+    const s: { facts: unknown[] } = await (
+      await fetch('/api/journal', { cache: 'no-store' })
+    ).json();
     return s.facts.length;
   });
   expect(after).toBe(before);
