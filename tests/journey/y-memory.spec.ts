@@ -90,8 +90,37 @@ test('identity rejection and a saved market family survive a reload', async ({ p
   await expect(again.getByRole('row', { name: /Memory spreadsheet skill/ })).toBeVisible();
   await expect(again).toContainText('저장된 상태입니다');
 
-  // Delete asks first and removes the family.
+  // A restored custom label stays editable with its own text.
+  const restored = again.locator('.record').filter({ hasText: 'Kenntnisse in Excel' }).first();
+  await expect(restored.getByLabel('역량 이름')).toHaveValue('Memory spreadsheet skill');
+  await restored.getByLabel('역량 이름').fill('Memory spreadsheet skill 2');
+
+  // Choosing another family while one is open starts a NEW family: the saved one is not overwritten.
   page.once('dialog', (d) => void d.accept());
-  await saved.getByRole('button', { name: '삭제' }).click();
+  await again.getByRole('combobox').first().selectOption({ label: '소통' });
+  await expect(again.getByLabel('직무군 이름')).toHaveValue('소통');
+  await expect(again).toContainText('저장하지 않은 변경이 있습니다');
+  await again.getByLabel('직무군 이름').fill('두 번째 직무군');
+  await again.getByLabel('Memory synthetic role 1').check();
+  await again.getByRole('button', { name: '직무군 저장' }).click();
+  const second = again.locator('li.record').filter({ hasText: '두 번째 직무군' });
+  await expect(second).toBeVisible();
+  const first = again.locator('li.record').filter({ hasText: '온보딩·교육' });
+  await expect(first).toContainText('직접 확인 1개');
+  await expect(again.locator('li.record')).toHaveCount(2);
+
+  // The first family still holds its own label text; reopening shows it unchanged.
+  await first.getByRole('button', { name: '열기' }).click();
+  await expect(again.getByRole('row', { name: /Memory spreadsheet skill/ })).toBeVisible();
+  // An explicit reset starts an empty family.
+  await again.getByRole('button', { name: '새 직무군 시작' }).click();
+  await expect(again).toContainText('저장된 직무군과 연결되지 않았습니다');
+  await expect(again.getByLabel('Memory synthetic role 1')).not.toBeChecked();
+
+  // Delete asks first and removes each family.
+  for (const row of [second, first]) {
+    page.once('dialog', (d) => void d.accept());
+    await row.getByRole('button', { name: '삭제' }).click();
+  }
   await expect(again).toContainText('저장된 직무군이 없습니다');
 });

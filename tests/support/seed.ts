@@ -31,7 +31,7 @@ export async function seed(sql: DatabaseSync, user = 'owner') {
     name: 'Synthetic family', relation: 'target', conceptKeys: [],
     terms: [{ text: 'SQL analyst', language: 'en', origin: 'owner', confirmed: true }],
     sampleJobIds: [jobId],
-    observations: [{ jobId, quote: 'SQL required.', kind: 'mandatory', category: 'skill', skillKey: 'sql', skillLabel: 'SQL', origin: 'owner', confirmed: true, ignored: false }],
+    observations: [{ jobId, quote: 'SQL required.', kind: 'mandatory', category: 'skill', skillKey: 'sql', skillLabel: 'SQL', origin: 'owner', confirmed: true, ignored: false, reviewRevision: s4.jobs.find((j) => j.id === jobId)!.reviewRevision ?? 0 }],
     basis: { profileKey: s4.profileKey, profileRevision: s4.profileRevision },
   });
   sql.prepare('INSERT INTO growth_scope(user_id,job_id,selected,labels) VALUES(?,?,1,?)').run(user, jobId, '[]');

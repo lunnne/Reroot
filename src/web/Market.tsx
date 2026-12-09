@@ -19,7 +19,7 @@ import {
   type Kind,
   type RoleFamily,
 } from '../shared/market';
-import { toCorrections, toRoleFamily, type MarketFamilyRow, type MarketObservationInput } from '../shared/memory';
+import { toRoleFamily, type MarketFamilyRow, type MarketObservationInput } from '../shared/memory';
 import type { PanelProps } from './client';
 
 /**
@@ -49,7 +49,11 @@ const proposalKo = {
 const dateFmt = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Europe/Berlin', dateStyle: 'medium' });
 const count = (n: number | null) => (n === null ? '표시 안 함' : String(n));
 
-const sign = (f: RoleFamily, sel: ReadonlySet<string>, fix: Corrections) =>
+const toInput = (o: MarketObservationInput): MarketObservationInput => ({
+  jobId: o.jobId, quote: o.quote, kind: o.kind, category: o.category, skillKey: o.skillKey, skillLabel: o.skillLabel,
+  origin: o.origin, confirmed: o.confirmed, ignored: o.ignored, reviewRevision: o.reviewRevision,
+});
+const sign = (f: RoleFamily, sel: ReadonlySet<string>, fix: ReadonlyMap<string, MarketObservationInput>) =>
   JSON.stringify([f, [...sel].sort(), [...fix].sort(([a], [b]) => (a < b ? -1 : 1))]);
 
 function Line({
@@ -68,8 +72,12 @@ function Line({
   const id = correctionId(jobId, quote);
   const fix = corrections.get(id);
   const rule = proposeSkill(quote);
-  const [skill, setSkill] = useState(fix?.skillKey ?? (rule.status === 'proposed' ? rule.keys[0]! : ''));
-  const [custom, setCustom] = useState('');
+  // A saved custom label is not in the catalog list: reopen it as a custom label with its own text.
+  const customFix = !!fix?.skillKey && !CATALOG.some((c) => c.key === fix.skillKey);
+  const [skill, setSkill] = useState(
+    customFix ? '__custom' : (fix?.skillKey ?? (rule.status === 'proposed' ? rule.keys[0]! : '')),
+  );
+  const [custom, setCustom] = useState(customFix ? (fix?.skillLabel ?? '') : '');
   const [category, setCategory] = useState<Category | 'ignore'>(fix?.ignore ? 'ignore' : (fix?.category ?? rule.category));
   const [kindValue, setKind] = useState<Kind>(fix?.kind ?? kind);
   const apply = () => {
@@ -142,15 +150,29 @@ function Line({
 export function Market({ state, save, run }: PanelProps) {
   const [family, setFamily] = useState<RoleFamily>(() => familyFromConcept('onboarding-training', 'target')!);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const [corrections, setCorrections] = useState<Corrections>(new Map());
+  // Every saved or new owner label, with the job review revision it was made against.
+  const [labels, setLabels] = useState<ReadonlyMap<string, MarketObservationInput>>(new Map());
   const [newTerm, setNewTerm] = useState('');
   const [savedId, setSavedId] = useState<string | undefined>();
   const [baseline, setBaseline] = useState<string | undefined>();
   const [pending, setPending] = useState<string | undefined>();
   const [generation, setGeneration] = useState(0);
-  const signature = sign(family, selected, corrections);
+  const currentRevision = (jobId: string) => state.jobs.find((j) => j.id === jobId)?.reviewRevision ?? 0;
+  const labelId = (o: MarketObservationInput) => correctionId(o.jobId, o.quote);
+  const fresh = (o: MarketObservationInput) => state.jobs.some((j) => j.id === o.jobId) && o.reviewRevision === currentRevision(o.jobId);
+  // Only labels made against the review that is stored now count. Changed evidence needs a new review.
+  const corrections = useMemo<Corrections>(() => {
+    const out = new Map<string, Correction>();
+    for (const o of labels.values())
+      if (fresh(o) && o.confirmed)
+        out.set(labelId(o), { skillKey: o.skillKey, skillLabel: o.skillLabel, category: o.category, kind: o.kind, ignore: o.ignored });
+    return out;
+  }, [labels, state.jobs]);
+  const stale = [...labels.values()].filter((o) => !fresh(o));
+  const missing = stale.some((o) => !state.jobs.find((j) => j.id === o.jobId)?.requirements.some((r) => r.quote === o.quote));
+  const signature = sign(family, selected, labels);
   const saved = state.marketFamilies.find((f) => f.id === savedId);
-  const dirty = baseline === undefined ? selected.size > 0 || corrections.size > 0 : signature !== baseline;
+  const dirty = baseline === undefined ? selected.size > 0 || labels.size > 0 : signature !== baseline;
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -172,10 +194,29 @@ export function Market({ state, save, run }: PanelProps) {
     const nextSelected = new Set(row.sampleJobIds);
     setFamily(next);
     setSelected(nextSelected);
-    setCorrections(toCorrections(row));
+    const nextLabels = new Map(row.observations.map((o): [string, MarketObservationInput] => [labelId(o), toInput(o)]));
+    setLabels(nextLabels);
     setSavedId(row.id);
     setGeneration((g) => g + 1);
-    setBaseline(sign(next, nextSelected, toCorrections(row)));
+    setBaseline(sign(next, nextSelected, nextLabels));
+  };
+  // A new or different family never overwrites the saved one that was open before.
+  const detach = (next: RoleFamily) => {
+    if ((savedId || labels.size) && !window.confirm('다른 직무군으로 바꾸면 저장된 직무군과의 연결이 끊기고, 이 화면의 확인한 분류는 비워집니다. 계속할까요?')) return;
+    setFamily(next);
+    setSavedId(undefined);
+    setBaseline(undefined);
+    setLabels(new Map());
+    setGeneration((g) => g + 1);
+  };
+  const startNew = () => {
+    if (dirty && !window.confirm('저장하지 않은 변경이 있습니다. 버리고 새 직무군을 시작할까요?')) return;
+    setFamily(familyFromConcept('onboarding-training', 'target')!);
+    setSelected(new Set());
+    setLabels(new Map());
+    setSavedId(undefined);
+    setBaseline(undefined);
+    setGeneration((g) => g + 1);
   };
   const sample = { jobs: state.jobs, profileKey: state.profileKey, profileRevision: state.profileRevision };
   const summary = useMemo(() => summarize(sample, selected, family, corrections), [state, selected, family, corrections]);
@@ -187,26 +228,39 @@ export function Market({ state, save, run }: PanelProps) {
     [state.facts, family.id],
   );
   const merge = (next: Map<string, Correction | null>) =>
-    setCorrections((old) => {
+    setLabels((old) => {
       const copy = new Map(old);
-      for (const [k, v] of next) if (v === null) copy.delete(k); else copy.set(k, v);
+      for (const [id, fix] of next) {
+        if (fix === null) {
+          copy.delete(id);
+          continue;
+        }
+        const cut = id.indexOf('\n');
+        const jobId = id.slice(0, cut);
+        const quote = id.slice(cut + 1);
+        const req = state.jobs.find((j) => j.id === jobId)?.requirements.find((r) => r.quote === quote);
+        if (!req) continue;
+        const skill = fix.category === 'skill' && !fix.ignore;
+        copy.set(id, {
+          jobId, quote, kind: fix.ignore ? req.kind : (fix.kind ?? req.kind),
+          category: fix.ignore ? 'unclear' : fix.category,
+          skillKey: skill ? fix.skillKey : null, skillLabel: skill ? fix.skillLabel : null,
+          origin: 'owner', confirmed: true, ignored: !!fix.ignore,
+          reviewRevision: currentRevision(jobId),
+        });
+      }
       return copy;
     });
-  const storedObservations = (): MarketObservationInput[] =>
-    [...corrections].flatMap(([id, fix]) => {
-      const cut = id.indexOf('\n');
-      const jobId = id.slice(0, cut);
-      const quote = id.slice(cut + 1);
-      const req = state.jobs.find((j) => j.id === jobId)?.requirements.find((r) => r.quote === quote);
-      if (!selected.has(jobId) || !req) return [];
-      const skill = fix.category === 'skill' && !fix.ignore;
-      return [{
-        jobId, quote, kind: fix.ignore ? req.kind : (fix.kind ?? req.kind),
-        category: fix.ignore ? 'unclear' : fix.category,
-        skillKey: skill ? fix.skillKey : null, skillLabel: skill ? fix.skillLabel : null,
-        origin: 'owner', confirmed: true, ignored: !!fix.ignore,
-      }];
+  const removeLabel = (o: MarketObservationInput) =>
+    setLabels((old) => {
+      const copy = new Map(old);
+      copy.delete(labelId(o));
+      return copy;
     });
+  // Deliberate: the owner re-reads the changed review and accepts the label against it.
+  const revalidateLabel = (o: MarketObservationInput) =>
+    setLabels((old) => new Map(old).set(labelId(o), { ...o, reviewRevision: currentRevision(o.jobId) }));
+  const storedObservations = (): MarketObservationInput[] => [...labels.values()].filter((o) => selected.has(o.jobId));
   const saveFamily = () => {
     const stored = savedId && state.marketFamilies.some((f) => f.id === savedId) ? savedId : undefined;
     if (!stored) setPending(family.name);
@@ -220,6 +274,7 @@ export function Market({ state, save, run }: PanelProps) {
       setBaseline(signature);
     });
   };
+  const canSave = !!family.name.trim() && !missing && !stale.some((o) => !state.marketFamilies.some((f) => f.id === savedId && f.observations.some((x) => x.jobId === o.jobId && x.quote === o.quote && x.reviewRevision === o.reviewRevision)));
   const choices = CATALOG.filter((c) => c.roles.en.length);
   const dates = summary.dates;
   return (
@@ -254,14 +309,35 @@ export function Market({ state, save, run }: PanelProps) {
       <p role="status">
         {dirty ? '저장하지 않은 변경이 있습니다.' : saved ? '저장된 상태입니다: ' + saved.name : '저장된 직무군과 연결되지 않았습니다.'}
       </p>
-      <button type="button" disabled={!dirty && !!saved} onClick={saveFamily}>직무군 저장</button>
+      <label>
+        직무군 이름
+        <input value={family.name} maxLength={80} onChange={(e) => setFamily({ ...family, name: e.target.value })} />
+      </label>
+      <button type="button" disabled={(!dirty && !!saved) || !canSave} onClick={saveFamily}>직무군 저장</button>{' '}
+      <button type="button" onClick={startNew}>새 직무군 시작</button>
+      {stale.length > 0 && (
+        <>
+          <h4>다시 확인이 필요한 분류 ({stale.length})</h4>
+          <p role="status"><small>공고 검토가 바뀌어 집계에서 뺐습니다. 지우지 않고 보존합니다. 바뀐 검토를 읽은 뒤 다시 확인하거나 제거하세요.{missing ? ' 원문이 사라진 분류가 있어 먼저 제거해야 저장할 수 있습니다.' : ''}</small></p>
+          <ul>
+            {stale.map((o) => (
+              <li key={labelId(o)} className="record">
+                <blockquote lang="und">{o.quote}</blockquote>
+                <small>{o.ignored ? '제외' : (o.skillLabel ?? categoryKo[o.category])}</small>{' '}
+                <button type="button" onClick={() => revalidateLabel(o)} disabled={!state.jobs.find((j) => j.id === o.jobId)?.requirements.some((r) => r.quote === o.quote)}>현재 검토 기준으로 다시 확인</button>{' '}
+                <button type="button" onClick={() => removeLabel(o)}>제거</button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <label>
         직무군
         <select
           value={choices.some((c) => c.key === family.id) ? family.id : '__own'}
           onChange={(e) => {
             const next = familyFromConcept(e.target.value, family.relation);
-            if (next) setFamily(next);
+            if (next) detach(next);
           }}
         >
           {choices.map((c) => (
@@ -441,7 +517,7 @@ export function Market({ state, save, run }: PanelProps) {
           <h4>인접 직무 제안 (탐색용 가설)</h4>
           <p><small>확인한 경력 문장에 단어가 일치해 제안합니다. 능력이나 채용 가능성에 대한 판단이 아닙니다.</small></p>
           {adjacent.map((f) => (
-            <button key={f.id} type="button" onClick={() => setFamily(f)}>
+            <button key={f.id} type="button" onClick={() => detach(f)}>
               {f.name} 보기
             </button>
           ))}
