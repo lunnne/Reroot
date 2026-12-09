@@ -125,3 +125,6 @@ Profiles and pasted jobs are private D1 data. Provider leads are transient. Sour
 - https://developer.adzuna.com/overview ; https://developer.adzuna.com/docs/terms_of_service
 - https://esco.ec.europa.eu/en/use-esco/use-esco-services-api
 Documentation reviewed, not integration tested. Check access JWT guidance, D1/R2 residency, Hono/Drizzle compatibility and provider terms at implementation.
+
+## 9. Planned module boundaries for the Career Intelligence slices
+No code or migration is added by issue #28. When the slices start, keep the existing modular monolith: pure, tested logic in `src/shared` (probe planning, evidence status rules, connection validation, navigation views, growth ordering, document assembly and citation checks), D1 access and the budget-guarded model gateway in `src/worker`, and React views in `src/web`. Model tasks reuse `src/worker/ai.ts` (strict schema, reservation, reconciliation, `store: false`) with new versioned prompts. Document export is client-side print and PDF so no document text is sent to a service; a server-side renderer is not planned and would need its own privacy review. See [AGENT_SPEC.md](AGENT_SPEC.md) sections 7 to 9 and [IMPLEMENTATION_AUDIT.md](IMPLEMENTATION_AUDIT.md).
