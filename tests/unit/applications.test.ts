@@ -26,6 +26,7 @@ const migrations = [
   '0013_application_materials.sql',
   '0014_professional_profile.sql',
   '0015_interview_intelligence.sql',
+  '0016_application_communication.sql',
 ];
 let sql: DatabaseSync;
 const run = (names: string[]) =>

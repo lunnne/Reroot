@@ -304,3 +304,11 @@ The owner explicitly approved migration 0011 (`connection_reviews`, `connection_
 - **Semantic drafting stays a hard-disabled contract** reusing the shared mechanical rejections; no new gateway path.
 
 - **S6.3 evidence-integrity fix (PM review of PR #52).** Personal number, title and credential claims in a STAR answer are checked only against the evidence the owner selected for that answer. The vacancy's requirement wording, job title and company are employer context and never a personal source; facts cited elsewhere do not count. Only a motivation answer may name the target company and role (as the target). Goals, interests, transitions and industries (aspiration kinds) are refused as achievement evidence (`EVIDENCE_INVALID`) and are not pre-filled. Clean notes label an unstated result "not stated" and a hypothesis result as an assumption.
+
+## S6.4 Application communication (issue #53)
+
+- **Migration 0016 approved for local and test databases only** (owner answer "0016 로컬·테스트 한정 승인"). Two additive owner-scoped tables, `communication_versions` (composite FK to `applications`, kinds `application_follow_up`, `interview_thank_you`, `status_inquiry`) and `communication_version_facts`. `material_versions` keeps its two kinds and 0012 to 0015 are unchanged: widening the 0013 CHECK would have rewritten an existing table, and these drafts have different events and review rules.
+- **Events are explicit.** The tracker only knows the application date and a status. The interview date, attendance and a received reply are stored in the owner's draft as owner input. "interview" status means planned or running, never attended; the application date is copied from the tracker only when the status is not "preparing", otherwise it is the owner's entry or unknown.
+- **Employer context versus personal claims.** What the owner reports about the conversation is context and is checked for invented promises, decisions, deadlines, pressure and attachment claims. Personal number, title and credential claims rest only on the evidence the owner selected, as fixed in the S6.3 review.
+- **Suggested follow-up date is computed, not stored.** Known date plus an owner interval of 3 to 60 days; no schedule, reminder or send.
+- **Semantic drafting stays a hard-disabled contract**; no new gateway path.
