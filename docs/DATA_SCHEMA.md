@@ -115,3 +115,17 @@ Planning only. The contracts are in [AGENT_SPEC.md](AGENT_SPEC.md) sections 7 to
 | `document_versions` | S5 and S6 | append-only versions of CV and letters per application, language and type, with citations and placeholders; the current `application_drafts` rows migrate as version 1 without loss |
 
 Any new owner-private table must be added to `CONTENT_TABLES` in `src/worker/privacy.ts` (export and reset); the table-inventory test fails until it is classified. Export covers the new content; reset removes it and keeps the spend ledger.
+
+## Proposed durable schema for S1 and S2 (for owner approval; no migration written)
+
+One migration would cover identity review and market observations so export, reset and backup change once. Every table is owner-scoped with `user_id` first in the primary key and composite foreign keys that include `user_id`. All tables go into `CONTENT_TABLES` in `src/worker/privacy.ts`; the table-inventory test fails until they are classified.
+
+| Table | Key | Content and invariants |
+|---|---|---|
+| `identity_reviews` | `(user_id, id)` | One reviewed identity item: status (observed, interpretation, aspiration, unknown), source reference (fact or turn ID), verbatim quote, cited fact IDs, skill key, decision (confirmed, corrected, rejected), resulting `fact_id` with FK `(user_id, fact_id)` to `career_facts` (nullable; removing the fact is restricted while a review points to it), profile key and profile revision at decision time, created at. Persists rejections so they do not reappear. |
+| `market_role_families` | `(user_id, id)` | Stable ID, owner-edited name, relation (current, target, adjacent, exploratory), concept keys, created and updated revision. |
+| `market_terms` | `(user_id, family_id, text)` | FK `(user_id, family_id)` to `market_role_families` with cascade; language, origin (owner, rule, model, fixture), confirmed flag. Length and count bounds enforced by the application and a CHECK on length. |
+| `market_observations` | `(user_id, family_id, job_id, quote)` | FKs `(user_id, family_id)` and `(user_id, job_id)` to `opportunities`; the quote must equal a stored requirement line, so it stores no listing text beyond what the job already holds. Kind, category, skill key and label (owner-correctable), origin, confirmed flag, review revision of the job at observation time (stale when it differs), updated revision. |
+| `market_sample_jobs` | `(user_id, family_id, job_id)` | The owner's chosen sample; the summary stays computed, never stored, so a count cannot go stale. |
+
+Freshness: an observation or review is stale when the profile key, profile revision or the job's review revision differs; stale rows keep their text and are excluded from counts. Deletion policy: reset removes all five tables with the other content tables; removing a job removes its observations and sample rows; a fact that an identity review points to cannot be removed until the review is archived (restrict). Export includes all five tables as content; backup and restore pick them up through the same table list, and the restore verification checks the new foreign keys. Provider terms: no listing text beyond the owner's already stored lines is added.

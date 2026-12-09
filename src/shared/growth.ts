@@ -150,7 +150,7 @@ export function growthRequirements(job: Job, state: GrowthState) {
 type Requirement = ReturnType<typeof growthRequirements>[number];
 type GrowthSource = Requirement & { job: Job; quantitative: boolean };
 
-function vacancyKey(raw: string) {
+export function vacancyKey(raw: string) {
   if (!URL.canParse(raw)) return;
   const url = new URL(raw);
   if (url.protocol !== 'https:' || url.username || url.password) return;
@@ -165,7 +165,7 @@ type SampleStatus =
   | 'dismissed'
   | Exclude<ReturnType<typeof reviewStatus>, 'current'>;
 
-const latestFirst = (a: Job, b: Job) =>
+export const latestFirst = (a: Job, b: Job) =>
   (b.reviewRevision ?? 0) - (a.reviewRevision ?? 0) ||
   b.collected.localeCompare(a.collected) ||
   a.id.localeCompare(b.id);

@@ -234,3 +234,21 @@ Host: Windows, Node.js 22. Branch `feature/deep-identity`. Synthetic, fictional 
 Mechanical result on five synthetic cases (A restaurant trainer to onboarding, B inventory and vendor orders to operations, C personal automation to process improvement, D thin profile, E keyword bait): every expected accept and reject matches, with the rejection codes asserted. Two items that a human must refuse (an invented tool name, a leadership claim from a shop job) pass mechanically and are asserted as such. Multilingual quotes (English, German, Korean) are preserved verbatim. This is a contract test, not a quality measurement: no claim is made about live semantic quality.
 
 Not run: any live AI call, hosted Access, staging, human evaluation on real data, `npm run verify` locally (CI). The legacy journey in `journal.spec.ts` still passes unchanged, so the earlier interview path and the old answer-as-fact button remain available.
+
+## Milestone 6C — Market Intelligence, 2026-12-09
+
+Host: Windows, Node.js 22. Branch `feature/market-intelligence`. Fictional vacancies on example.org only; no key, no provider call, no network call to any model API.
+
+| Command | Observed result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint .` | Clean. |
+| `npx vitest run` | 439 passed, 2 skipped (opt-in network tests). New: `market.test.ts` 34, `market-ai.test.ts` 9, five stale-fence cases in `identity-confirm.test.ts`. |
+| `npx vite build` | Built. |
+| `npx playwright test --config playwright.journal.config.ts` | 17 passed, including the new `y-market.spec.ts` (small sample shows no count, five jobs show counts with the denominator, correction keeps the original quote, confirmed search terms only, an email term blocked, no discovery or AI request, no overflow at 390 px, keyboard order). |
+| `npx playwright test` (foundation) | 7 passed. |
+
+Covered by tests: German, English and Korean wording mapping to one key; credential, condition, negated, ambiguous and unmapped lines; custom labels; duplicate, dismissed, stale, missing and unidentified jobs; below and at the five-job threshold; kind separation; date range and source coverage; owner correction, ignore and kind change; contracts rejecting extra fields; search-plan bounds, blocking and confirmation; a foreign owner's job, invented lines, changed lines, instruction-like lines and stale bases for the disabled model path; no fetch in any market function.
+
+One real regression was found and fixed in this change: the first layout put the market job list on the Growth page open by default, and the existing `growth.spec.ts` checkbox locator matched two elements. The section is now collapsed by default; the Growth test was not changed.
+
+Mechanical, not semantic: the tests prove counting, exclusion, validation and blocking. They do not show that the rules understand real listings, and two documented limits (German compound tails, a word in another sense) are asserted as known behavior. Not run: any live AI call, any provider call, hosted Access, human evaluation on real data, `npm run verify` locally (CI).

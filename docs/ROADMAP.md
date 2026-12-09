@@ -81,3 +81,7 @@ The default order is S1 → S2 → S3 → S4 → S5 → S6 → S7 → S8 → S9.
 ## S1 status (Milestone 6B, 2026-12-09)
 
 **Delivered offline:** criteria 2 to 6 and 8 for the contracts, validators, planner, owner confirm path and UI, with tests; criterion 7 as a mechanical contract test on five synthetic cases. **Partial:** criterion 1 is met for the mechanical check only; criterion 9 holds because only confirmed `fact` rows reach drafts, and an aspiration is stored as `explore`. **Pending, needs the owner:** persistence of four-way status and rejections (a schema proposal is in PROGRESS.md), and live semantic quality (needs the owner-approved smoke and human evaluation). Next recommended: S2, or S5-lite if an application is needed sooner.
+
+## S2 status (Milestone 6C, 2026-12-09)
+
+**Delivered offline:** criteria 1 to 4 and 7, 8 as a computation and preview (distinct counts with denominator and date range, examples only under five jobs, role-level and single-vacancy views separate, nothing implies freshness, no new provider call), plus the bilingual term mapping and owner correction in a session-local preview. **Partial:** criterion 5 (equivalent German and English wording maps to one key for the twelve catalog concepts; owner correction is not persisted). **Pending, needs the owner:** durable role families, observations and terms (one migration, together with `identity_reviews`; proposal in DATA_SCHEMA.md), and live semantic extraction quality. Next recommended: the approved persistence slice, then S3.

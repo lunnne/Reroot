@@ -185,3 +185,20 @@ The [Milestone 0 review](docs/MILESTONE_0.md) records architecture, authenticati
 | Live path is a constant, not a configuration | There is no environment variable to flip by mistake. Enabling it later is a code change with its own review and the existing budget guard. |
 | Rule candidates are the visible fallback | Free, offline, honest. Every one is labelled a keyword rule and the owner may reject it. |
 | `wireSchema` exported from `ai.ts` for reuse | The identity schema must pass the same strict-subset conversion as the four existing tasks without copying it. |
+
+## Milestone 6C — Market Intelligence (offline)
+
+| Decision | Rationale |
+|---|---|
+| Compute everything in the browser from saved jobs; no route, no table | The issue forbids a migration without approval. The inputs already exist and the functions are pure, so they can later move behind a stored model without change. |
+| Reuse Growth's inclusion rules (export `vacancyKey` and `latestFirst`) | One definition of "a distinct reliable vacancy" keeps Growth and Market counts consistent and avoids a second dedupe policy. |
+| Counts need five distinct identifiable jobs; below that, examples only | A frequency from one to four listings looks like a market fact and is not. The existing Growth threshold applies. |
+| Rule output is a proposal; a separate "owner confirmed" count | A word match is not a requirement. Showing both numbers lets the owner see how much rests on their own review. |
+| A multi-skill or negated line is never counted until the owner decides | Splitting "SQL or Python" or counting "no SQL required" would manufacture demand. |
+| Credentials and work conditions are separate categories | A degree or a hybrid-work line is not a skill; mixing them inflates skill counts and invites wrong advice. |
+| Prefix matching with a catalog the owner can extend by custom labels | Transparent, bilingual and auditable. The known cost (compound tails, other senses of a word) is documented and tested rather than hidden. |
+| Search plan includes only owner-confirmed terms and blocks private text | Query text leaves the device when the owner searches by hand. Sentences from the owner's facts, contact data and sensitive words must not. |
+| Adjacent roles are exploratory and come from confirmed facts only | A keyword hit is a hint. It must not read as ability or as a vacancy match. |
+| Market panel is a collapsed section on the Growth page | Keeps the existing Growth view and its tests intact (a page-wide checkbox locator collided with an always-open list) and adds no navigation. |
+| Semantic path is a constant-disabled adapter with strict validators | Same pattern as S1: prepare and test the contract offline, enable only after an owner-approved smoke. |
+| No change to identity confirmation | The fence check found no demonstrated defect; five regression tests document the existing guarantees. |

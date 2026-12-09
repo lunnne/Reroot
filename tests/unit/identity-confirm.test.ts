@@ -257,3 +257,49 @@ describe('rules-only fallback and export/reset', () => {
     expect(tables.some((t) => /identity|probe|evidence_status/i.test(t))).toBe(false);
   });
 });
+
+describe('stale-reference fence (S1 follow-up check, issue #32)', () => {
+  it('refuses a confirmation made against a profile that was edited afterwards', async () => {
+    const { c, s, turn } = await prepare();
+    const it1 = interpretation(s.facts[0]!.id, turn.id);
+    const old = confirm(it1, {}, s);
+    await c.send({ action: 'fact', id: s.facts[0]!.id, fact: { kind: 'employment', mode: 'fact', text: 'Cafe work, changed later.', quote: '', source: 'manual' } });
+    const res = await c.send(old);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ code: 'IDENTITY_STALE' });
+  });
+
+  it('with a fresh basis, still refuses an item whose cited fact is gone or whose quote changed', async () => {
+    const { c, s, turn } = await prepare();
+    const it1 = interpretation(s.facts[0]!.id, turn.id);
+    await c.send({ action: 'remove', id: s.facts[0]!.id });
+    const s2 = await c.state();
+    const res = await c.send(confirm(it1, {}, s2));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ code: 'INVALID_IDENTITY' });
+  });
+
+  it('refuses an older journal revision even when the profile pin is current', async () => {
+    const { c, s, turn } = await prepare();
+    await c.send({ action: 'turn', question: 'Another question?', answer: 'Another answer', skipped: false });
+    const res = await c.send(confirm(interpretation(s.facts[0]!.id, turn.id), {}, s), s.revision);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ code: 'STALE_REVISION' });
+  });
+
+  it('accepts a still-valid item after an unrelated turn was added, because turns are append-only', async () => {
+    const { c, s, turn } = await prepare();
+    await c.send({ action: 'turn', question: 'Another question?', answer: 'Another answer', skipped: false });
+    const s2 = await c.state();
+    expect(s2.profileRevision).toBe(s.profileRevision);
+    const res = await c.send(confirm(interpretation(s.facts[0]!.id, turn.id), {}, s2));
+    expect(res.status).toBe(200);
+  });
+
+  it('cannot change a stored turn: asking the same question again is refused', async () => {
+    const { c, s } = await prepare();
+    const res = await c.send({ action: 'turn', question: s.turns[0]!.question, answer: 'Rewritten', skipped: false });
+    expect(res.status).toBe(409);
+    expect((await c.state()).turns[0]!.answer).toBe(s.turns[0]!.answer);
+  });
+});
