@@ -116,3 +116,21 @@ Supersedes the beige/rule-heavy "printed magazine" look of section 1 and the D1 
 
 ## 9. D2 rollout (after owner signoff of section 8)
 Research split view with contextual evidence, one-studio-at-a-time document selector with preview and on-demand provenance, guided My Story, Growth, tracking, the 성장 탐색 split, Atlas path layer (real-data activation is a separate gate). Each is its own bounded change.
+
+
+## 10. Visual identity v2 — lavender-indigo (issue #59, PR #58; owner signoff pending)
+This section supersedes the visual direction of sections 1–2 and 8–9 (forest/beige/serif journal). Functional, privacy and security rules are unchanged. Prototype: `docs/design-lab/v2/` (synthetic, static, no dependencies). Production UI is not changed until the owner signs off.
+
+**Character.** A premium, soft and fluid AI career workspace: cool lavender-indigo, soft blue ambient light, layered white surfaces, 10–20px radii, fine borders, restrained violet-tinted shadows. Motif: *dot → path*. Evidence, skill and requirement dots joined by lines that mean real connections (draw-in only when the shown state changes).
+
+**Tokens** (`v2.css :root`). Canvas #F7F8FC · surface #FFFFFF · ink #171A24 · muted #5C6375 (5.66:1 on canvas) · primary #5B4AE6 (white text 5.89:1; starting point #6D5EF5 gives 4.6:1 and is kept for focus/decoration) · secondary #8EA3FF (decoration only) · soft #EEF1FF · primary text #4033C2 (7.55:1 on soft). Gradients: hero only, #4A3BD0 → #5B4AE6 → #6470F0, white text only over the first two stops (7.43:1, 5.89:1).
+Semantic states (each has a text-safe foreground, a soft background and a graphic mark; all marks ≥3:1 on white): confirmed green #0B6B4A/#E4F6EE/#1FA774 ● · hypothesis violet #5136BF/#EFEBFF/#7C5CF0 ◐ · gap amber #85470A/#FFF1D9/#C06F00 ▲ · stale red #A12B35/#FDE9EB/#D8404F ◷ · unknown neutral #464D60/#ECEEF5/#7C8499 ○. State is always shown by shape, word and line style, never colour alone. Unknown is not a gap.
+**Type.** System sans stack with Korean/German/English fallbacks (`ui-sans-serif, system-ui, Apple SD Gothic Neo, Noto Sans KR, Malgun Gothic…`). Display 26–38px/750, section 19px/700, body 16px/1.6, small 13–14px. `word-break: keep-all` for Korean. Proposed self-hosted font (needs separate approval, nothing downloaded): Pretendard Variable (SIL OFL 1.1).
+**Space and shape.** 4/8/12/16/24/32/48; radius 10/14/20 (hero 24); targets ≥44px.
+**Motion.** 200ms `cubic-bezier(.2,.7,.2,1)` for hover, focus, selection, filters; 240ms for drawer/sheet and the progress bar; 320ms one-time path draw-in. Transform and opacity only, no perpetual animation, no layout jump. `prefers-reduced-motion` removes all transitions and animations (tested).
+**Controls.** Primary/secondary buttons, chips (toggle with `aria-pressed`), segmented control, state tag, node card, drawer (right panel ≥860px, bottom sheet below; Esc closes, focus returns to the opener, Tab is kept inside), confirm box (two steps: ask → explicit confirm/cancel).
+
+**Signature screens (one fixture, one system).**
+- *Today*: one evidence-derived insight (counted from the fixture, with its disclaimer) and one next action in the hero; a 3-step Evidence → Skill → Requirement path for the chosen posting; three small actions whose progress bar changes only when a checkbox changes. Empty state is a welcome with a clear first step and no fabricated numbers.
+- *Career Atlas*: four columns (evidence, skill, requirement, posting) with line styles for status, filters by status, zoom/fit/pan, keyboard arrows, a text list alternative (default on small screens) and a context drawer with exact source, why, limitation and an explicit confirm step for hypotheses.
+- *Application Studio*: one document at a time (Lebenslauf or Anschreiben), editable fields, evidence-gated item list (hypothesis and stale items are disabled), sentence suggestions from confirmed evidence only with an explicit confirmation, live German A4 preview, posting/evidence drawer, mobile edit/preview tabs that keep edits. Export is shown disabled; production print/ATS export is unchanged.

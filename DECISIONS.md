@@ -320,3 +320,12 @@ The owner explicitly approved migration 0011 (`connection_reviews`, `connection_
 - **Unknown is not a gap, and potential is not readiness.** They are separate node kinds with different wording. A family with fewer than five distinct eligible vacancies shows examples only, with no percentage or ranking.
 - **Text first.** The lists and detail panel are the complete interface. The SVG path map is a prototype shown only with an explicit synthetic flag; real-data visuals stay disabled until the owner approves the screenshots.
 - **Navigation only.** Atlas buttons open existing sections and write nothing; the growth plan appears only as the existing computed preview.
+
+
+## D1.2 Visual identity v2: lavender-indigo (issue #59, PR #58)
+- **Decision.** The journal aesthetic (beige, forest green, serif, sharp corners) is retired for the prototype direction. New system: cool canvas #F7F8FC, primary indigo, soft lavender surfaces, semantic state colours defined independently of the brand colour, system fonts, 200ms motion with reduced-motion support. Rationale: the owner asked for a premium, soft, interactive workspace and rejected the journal look; the dot-to-path motif keeps the product idea (real connections) without ornament.
+- **Scope.** Design lab only (`docs/design-lab/v2`). Production components, routes, data, migrations and security behaviour are untouched; D2 rollout needs owner signoff of the visuals first.
+- **Brand colour is not a status colour.** Hypothesis violet is a darker, dashed/half-filled variant so it is not confused with the primary action colour.
+- **Brand starting colours adjusted for accessibility.** #6D5EF5 with white text is 4.6:1 (marginal), so the filled controls use #5B4AE6 (5.89:1); #8EA3FF is decoration only.
+- **No new dependencies.** Plain JS/CSS, system fonts, no animation library, no remote asset.
+- **Honesty rules carried over.** Counts are derived from records, never scores; hypotheses need an explicit confirmation; documents never claim C1 when only B2 is recorded.
