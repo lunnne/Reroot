@@ -141,3 +141,6 @@ canvas #F8F9FC · surface #FFFFFF · ink #202431 · muted #626B7C · line #E4E7E
 
 ## 12. Explore and Atlas patterns (issue #61)
 List/detail: below 960 px a pane switcher (`aria-pressed` buttons) shows one pane at a time with a back button; from 960 px list/add and detail sit side by side. Unsaved edits are compared with the stored record and never dropped without an inline confirmation. State is a word first (충족, 부분 충족, 확인 필요, 차이) with a left border as a secondary cue. Detail panels are nonmodal: focus moves in, Escape returns to the opened row, no focus trap, no scrim. Transitions are 200 ms ease and disabled under `prefers-reduced-motion`. The Atlas visual layer stays synthetic-only.
+
+## 13. Studio pattern (issue #62)
+One studio at a time with a picker (`aria-pressed` buttons); inactive studios are hidden, not unmounted. Document studios use editor + live A4 preview + context: side by side from 1100 px, one view at a time below. The preview reuses the print renderer, is `no-print`, never shows provenance or private evidence, and scales by transform inside a scroll frame (fit or 100%). Document status is a word chip (저장하지 않은 / 저장됨 · 초안 / 저장됨 · 검토 완료 / 현재 기록과 맞지 않음). Destructive context changes with unsaved edits need an inline confirmation. Transitions 200 ms, none under reduced motion.

@@ -33,3 +33,11 @@ export async function showJobForm(page: Page) {
   if (await tab.isVisible()) await tab.click();
   await expect(page.getByLabel('직무명')).toBeVisible();
 }
+
+// 서류 작성 shows one studio at a time (all stay mounted). Name is the picker label.
+export async function showStudio(
+  page: Page,
+  name: 'CV·자기소개서' | '지원 자료' | '프로필·포트폴리오' | '면접 연습' | '후속·감사 메일',
+) {
+  await page.getByRole('group', { name: '작업 종류' }).getByRole('button', { name, exact: true }).click();
+}

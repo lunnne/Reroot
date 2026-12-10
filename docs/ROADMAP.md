@@ -122,3 +122,5 @@ D1 (audit, direction and a bounded shell and Daily prototype, see `docs/DESIGN_U
 
 ## D2 progress (issue #61, 2026-12-10)
 D2.0 tokens, shell and Today done in the app (owner visual approval pending). D2.1 Explore workspace and text-first Atlas implemented on PR #58 (see `docs/DESIGN_UX_AUDIT.md` section 13). Next D2.2 Application Studio (one document at a time, live preview, evidence context), then My Story, Growth and Apply, then final accessibility QA. Real-data Atlas graph, S8 and S9 remain separately gated.
+
+D2.2 Application Studio implemented on PR #58 (issue #62; `docs/DESIGN_UX_AUDIT.md` section 14). Next D2.3 My Story and Identity UX, then Growth and Apply and a final design and accessibility QA. Real-data Atlas graph, S8 and S9 remain separately gated.

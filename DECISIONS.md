@@ -342,3 +342,7 @@ The owner explicitly approved migration 0011 (`connection_reviews`, `connection_
 ## D2.1 — Explore as panes, not routes (issue #61, 2026-12-10)
 - **Decision.** Keep one page (`공고 연구`) and switch panes with CSS and local state instead of adding routes or hash history. The add form, search results and selected job live in one component so unsaved text and server-revision fences are untouched.
 - **Rationale.** No new API, route or persistence; existing tests and the five-destination shell stay valid. The cost is that the back button leaves the page rather than the pane.
+
+## D2.2 — Studios stay mounted; the preview reuses the print renderer (issue #62, 2026-12-10)
+- **Decision.** Switch studios by hiding, not unmounting, and render the A4 preview with the same `CleanDoc` as the print area under a different class inside `.no-print`.
+- **Rationale.** Hidden panes keep unsaved input without new persistence; one renderer prevents a preview that differs from the exported document, and the separate class keeps the `.print-doc` print path and its tests untouched.

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   buildCv,
   buildLetter,
@@ -144,10 +144,10 @@ export function LineRow({ l, onText, onVerify, onRemove, removable, why }: {
   );
 }
 
-function CleanDoc({ d }: { d: Doc }) {
+export function CleanDoc({ d, className = 'print-doc' }: { d: Doc; className?: string }) {
   if (d.type === 'letter')
     return (
-      <article className="print-doc" lang={d.language}>
+      <article className={className} lang={d.language}>
         {d.sender ? <p>{d.sender.name}<br />{d.sender.location}</p> : null}
         <p>{d.recipient.company}</p>
         <p>{d.greeting.text}</p>
@@ -158,7 +158,7 @@ function CleanDoc({ d }: { d: Doc }) {
     );
   const contact = d.header ? [d.header.location, d.header.email, d.header.phone, ...d.header.links].filter(Boolean).join(' · ') : '';
   return (
-    <article className="print-doc" lang={d.language}>
+    <article className={className} lang={d.language}>
       {d.header ? <h1>{d.header.name}</h1> : null}
       {contact ? <p>{contact}</p> : null}
       {d.sections.map((s) => (
@@ -182,6 +182,71 @@ function CleanDoc({ d }: { d: Doc }) {
   );
 }
 
+/** True from 1100 px: the editor and the preview fit side by side. */
+function useWide() {
+  const query = '(min-width: 1100px)';
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setWide(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return wide;
+}
+const A4_W = 794;
+const A4_H = 1123;
+/**
+ * A4 sheet at screen size. It renders the SAME CleanDoc the print area uses (one rendering truth), scaled with a
+ * CSS transform. The sheet grows past one page rather than clipping; the real page break is decided when printing.
+ */
+function A4Preview({ doc }: { doc: Doc }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(true);
+  const [scale, setScale] = useState(1);
+  const [height, setHeight] = useState(A4_H);
+  useLayoutEffect(() => {
+    const f = frame.current;
+    const sh = sheet.current;
+    if (!f || !sh) return;
+    const measure = () => {
+      setScale(fit ? Math.min(1, Math.max(0.2, (f.clientWidth - 24) / A4_W)) : 1);
+      setHeight(Math.max(A4_H, sh.scrollHeight));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(f);
+    ro.observe(sh);
+    return () => ro.disconnect();
+  }, [fit, doc]);
+  return (
+    <div className="a4-wrap">
+      <div className="a4-tools no-print">
+        <button type="button" className="quiet" aria-pressed={fit} onClick={() => setFit(true)}>
+          화면에 맞추기
+        </button>
+        <button type="button" className="quiet" aria-pressed={!fit} onClick={() => setFit(false)}>
+          100%
+        </button>
+        <small>{Math.round(scale * 100)}%</small>
+      </div>
+      <div className="a4-frame" ref={frame} data-fit={fit}>
+        <div className="a4-spacer" style={{ width: A4_W * scale, height: height * scale }}>
+          <div
+            className="a4-sheet-box"
+            ref={sheet}
+            style={{ width: A4_W, minHeight: A4_H, transform: `scale(${scale})` }}
+          >
+            <CleanDoc d={doc} className="a4-sheet" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function CvStudio({ state: journal, save, run }: PanelProps) {
   const cv = useMemo(() => cvStateOf(journal), [journal]);
   const [kind, setKind] = useState<EntryKind>('employment');
@@ -195,6 +260,14 @@ export function CvStudio({ state: journal, save, run }: PanelProps) {
   const [target, setTarget] = useState('generic');
   const [draft, setDraft] = useState<{ doc: Doc; baseSeq: number } | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
+  // What the draft was when it was last built, opened or saved. null = a new draft that was never saved.
+  const [baseline, setBaseline] = useState<string | null>(null);
+  const [savedAs, setSavedAs] = useState<'draft' | 'reviewed' | null>(null);
+  const [pane, setPane] = useState<'edit' | 'preview' | 'context'>('edit');
+  const [pending, setPending] = useState<(() => void) | null>(null);
+  const wide = useWide();
+  const view = pane === 'edit' && wide ? 'preview' : pane; // wide screens always show the editor next to the preview
+  const [masterOpen, setMasterOpen] = useState(journal.masterEntries.length === 0);
 
   const confirmedFacts = journal.facts.filter((f) => f.mode === 'fact');
   const proposals = useMemo(() => proposeEntries(journal.facts, journal.masterEntries), [journal.facts, journal.masterEntries]);
@@ -209,6 +282,18 @@ export function CvStudio({ state: journal, save, run }: PanelProps) {
   const reviewed = [...versions].reverse().find((v) => v.reviewStatus === 'reviewed');
   const readiness = draft ? reviewReadiness(draft.doc, cv) : null;
   const check = draft ? checkDocument(draft.doc, cv) : null;
+  const dirty = !!draft && (baseline === null || JSON.stringify(draft.doc) !== baseline);
+  // Switching what is being edited never drops an unsaved draft silently.
+  const guard = (change: () => void) => {
+    if (draft && dirty) setPending(() => change);
+    else change();
+  };
+  const resetDraft = () => {
+    setDraft(null);
+    setBaseline(null);
+    setSavedAs(null);
+    setPending(null);
+  };
   const whyById = useMemo(() => new Map((draft ? explain(draft.doc, cv) : []).map((w) => [w.lineId, w])), [draft, cv]);
   const unknowns = useMemo(() => unknownsFor(cv, chosen?.job), [cv, chosen]);
 
@@ -227,7 +312,10 @@ export function CvStudio({ state: journal, save, run }: PanelProps) {
       ? buildLetter(cv, { language: lang, job: chosen!.job!, applicationId: chosen!.app.id })
       : buildCv(cv, { language: lang, ...(chosen ? { job: chosen.job!, applicationId: chosen.app.id } : {}) });
     setDraft({ doc: built.document, baseSeq: latestSeq });
+    setBaseline(null);
+    setSavedAs(null);
     setAcknowledged(false);
+    setPane('edit');
   };
   const submit = (isReviewed: boolean) => {
     if (!draft) return;
@@ -238,6 +326,8 @@ export function CvStudio({ state: journal, save, run }: PanelProps) {
         document: d, reviewed: isReviewed, expectedSeq: draft.baseSeq,
       });
       setDraft({ doc: d, baseSeq: draft.baseSeq + 1 });
+      setBaseline(JSON.stringify(d));
+      setSavedAs(isReviewed ? 'reviewed' : 'draft');
     });
   };
   const edit = (fn: (l: Line) => Line | null) => setDraft((x) => (x ? { ...x, doc: mapLines(x.doc, fn) } : x));
@@ -273,6 +363,8 @@ export function CvStudio({ state: journal, save, run }: PanelProps) {
           저장하는 버전은 추가만 되며, 인쇄용 문서에는 근거 표시가 들어가지 않습니다. 이 화면은 어디에도 지원서를 보내지 않습니다.
         </p>
 
+        <details className="master-fold" open={masterOpen} onToggle={(e) => setMasterOpen(e.currentTarget.open)}>
+        <summary>마스터 기록 ({journal.masterEntries.length}개) · 인적 사항과 경력 항목</summary>
         <section aria-labelledby="master-heading">
           <h3 id="master-heading">마스터 기록</h3>
           {journal.masterEntries.length === 0 ? <p>아직 항목이 없습니다. 아래에서 직접 입력하거나 기존 경력 기록에서 제안을 골라 채워 보세요.</p> : null}
@@ -342,27 +434,28 @@ export function CvStudio({ state: journal, save, run }: PanelProps) {
             {editing ? <button type="button" className="quiet" onClick={() => { setEditing(undefined); setFields({}); setFactIds([]); }}>취소</button> : null}
           </fieldset>
         </section>
+        </details>
 
         <section aria-labelledby="doc-heading">
           <h3 id="doc-heading">문서 만들기</h3>
           <p>
             <label>종류{' '}
-              <select value={type} onChange={(e) => { setType(e.target.value as 'cv' | 'letter'); setDraft(null); }}>
+              <select value={type} onChange={(e) => { const v = e.target.value as 'cv' | 'letter'; guard(() => { setType(v); resetDraft(); }); }}>
                 <option value="cv">CV</option><option value="letter">자기소개서</option>
               </select>
             </label>{' '}
             <label>언어{' '}
-              <select value={lang} onChange={(e) => { setLang(e.target.value as Lang); setDraft(null); }}>
+              <select value={lang} onChange={(e) => { const v = e.target.value as Lang; guard(() => { setLang(v); resetDraft(); }); }}>
                 <option value="de">독일어</option><option value="en">영어</option>
               </select>
             </label>{' '}
             <label>대상{' '}
-              <select value={target} onChange={(e) => { setTarget(e.target.value); setDraft(null); }}>
+              <select value={target} onChange={(e) => { const v = e.target.value; guard(() => { setTarget(v); resetDraft(); }); }}>
                 {type === 'cv' ? <option value="generic">일반 CV(지원 공고 없음)</option> : <option value="generic" disabled>지원 기록을 선택하세요</option>}
                 {apps.map((x) => <option key={x.app.id} value={x.app.id}>{x.job!.title} · {x.job!.company}</option>)}
               </select>
             </label>{' '}
-            <button type="button" disabled={type === 'letter' && !chosen} onClick={build}>규칙으로 새로 만들기</button>
+            <button type="button" disabled={type === 'letter' && !chosen} onClick={() => guard(build)}>규칙으로 새로 만들기</button>
           </p>
           {journal.masterEntries.length === 0 ? <p>마스터 기록이 비어 있으면 대부분이 자리표시자로 남습니다.</p> : null}
           {versions.length ? (
@@ -371,7 +464,7 @@ export function CvStudio({ state: journal, save, run }: PanelProps) {
                 <li key={v.id} className="record" data-state={v.state}>
                   버전 {v.seq} · {v.reviewStatus === 'reviewed' ? '검토 완료' : '초안'} · {stateKo[v.state]}
                   {v.state !== 'current' ? ` (${v.reasons.map((r) => reasonStaleKo[r] ?? r).join(' ')})` : ''}{' '}
-                  <button type="button" onClick={() => { setDraft({ doc: v.document, baseSeq: latestSeq }); setAcknowledged(false); }}>열기</button>
+                  <button type="button" onClick={() => guard(() => { setDraft({ doc: v.document, baseSeq: latestSeq }); setBaseline(JSON.stringify(v.document)); setSavedAs(v.reviewStatus === 'reviewed' ? 'reviewed' : 'draft'); setAcknowledged(false); setPending(null); })}>열기</button>
                 </li>
               ))}
             </ul>
@@ -382,8 +475,40 @@ export function CvStudio({ state: journal, save, run }: PanelProps) {
               {check && !check.ok ? (
                 <p role="alert">이 문서는 현재 기록과 맞지 않습니다({check.code}). 마스터 기록이나 경력이 바뀌었을 수 있으니 새로 만들어 주세요. 저장할 수 없습니다.</p>
               ) : null}
-              <div className="split">
-                <section aria-label="문서 편집">
+              <div className="studio-bar no-print">
+                <p className="studio-status" role="status" data-dirty={dirty || undefined}>
+                  <strong>
+                    {check && !check.ok
+                      ? '현재 기록과 맞지 않음'
+                      : dirty
+                        ? baseline === null
+                          ? '저장하지 않은 새 초안'
+                          : '저장하지 않은 변경'
+                        : savedAs === 'reviewed'
+                          ? '저장됨 · 검토 완료'
+                          : '저장됨 · 초안'}
+                  </strong>{' '}
+                  <small>
+                    {dirty
+                      ? '미리보기는 지금 편집 중인 내용입니다. 저장하기 전에는 기록이 바뀌지 않습니다.'
+                      : '미리보기는 저장된 내용과 같습니다.'}
+                  </small>
+                </p>
+                <div className="studio-views" role="group" aria-label="문서 보기">
+                  <button type="button" className="only-narrow" aria-pressed={view === 'edit'} onClick={() => setPane('edit')}>편집</button>
+                  <button type="button" aria-pressed={view === 'preview'} onClick={() => setPane('preview')}>A4 미리보기</button>
+                  <button type="button" aria-pressed={view === 'context'} onClick={() => setPane('context')}>근거와 한계</button>
+                </div>
+              </div>
+              {pending ? (
+                <div role="alert" className="confirm-switch" id="studio-confirm">
+                  <p>저장하지 않은 문서 변경이 있습니다. 계속하면 지금 편집 중인 내용은 사라집니다.</p>
+                  <button type="button" onClick={() => { const go = pending; setPending(null); go(); }}>변경을 버리고 계속</button>{' '}
+                  <button type="button" onClick={() => setPending(null)}>계속 편집</button>
+                </div>
+              ) : null}
+              <div className="studio-grid" data-pane={view}>
+                <section aria-label="문서 편집" className="studio-edit">
                   <h4>{draft.doc.type === 'cv' ? 'CV' : '자기소개서'} · {draft.doc.language === 'de' ? '독일어' : '영어'} · {draft.doc.variant === 'tailored' ? '공고 맞춤' : '일반'}</h4>
                   {draft.doc.type === 'cv' ? (
                     draft.doc.header ? <p><strong>{draft.doc.header.name}</strong> <small>인적 사항은 마스터 기록에서만 고칩니다.</small></p> : <p>[인적 사항이 없습니다. 마스터 기록에 추가하세요]</p>
@@ -427,7 +552,11 @@ export function CvStudio({ state: journal, save, run }: PanelProps) {
                     </>
                   )}
                 </section>
-                <section aria-label="근거와 한계">
+                <section aria-label="A4 미리보기" className="studio-preview">
+                  <A4Preview doc={draft.doc} />
+                  <p className="no-print"><small>인쇄용 문서와 같은 한 단 구성이며 근거 표시는 들어가지 않습니다. 한 장을 넘으면 아래로 이어지고, 실제 쪽 나눔은 인쇄할 때 정해집니다. 같은 내용을 왼쪽 편집 영역에서 글로 읽을 수 있습니다.</small></p>
+                </section>
+                <section aria-label="근거와 한계" className="studio-context">
                   <h4>근거와 한계</h4>
                   {readiness ? (
                     <ul>

@@ -2,17 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { journalSchema, type Command, type Journal } from '../shared/journal';
 import { Profile, Interview, Library } from './Profile';
+import { Studios } from './Studios';
 import { Jobs } from './Jobs';
 import { Applications } from './Applications';
 import { Growth } from './Growth';
 import { Market } from './Market';
 import { Connections } from './Connections';
 import { GrowthPlanPanel } from './GrowthPlan';
-import { CvStudio } from './CvStudio';
-import { Materials } from './Materials';
-import { Profiles } from './Profiles';
-import { InterviewPractice } from './Interview';
-import { Communication } from './Communication';
 import { Atlas } from './Atlas';
 import { Briefing } from './Briefing';
 import { Daily } from './Daily';
@@ -206,13 +202,7 @@ function Workspace() {
                 ) : page === '지원 관리' ? (
                   <Applications {...{ state, save, run, refresh, openReview }} />
                 ) : page === '서류 작성' ? (
-                  <>
-                    <CvStudio {...{ state, save, run, refresh }} />
-                    <Materials {...{ state, save, run, refresh }} />
-                    <Profiles {...{ state, save, run, refresh }} />
-                    <InterviewPractice {...{ state, save, run, refresh }} />
-                    <Communication {...{ state, save, run, refresh }} />
-                  </>
+                  <Studios {...{ state, save, run, refresh }} />
                 ) : page === '성장 탐색' ? (
                   <>
                     <Growth
