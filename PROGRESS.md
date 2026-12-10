@@ -440,3 +440,5 @@ Verified locally: typecheck, eslint, 783 unit tests, build, foundation 7, journa
 ## D1 design reset — design lab (PR #58, 2026-12-10)
 
 The owner rejected 87bc8cd's visual direction (CI repairs kept). Added a standalone synthetic design lab, `docs/design-lab/`: three art directions on one shared dataset, interactive in-browser mocks, 1440×900 and 390×844 renders, rationale and tokens. Production UI, tests and data are untouched. See [the visual index](docs/design-lab/SCREENSHOT_INDEX.md) and DESIGN_UX_AUDIT section 13. Next: owner picks a direction, then bounded D2 slices. Not done: typeface evidence, accessibility checks with assistive technology, real-device checks.
+
+Design lab follow-up (PR #58): fixed Atlas label/edge overlap and the tall mobile lab bar, and added a Career studio Application view (document editor with provenance, live German A4 preview, unsupported-claim warning). Synthetic only; no production files, migrations or live calls changed. Re-rendered with `scripts/capture-design-lab.mjs` (28 shots, no overflow, no console errors). Not verified: screen reader, real devices, CI on this head. Next: owner picks a direction.

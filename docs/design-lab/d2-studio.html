@@ -58,9 +58,26 @@ details{border-top:1px solid var(--g2);padding:8px 0}summary{cursor:pointer;font
  table,thead,tbody,tr,td{display:block}thead{display:none}table{background:none;border:0}tbody tr{background:var(--white);border:1px solid var(--g2);border-radius:8px;margin-bottom:8px;padding:2px 0}td{border:0;padding:6px 12px}tbody tr[aria-selected=true]{border-color:var(--acc)}tbody tr[aria-selected=true] td{background:none}
  .dcol td.hide-m{display:none}.chips-m{display:flex;gap:6px;flex-wrap:wrap}
 }
+
+.doc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);flex:1;min-height:0}
+.ed .blk{background:var(--white);border:1px solid var(--g2);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.ed .blk.bad{border-color:var(--gap);box-shadow:inset 3px 0 var(--gap)}.ed .blk.ph{border-color:#e0c24a;box-shadow:inset 3px 0 #e0c24a}
+.ed .blk label{display:flex;justify-content:space-between;gap:10px;font:600 11px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--g5);margin-bottom:6px}
+.ed textarea{width:100%;min-height:58px;border:1px solid var(--g3);border-radius:6px;padding:8px 10px;font:14.5px/1.5 var(--sans);resize:vertical;background:#fff}
+.ed .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12.5px;color:var(--g5)}
+.seg2{display:inline-flex;border:1px solid var(--g3);border-radius:8px;overflow:hidden;margin-bottom:12px}
+.seg2 button{border:0;background:var(--white);min-height:40px;padding:0 16px;font-weight:600}.seg2 button[aria-pressed=true]{background:var(--g9);color:#fff}
+.pv{background:var(--g2);padding:clamp(14px,2vw,28px)}
+.a4{background:#fff;aspect-ratio:210/297;width:100%;max-width:540px;margin:0 auto;padding:7.5% 8.5%;font:clamp(8px,.8vw,11px)/1.45 Arial,"Liberation Sans",Helvetica,sans-serif;color:#111;box-shadow:0 1px 2px rgba(0,0,0,.12),0 24px 40px -24px rgba(18,21,26,.5);overflow:hidden;overflow-wrap:break-word;word-break:normal}
+.a4 h4{margin:0 0 .3em;font-size:1.5em}.a4 h5{margin:1em 0 .3em;font-size:1em;border-bottom:1px solid #111;padding-bottom:.15em}.a4 p{margin:0 0 .6em}.a4 ul{margin:0 0 .5em;padding-left:1.2em}
+.a4 .ph{background:#fff1b8;padding:0 2px}.a4 .r{text-align:right}
+.mseg{display:none}
+@media (max-width:1100px){.doc{grid-template-columns:1fr}}
+@media (max-width:760px){.mseg{display:inline-flex}.doc.v-edit .pv,.doc.v-prev .ed{display:none}.a4{font-size:clamp(8px,2.3vw,10px)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:760px){.lab{font-size:11.5px;padding:3px 10px}.lab .lw{display:none}.lab a{display:inline-block;padding:9px 3px}}
 </style></head><body>
-<div class="lab">디자인 랩 · 방향 2 · <b>합성 데이터 · 인터랙티브 목업</b> (실제 앱 아님) · <a href="index.html">허브</a> · <a href="?data=empty">첫 사용(빈 상태)</a> · <a href="d2-studio.html">풍부한 데이터</a></div>
+<div class="lab"><span class="lw">디자인 랩 · 방향 2 · </span><b>합성 데이터 · 인터랙티브 목업</b><span class="lw"> (실제 앱 아님)</span> · <a href="index.html">허브</a> · <a href="?data=empty">빈 상태</a> · <a href="d2-studio.html">풍부한 데이터</a></div>
 <div class="app"><aside class="side" id="side" aria-label="주요 메뉴"></aside><div class="work" id="work"></div></div>
 <nav class="mfoot" id="mfoot" aria-label="주요 메뉴(모바일)"></nav>
 <script src="data.js"></script>
@@ -70,7 +87,7 @@ const IC={today:'<circle cx="12" cy="12" r="3.5"/><path d="M12 3v3M12 18v3M3 12h
 const NAV=[['today','오늘'],['story','나의 경험'],['explore','탐색'],['grow','성장'],['studio','지원']];
 const st={job:'j1',req:0};
 const svg=k=>{const e=document.createElementNS('http://www.w3.org/2000/svg','svg');e.setAttribute('viewBox','0 0 24 24');e.setAttribute('aria-hidden','true');e.innerHTML=IC[k];return e};
-function navs(cur){const mk=(m)=>NAV.map(([v,l])=>{const dis=!['today','explore'].includes(v);return h('button',{type:'button','aria-current':v===cur?'page':false,'aria-disabled':dis,title:dis?'이 랩의 범위 밖입니다(오늘·탐색만 구현)':false,onclick:()=>{if(!dis)location.hash=v}},svg(v),m?h('span',{},l):l)});
+function navs(cur){const mk=(m)=>NAV.map(([v,l])=>{const dis=!['today','explore','studio'].includes(v);return h('button',{type:'button','aria-current':v===cur?'page':false,'aria-disabled':dis,title:dis?'이 랩의 범위 밖입니다(오늘·탐색·지원만 구현)':false,onclick:()=>{if(!dis)location.hash=v}},svg(v),m?h('span',{},l):l)});
  document.getElementById('side').replaceChildren(h('div',{class:'logo'},'RE',h('b',{},'ROOT')),...mk(false),h('div',{class:'sp'}),h('small',{},'내 데이터 · 로컬 전용'));document.getElementById('mfoot').replaceChildren(...mk(true))}
 const chip=(s)=>h('span',{class:'chip '+s},h('i',{'aria-hidden':'true'},{met:'✓',gap:'✕',hyp:'?',unk:'–'}[s]),D.stateKo[s]);
 function drawer(j,r){const q=j.reqs[r],fs=q.facts.map(D.fact);
@@ -105,6 +122,43 @@ function explore(){const j=D.job(st.job);
   h('tbody',{},j.reqs.map((q,i)=>h('tr',{tabindex:0,'aria-selected':i===st.req,onclick:()=>{st.req=i;render()},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();st.req=i;render()}}},h('td',{lang:'de'},h('b',{},q.quote),q.note?h('small',{},q.note):null),h('td',{class:'hide-m'},q.must?'필수':'우대'),h('td',{},chip(q.st)))))),
   h('div',{style:'margin-top:14px;display:flex;gap:8px;flex-wrap:wrap'},h('button',{class:'btn',type:'button',disabled:true,title:'목업: 지원 기록 만들기는 동작하지 않습니다',style:'opacity:.5;cursor:not-allowed'},'지원 기록 만들기 (목업·비활성)')));
  return h('div',{class:'work'},head,h('div',{class:'grid',style:'grid-template-columns:240px minmax(0,1fr) 320px'},list,mid,drawer(j,Math.min(st.req,j.reqs.length-1))))}
-function render(){const v=(location.hash||'#today').slice(1);const cur=['today','explore'].includes(v)?v:'today';navs(cur);const w=document.getElementById('work');const n=({today,explore})[cur]();w.replaceWith(n);n.id='work'}
+
+/* STUDIO: one document at a time, block editor with provenance + live A4 German preview */
+const SD={doc:'letter',view:'edit',blocks:null};
+const DOCS=()=>({
+ letter:[
+  {id:'l1',lab:'도입',kind:'form',text:'mit großem Interesse habe ich Ihre Ausschreibung als Projektkoordinator Digitalisierung gelesen.'},
+  {id:'l2',lab:'근거 · 프로젝트',facts:['f1'],text:'In einem Kundenprojekt habe ich Termine koordiniert und wöchentliche Berichte verfasst.'},
+  {id:'l3',lab:'근거 · 도구',facts:['f2'],text:'Schichtpläne habe ich in Excel erstellt und wöchentlich aktualisiert.'},
+  {id:'l4',lab:'근거 · 언어',facts:[],claim:'de',text:'Ich verfüge über sehr gute Deutschkenntnisse auf B2-Niveau.'},
+  {id:'l5',lab:'맺음',kind:'form',text:'Über die Einladung zu einem Gespräch freue ich mich.'}],
+ cv:[
+  {id:'c0',lab:'프로필',ph:true,text:'[Kurzprofil: 2–3 Sätze aus Ihren bestätigten Erfahrungen ergänzen]'},
+  {id:'c1',lab:'경력 · 프로젝트',facts:['f1'],text:'Terminkoordination und wöchentliche Berichte in einem Kundenprojekt.'},
+  {id:'c2',lab:'경력 · 도구',facts:['f2'],text:'Erstellung und Pflege von Schichtplänen in Excel.'},
+  {id:'c3',lab:'경력 · 교육',facts:['f3'],text:'Schulung von 12 neuen Mitarbeitenden zu Hygieneabläufen.'},
+  {id:'c4',lab:'언어',facts:['f4'],text:'Deutsch (B1) · Englisch [Niveau ergänzen]'}]});
+function studioBlocks(){if(!SD.blocks)SD.blocks=DOCS();return SD.blocks[SD.doc]}
+const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const phHtml=t=>esc(t).replace(/\[[^\]]*\]/g,m=>'<span class="ph">'+m+'</span>');
+function a4Html(){const b=studioBlocks();
+ if(SD.doc==='cv')return `<h4>Mira Beispiel</h4><p>Berlin · <span class="ph">[E-Mail ergänzen]</span></p><h5>Profil</h5><p>${phHtml(b[0].text)}</p><h5>Berufserfahrung</h5><ul>${b.slice(1,4).map(x=>'<li>'+phHtml(x.text)+'</li>').join('')}</ul><h5>Sprachen</h5><p>${phHtml(b[4].text)}</p>`;
+ return `<p><span class="ph">[Name ergänzen]</span><br><span class="ph">[Adresse ergänzen]</span></p><p class="r">Beispiel Gesundheit GmbH<br>Berlin<br><br>Berlin, 10. Dezember 2026</p><h4 style="font-size:1.15em;margin-top:1.4em">Bewerbung als Projektkoordinator Digitalisierung (m/w/d)</h4><p>Sehr geehrte Damen und Herren,</p>${b.map(x=>'<p>'+phHtml(x.text)+'</p>').join('')}<p>Mit freundlichen Grüßen<br><span class="ph">[Name ergänzen]</span></p>`}
+function studio(){
+ if(D.empty)return h('div',{class:'work'},h('header',{class:'h'},h('h1',{},'지원')),h('div',{class:'col'},h('div',{class:'empty'},h('b',{},'쓸 근거가 아직 없습니다'),'서류 문장은 내가 확정한 기록에서만 만들어집니다.')));
+ const blocks=studioBlocks(),pv=h('div',{class:'a4',id:'a4',lang:'de','aria-label':'독일어 '+(SD.doc==='cv'?'이력서':'지원 서신')+' 미리보기'});pv.innerHTML=a4Html();
+ const ed=h('section',{class:'col ed','aria-label':'문서 편집'},
+  h('div',{class:'seg2',role:'group','aria-label':'문서 선택(한 번에 하나)'},[['letter','지원 서신'],['cv','이력서']].map(([k,l])=>h('button',{type:'button','aria-pressed':SD.doc===k,onclick:()=>{SD.doc=k;render()}},l))),
+  h('div',{},h('div',{class:'seg2 mseg',role:'group','aria-label':'보기'},[['edit','편집'],['prev','A4 미리보기']].map(([k,l])=>h('button',{type:'button','aria-pressed':SD.view===k,onclick:()=>{SD.view=k;render()}},l)))),
+  blocks.map((b,i)=>{const bad=b.claim&&!b.facts.length,ph=b.ph;
+   return h('div',{class:'blk'+(bad?' bad':'')+(ph?' ph':'')},h('label',{for:b.id},h('span',{},b.lab),h('span',{},b.kind==='form'?'서식 문장':'')),
+    h('textarea',{id:b.id,lang:'de',oninput:e=>{b.text=e.target.value;document.getElementById('a4').innerHTML=a4Html()}},b.text),
+    h('div',{class:'meta'},b.facts&&b.facts.length?h('details',{},h('summary',{},chip('met'),' 출처 '+b.facts.length+'건'),b.facts.map(f=>h('p',{style:'margin:6px 0 0'},'“'+D.fact(f).text+'” · '+D.fact(f).date+' · 내가 확인함'))):null,
+     bad?[chip('gap'),h('span',{style:'color:var(--gap);font-weight:600'},'독일어 기록은 B1입니다. 이 문장은 사실과 다릅니다.'),h('button',{type:'button',class:'btn o',onclick:()=>{b.text='Deutsch kann ich auf B1-Niveau und bereite mich derzeit auf B2 vor.';b.facts=['f4'];b.claim=null;render()}},'기록에 맞게 고치기')]:null,
+     ph?h('span',{style:'color:#8a6d00;font-weight:600'},'자리표시자 — 내가 채우기 전에는 인쇄·내보내기를 막습니다.'):null))}),
+  h('p',{style:'color:var(--g5);font-size:12.5px'},'앱은 대신 제출하지 않습니다. 노란 자리표시자는 내가 직접 채웁니다.'));
+ return h('div',{class:'work'},h('header',{class:'h'},h('div',{class:'mono'},'지원 · 서류 작성 · 한 번에 하나'),h('h1',{},SD.doc==='cv'?'이력서':'지원 서신',h('u',{},' 근거 위에서'),' 씁니다.'),h('p',{class:'sub'},'대상: '+D.job('j1').title+' · '+D.job('j1').co)),
+  h('div',{class:'doc v-'+SD.view},ed,h('section',{class:'pv','aria-label':'A4 미리보기'},pv)))}
+function render(){const v=(location.hash||'#today').slice(1);const cur=['today','explore','studio'].includes(v)?v:'today';navs(cur);const w=document.getElementById('work');const n=({today,explore,studio})[cur]();w.replaceWith(n);n.id='work'}
 addEventListener('hashchange',render);render();
 </script></body></html>

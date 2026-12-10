@@ -52,8 +52,9 @@ h1{margin:10px 0 0;font:400 clamp(30px,4vw,58px)/1.12 var(--serif);letter-spacin
  .bottom button{background:none;border:0;min-height:54px;font-size:11.5px;color:var(--mu)}.bottom button[aria-current]{color:var(--ok);font-weight:700;box-shadow:inset 0 2px var(--ok)}.bottom button[aria-disabled=true]{opacity:.4}
  main{padding-top:14px}.tools .tg{margin-left:0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:760px){.lab{font-size:11.5px;padding:3px 10px}.lab .lw{display:none}.lab a{display:inline-block;padding:9px 3px}}
 </style></head><body>
-<div class="lab">디자인 랩 · 방향 3 · <b>합성 데이터 · 인터랙티브 목업</b> (실제 앱 아님, 실데이터 그래프 승인 아님) · <a href="index.html">허브</a> · <a href="?data=empty">첫 사용(빈 상태)</a> · <a href="d3-atlas.html">풍부한 데이터</a></div>
+<div class="lab"><span class="lw">디자인 랩 · 방향 3 · </span><b>합성 데이터 · 인터랙티브 목업</b><span class="lw"> (실제 앱 아님, 실데이터 그래프 승인 아님)</span> · <a href="index.html">허브</a> · <a href="?data=empty">빈 상태</a> · <a href="d3-atlas.html">풍부한 데이터</a></div>
 <header class="top"><div class="logo"><i></i>REROOT</div><nav class="main" id="nav" aria-label="주요 메뉴"></nav></header>
 <main id="app" tabindex="-1"></main>
 <nav class="bottom" id="bnav" aria-label="주요 메뉴(모바일)"></nav>
@@ -74,7 +75,7 @@ function graph(){const nodes=[],edges=[];
  D.jobs.forEach(j=>j.reqs.forEach(r=>{if(r.skill)edges.push({a:r.skill,b:j.id,st:r.st,kind:'req',req:r,job:j})}));
  return{nodes,edges}}
 function layout(g,vert){const L=[[],[],[]];g.nodes.forEach(n=>L[n.layer].push(n));
- L.forEach((arr,li)=>arr.forEach((n,i)=>{n.idx=i;const k=arr.length;if(!vert){n.x=[110,500,890][li];n.y=60+(i+.5)*(440/k)}else{n.y=[84,340,590][li];n.x=24+(i+.5)*(312/k)}}));return vert}
+ L.forEach((arr,li)=>arr.forEach((n,i)=>{n.idx=i;const k=arr.length;if(!vert){n.x=[300,560,770][li];n.y=60+(i+.5)*(440/k)}else{n.y=[84,340,590][li];n.x=24+(i+.5)*(312/k)}}));return vert}
 function related(g,id){const on=new Set([id]);
  // Follow visible edges from the selection toward the evidence side and toward the roles side, never sideways.
  const walk=(from,toward)=>{const q=[from];while(q.length){const c=q.pop();g.edges.forEach(e=>{if(!vis(e))return;const o=toward<0?(e.b===c?e.a:null):(e.a===c?e.b:null);if(o&&!on.has(o)){on.add(o);q.push(o)}})}};
@@ -84,7 +85,7 @@ function draw(g,vert,mini){const W=vert?360:1000,H=vert?660:560;
  const svg=NS('svg',{viewBox:`0 0 ${W} ${H}`,role:mini?'img':'group','aria-label':mini?'증거에서 기술, 공고로 이어지는 연결 지도 미리보기. 점 '+g.nodes.length+'개.':'증거-기술-공고 지도'});
  layout(g,vert);
  const hl=S.sel&&!mini?related(g,S.sel):null;
- ['증거 (확인한 사실)','기술','공고 (요건)'].forEach((t,i)=>{if(mini)return;const tx=NS('text',{class:'lay',x:vert?8:[110,500,890][i],y:vert?[16,262,524][i]:22,'text-anchor':vert?'start':'middle'});tx.textContent=t;svg.append(tx)});
+ ['증거 (확인한 사실)','기술','공고 (요건)'].forEach((t,i)=>{if(mini)return;const tx=NS('text',{class:'lay',x:vert?8:[300,560,770][i],y:vert?[16,262,524][i]:22,'text-anchor':vert?'start':'middle'});tx.textContent=t;svg.append(tx)});
  g.edges.forEach(e=>{const A=g.nodes.find(n=>n.id===e.a),B=g.nodes.find(n=>n.id===e.b);const d=vert?`M${A.x} ${A.y} C${A.x} ${(A.y+B.y)/2} ${B.x} ${(A.y+B.y)/2} ${B.x} ${B.y}`:`M${A.x} ${A.y} C${(A.x+B.x)/2} ${A.y} ${(A.x+B.x)/2} ${B.y} ${B.x} ${B.y}`;
   const on=!hl||(hl.has(e.a)&&hl.has(e.b));
   svg.append(NS('path',{class:'ed'+(on?'':' dim')+(vis(e)?'':' hide'),d,stroke:e.kind==='link'?'#5ff2b5':COL[e.st],'stroke-width':hl&&on?3.2:1.8,'stroke-dasharray':e.kind==='link'?'':{met:'',hyp:'6 5',gap:'2 6',unk:'1 7'}[e.st],opacity:e.kind==='link'?.55:.95}))});
@@ -93,7 +94,7 @@ function draw(g,vert,mini){const W=vert?360:1000,H=vert?660:560;
   gEl.append(NS('circle',{class:'ring',cx:n.x,cy:n.y,r:r+7}));
   if(n.kind==='job')gEl.append(NS('rect',{x:n.x-r,y:n.y-r,width:r*2,height:r*2,rx:3,fill:'#18213f',stroke:'#e8ecff','stroke-width':2}));
   else gEl.append(NS('circle',{cx:n.x,cy:n.y,r,fill:n.st==='met'?'#5ff2b5':'#0b1020',stroke:n.st==='met'?'#5ff2b5':'#7d88b3','stroke-width':2,'stroke-dasharray':n.st==='unk'?'3 3':''}));
-  if(!mini){const t=NS('text',{x:vert?n.x:n.layer===2?n.x-r-10:n.x+r+10,y:vert?n.y+[[-14,-32],[-16,28],[24,42]][n.layer][n.idx%2]:n.y+4,'text-anchor':vert?'middle':n.layer===2?'end':'start'});t.textContent=vert&&n.l.length>11?n.l.slice(0,11)+'…':n.l;gEl.append(t);
+  if(!mini){const t=NS('text',{x:vert?n.x:n.layer===1?n.x:n.layer===0?n.x-r-12:n.x+r+12,y:vert?n.y+[[-14,-32],[-16,28],[24,42]][n.layer][n.idx%2]:n.layer===1?n.y-r-12:n.y+4,'text-anchor':vert?'middle':n.layer===1?'middle':n.layer===0?'end':'start'});t.textContent=vert&&n.l.length>11?n.l.slice(0,11)+'…':n.l;gEl.append(t);
    const pick=()=>{S.sel=S.sel===n.id?null:n.id;render()};gEl.addEventListener('click',pick);gEl.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pick()}if(ev.key==='Escape'){S.sel=null;render()}})}
   svg.append(gEl)});
  return svg}

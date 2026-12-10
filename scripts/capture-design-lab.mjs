@@ -12,7 +12,7 @@ const shots = [
   ['d1-canvas.html', 'today', 'd1-today'], ['d1-canvas.html', 'today', 'd1-today-empty', '?data=empty'],
   ['d1-canvas.html', 'explore', 'd1-explore'], ['d1-canvas.html', 'studio', 'd1-studio'],
   ['d1-canvas.html', 'story', 'd1-story'],
-  ['d2-studio.html', 'today', 'd2-today'], ['d2-studio.html', 'today', 'd2-today-empty', '?data=empty'], ['d2-studio.html', 'explore', 'd2-explore'],
+  ['d2-studio.html', 'today', 'd2-today'], ['d2-studio.html', 'today', 'd2-today-empty', '?data=empty'], ['d2-studio.html', 'explore', 'd2-explore'], ['d2-studio.html', 'studio', 'd2-studio'], ['d2-studio.html', 'studio', 'd2-studio-letter', '', async (p) => { await p.getByRole('button', { name: '지원 서신' }).click(); }],
   ['d3-atlas.html', 'today', 'd3-today'], ['d3-atlas.html', 'today', 'd3-today-empty', '?data=empty'], ['d3-atlas.html', 'atlas', 'd3-atlas'], ['d3-atlas.html', 'atlas', 'd3-atlas-path', '', async (p) => { await p.getByRole('button', { name: /^기술 독일어 업무 소통/ }).click(); }],
 ];
 const sizes = { desktop: { width: 1440, height: 900 }, mobile: { width: 390, height: 844 } };
