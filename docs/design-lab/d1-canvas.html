@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>REROOT 디자인 랩 · 1 디스커버리 캔버스 (합성·인터랙티브 목업)</title>
 <style>
-:root{--paper:#f6f1e8;--paper2:#efe8da;--ink:#14110d;--mute:#5f584b;--line:#d8cfbd;--green:#0d3b2a;--green2:#1d5a42;--sage:#b7cdb6;--clay:#a8481f;--cream:#fbf7ee;
+:root{--paper:#f4f0e7;--paper2:#ebe5d6;--ink:#1a1813;--mute:#625c4e;--line:#dbd3c1;--green:#123b2d;--green2:#1f5a44;--sage:#b9d1b3;--clay:#a9532f;--cream:#fbf8f0;--gold:#e3d8a9;--out:cubic-bezier(.22,1,.36,1);--d1:120ms;--d2:240ms;--d3:520ms;
 --serif:"Bitstream Charter","Iowan Old Style",Charter,Georgia,"Liberation Serif",serif;--sans:Inter,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
 --ease:cubic-bezier(.2,.7,.2,1)}
 *{box-sizing:border-box}html{background:var(--paper)}
@@ -31,13 +31,13 @@ h1,h2,h3{margin:0;font-weight:700}
 .slab{background:var(--green);color:var(--cream);border-radius:3px;padding:clamp(24px,3vw,44px);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,1fr);gap:32px;align-items:center}
 .slab .kick{color:var(--sage)}
 .slab h2{font:700 clamp(26px,3vw,40px)/1.22 var(--sans);letter-spacing:-.02em;margin:14px 0 14px}
-.slab h2 em{font:italic 400 1.08em var(--serif);color:#e4d9a4}
+.slab h2 em{font:italic 400 1.08em var(--serif);color:#e3d8a9}
 .slab p{margin:0 0 22px;color:#cfe0d0;max-width:34em}
 .cta{background:var(--cream);color:var(--green);border:0;border-radius:2px;padding:13px 22px;font-weight:700;min-height:48px;display:inline-flex;gap:10px;align-items:center;transition:transform .2s var(--ease)}
 .cta:hover{transform:translateX(3px)}
 .cta.dark{background:var(--green);color:var(--cream)}
 .viz{width:100%;height:auto;overflow:visible}
-.viz g[role=button]{cursor:pointer}.viz g[role=button]:focus-visible{outline:none}.viz g[role=button]:focus-visible circle.ring{stroke:#e4d9a4;stroke-width:3}
+.viz g[role=button]{cursor:pointer}.viz g[role=button]:focus,.viz g[role=button]:focus-visible{outline:none}.viz g[role=button]:focus-visible circle.ring{stroke:#e3d8a9;stroke-width:3}
 .viz text{font:500 12px var(--sans);fill:#e9f0e6}
 .vizcap{min-height:3em;margin:8px 0 0;font-size:13px;color:#cfe0d0}
 .cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);margin-top:44px}
@@ -106,6 +106,77 @@ textarea{width:100%;min-height:150px;border:1.5px solid var(--ink);background:va
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (max-width:760px){.lab{font-size:11.5px;padding:3px 10px}.lab .lw{display:none}.lab a{display:inline-block;padding:9px 3px}}
+
+/* ===== refinement pass: palette, depth and motion (tokens: --out ease, --d1 press, --d2 hover, --d3 entrance) ===== */
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+::selection{background:var(--sage);color:var(--ink)}
+:focus-visible{outline:3px solid var(--clay);outline-offset:3px;border-radius:4px;transition:outline-offset var(--d1) var(--out)}
+header.top{position:sticky;top:0;z-index:20;background:rgba(244,240,231,.86);backdrop-filter:saturate(1.2) blur(14px);-webkit-backdrop-filter:saturate(1.2) blur(14px);padding-bottom:14px;border-bottom:1px solid transparent;transition:border-color var(--d2),box-shadow var(--d2)}
+header.top.stuck{border-bottom-color:var(--line);box-shadow:0 10px 24px -22px rgba(26,24,19,.5)}
+.date{top:84px}
+nav.main button{position:relative;border-bottom:0;padding:8px 2px;transition:color var(--d2)}
+nav.main button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--green);transform:scaleX(0);transform-origin:left;transition:transform var(--d2) var(--out)}
+nav.main button[aria-current]::after,nav.main button:not([aria-disabled=true]):hover::after{transform:scaleX(1)}
+nav.main button:not([aria-current]):hover{color:var(--ink)}
+.slab{border-radius:8px 8px 8px 72px;background:radial-gradient(120% 100% at 100% 0%,#1c4d3c 0%,rgba(28,77,60,0) 58%),var(--green);box-shadow:0 30px 50px -36px rgba(18,59,45,.7)}
+.slab h2 em{color:var(--gold)}
+.cta{border-radius:999px;padding:13px 24px 13px 26px;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 10px 22px -14px rgba(0,0,0,.55);transition:transform var(--d2) var(--out),box-shadow var(--d2) var(--out),background var(--d2),color var(--d2)}
+.cta.dark{box-shadow:0 10px 22px -14px rgba(18,59,45,.8)}
+.cta .arr{display:inline-block;transition:transform var(--d2) var(--out)}
+.cta:active{transform:scale(.97);transition-duration:var(--d1)}
+.ghost,.seg button{transition:background var(--d2),color var(--d2),transform var(--d1) var(--out),border-color var(--d2)}
+.ghost{border-radius:999px;margin-left:10px}
+.ghost:active,.seg button:active{transform:scale(.97)}
+.seg{border-radius:999px;overflow:hidden}
+.row,.req{transition:background var(--d2) var(--out),box-shadow var(--d2) var(--out),padding var(--d2) var(--out),transform var(--d1)}
+button.row{background-image:linear-gradient(var(--green),var(--green));background-repeat:no-repeat;background-position:left center;background-size:3px 0;transition:background-size var(--d2) var(--out),background-color var(--d2),padding var(--d2) var(--out),transform var(--d1)}
+button.row:hover{background-size:3px 100%}
+button.row:active,.req:active{transform:scale(.995)}
+.row .dots .dot,.req .dot{transition:transform var(--d2) var(--out)}
+.req{padding-left:12px}.req:hover{background:rgba(235,229,214,.6)}
+.req[aria-pressed=true]{box-shadow:inset 3px 0 var(--green)}
+.req q{transition:color var(--d2)}
+.pill{transition:background var(--d2),color var(--d2)}
+textarea{border-radius:10px;border-color:rgba(26,24,19,.55);transition:border-color var(--d2),box-shadow var(--d2) var(--out),background var(--d2)}
+textarea:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 4px rgba(31,90,68,.16);background:#fff}
+.line input,.cand input{transition:transform var(--d1) var(--out)}.line input:active,.cand input:active{transform:scale(.88)}
+details summary{transition:color var(--d2)}
+.stage{border-radius:10px;background:#e6dfce}
+.a4{border-radius:2px}
+.vizcap{transition:opacity var(--d2)}
+.viz g[role=button]{transition:transform var(--d2) var(--out);transform-box:fill-box;transform-origin:center}
+.viz g[role=button] .ring{transition:stroke var(--d2)}
+.viz path{transition:stroke var(--d2) var(--out),stroke-width var(--d2) var(--out)}
+.bottom{background:rgba(244,240,231,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.bottom button{transition:color var(--d2),background var(--d1)}.bottom button:active{background:var(--paper2)}
+@media (hover:hover){
+ .cta:hover{transform:translateY(-2px);box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 16px 26px -14px rgba(0,0,0,.6)}
+ .cta:hover .arr{transform:translateX(4px)}
+ .cta.dark:hover{background:var(--green2)}
+ .ghost:hover{background:var(--ink);color:var(--cream)}
+ .seg button:not([aria-pressed=true]):hover{background:var(--paper2)}
+ button.row:hover .dot{transform:scale(1.15)}
+ button.row:hover{padding-left:14px}
+ .viz g[role=button]:hover{transform:scale(1.14)}.viz g[role=button]:hover .ring{stroke:rgba(227,216,169,.55)}
+ details summary:hover{color:var(--green2)}
+}
+/* entrance and state-change motion: transform/opacity only, never blocks input */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes soft{from{opacity:0;transform:translateY(4px)}}
+@keyframes draw{from{stroke-dashoffset:1}}
+@keyframes pop{from{opacity:0;transform:scale(.4)}}
+.rise{animation:rise var(--d3) var(--out) backwards;animation-delay:calc(var(--i,0)*70ms)}
+.soft{animation:soft var(--d2) var(--out) backwards}
+.viz[data-draw] path{stroke-dasharray:1;stroke-dashoffset:0;animation:draw 900ms var(--out) backwards;animation-delay:calc(280ms + var(--i,0)*110ms)}
+.viz[data-draw] g[role=button]{animation:pop 520ms var(--out) backwards;animation-delay:calc(160ms + var(--i,0)*110ms)}
+@media (max-width:900px){
+ header.top{padding-bottom:10px}
+ .slab{border-radius:8px 8px 8px 48px}
+ .date{top:0}
+}
+@media (max-width:1100px){.slab{grid-template-columns:1fr}.slab .viz-wrap{max-width:440px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rise,.soft,.viz[data-draw] path,.viz[data-draw] g[role=button]{animation:none!important}*{transition-duration:.01ms!important}}
 </style></head><body>
 <div class="lab"><span class="lw">디자인 랩 · 방향 1 · </span><b>합성 데이터 · 인터랙티브 목업</b><span class="lw"> (실제 앱 아님)</span> · <a href="index.html">허브</a> · <a href="?data=empty">빈 상태</a> · <a href="d1-canvas.html">풍부한 데이터</a></div>
 <header class="top"><div class="mark"><i></i>REROOT</div>
@@ -126,12 +197,12 @@ function legend(){return h('p',{class:'legend'},['met','hyp','unk','gap'].map(k=
 function today(){const ins=D.insight(),nx=D.next(),app=main;
  const date=h('div',{class:'date'},h('span',{class:'num','aria-hidden':'true'},'10'),h('div',{},h('h1',{},'오늘'),h('p',{},D.today+' · 베를린')));
  let slab;
- if(D.empty){slab=h('section',{class:'slab','aria-labelledby':'nx'},h('div',{},h('span',{class:'kick'},'처음 시작하기'),h('h2',{id:'nx'},'경험 ',h('em',{},'하나'),'가 첫 번째 근거가 됩니다.'),h('p',{},nx.why+' 기록은 이 작업 공간에만 저장되며, 저장 전에는 항상 내가 확인합니다.'),h('button',{class:'cta',type:'button',onclick:()=>go('story')},nx.cta,' →')),
+ if(D.empty){slab=h('section',{class:'slab','aria-labelledby':'nx'},h('div',{},h('span',{class:'kick'},'처음 시작하기'),h('h2',{id:'nx'},'경험 ',h('em',{},'하나'),'가 첫 번째 근거가 됩니다.'),h('p',{},nx.why+' 기록은 이 작업 공간에만 저장되며, 저장 전에는 항상 내가 확인합니다.'),h('button',{class:'cta',type:'button',onclick:()=>go('story')},nx.cta,h('span',{class:'arr','aria-hidden':'true'},'→'))),
   h('div',{class:'viz-wrap'},svgPath(true)))}
  else{slab=h('section',{class:'slab','aria-labelledby':'nx'},h('div',{},h('span',{class:'kick'},'근거 → 기회 · 내 기록에서 계산'),
   h('h2',{id:'nx'},'‘',ins.skill.name,'’ 근거 ',h('em',{},ins.skill.facts.length+'건'),'이 저장한 공고 ',h('em',{},ins.jobs.length+'건'),'의 필수 요건에 닿아 있습니다.'),
   h('p',{},'가장 많은 공고에서 비어 있는 것은 ‘'+ins.gapText+'’ (공고 '+ins.gapJobs.length+'건). 채용 가능성을 뜻하지 않으며, 원문의 채용 상태는 직접 확인해야 합니다.'),
-  h('button',{class:'cta',type:'button',onclick:()=>{state.job=nx.job;go('explore')}},nx.title.length>0?'검토 이어가기':'',' →')),
+  h('button',{class:'cta',type:'button',onclick:()=>{state.job=nx.job;go('explore')}},'검토 이어가기',h('span',{class:'arr','aria-hidden':'true'},'→'))),
   h('div',{class:'viz-wrap'},svgViz(ins)))}
  const opp=h('section',{'aria-labelledby':'o'},h('h3',{id:'o'},'기회 · 저장한 공고 '+D.jobs.length),
   D.jobs.length?D.jobs.map(j=>h('button',{type:'button',class:'row',onclick:()=>{state.job=j.id;state.req=0;go('explore')}},h('b',{lang:'de'},j.title),h('span',{},j.co+' · 필수 '+D.mustAll(j)+'개 중 '+D.mustMet(j)+'개 근거 확인'),stateDots(j))):h('p',{class:'quiet'},'아직 저장한 공고가 없습니다. 원문을 붙여 넣으면 요건별로 내 근거와 대조합니다.'),D.jobs.length?legend():null);
@@ -139,40 +210,40 @@ function today(){const ins=D.insight(),nx=D.next(),app=main;
   D.apps.length?D.apps.map(a=>h('div',{class:'row'},h('b',{},D.job(a.job).title.split(' (')[0]),h('span',{},a.status+' · '+a.next),h('span',{class:'due'},'기한 '+a.due))):h('p',{class:'quiet'},'기한이 있는 지원이 아직 없습니다.'),
   h('div',{style:'margin-top:26px'},h('h3',{},'성장 과제'),D.learning.length?[...D.learning.map(l=>h('p',{class:'quiet'},(l.done?'✓ ':'· ')+l.title)),h('div',{class:'prog',role:'img','aria-label':'수락한 과제 2개 중 1개 완료'},h('i',{style:'width:50%'}))]:h('p',{class:'quiet'},'수락한 학습 과제가 없습니다.')));
  return h('div',{class:'today'},date,h('div',{},slab,h('div',{class:'cols'},opp,act)))}
-function svgPath(empty){const s=h('div',{});s.innerHTML='<svg class="viz" viewBox="0 0 300 150" role="img" aria-label="경력 노트에서 공고 연구, 지원 관리로 이어지는 순서. 아직 기록이 없어 모든 점이 비어 있습니다."><path d="M30 110 C90 110 90 40 150 40 S210 110 270 110" fill="none" stroke="#7fa585" stroke-width="2" stroke-dasharray="4 6"/><g fill="#0d3b2a" stroke="#e4d9a4" stroke-width="2"><circle cx="30" cy="110" r="9"/><circle cx="150" cy="40" r="9"/><circle cx="270" cy="110" r="9"/></g><circle cx="30" cy="110" r="15" fill="none" stroke="#e4d9a4" stroke-width="2"/><text x="30" y="140" text-anchor="middle">경력 노트</text><text x="150" y="20" text-anchor="middle">공고 연구</text><text x="270" y="140" text-anchor="middle">지원 관리</text></svg>';return s}
+function svgPath(empty){const s=h('div',{});s.innerHTML='<svg class="viz" viewBox="0 0 300 150" role="img" aria-label="경력 노트에서 공고 연구, 지원 관리로 이어지는 순서. 아직 기록이 없어 모든 점이 비어 있습니다."><path d="M30 110 C90 110 90 40 150 40 S210 110 270 110" fill="none" stroke="#7fa585" stroke-width="2" stroke-dasharray="4 6"/><g fill="#0d3b2a" stroke="#e3d8a9" stroke-width="2"><circle cx="30" cy="110" r="9"/><circle cx="150" cy="40" r="9"/><circle cx="270" cy="110" r="9"/></g><circle cx="30" cy="110" r="15" fill="none" stroke="#e3d8a9" stroke-width="2"/><text x="30" y="140" text-anchor="middle">경력 노트</text><text x="150" y="20" text-anchor="middle">공고 연구</text><text x="270" y="140" text-anchor="middle">지원 관리</text></svg>';return s}
 function svgViz(ins){const wrap=h('div',{});const f=ins.fact,js=ins.jobs;
  const pos={f:[34,75],s:[140,75]};const jy=js.map((_,i)=>js.length===1?75:35+i*80/(js.length-1)*(js.length>2?1:1.0)*(js.length===2?1:1));
  const nodes=[{id:'f',x:34,y:75,l:'근거 '+f.date,t:'경력 노트 '+f.date+': “'+f.text+'” (확인한 사실)'},{id:'s',x:140,y:75,l:ins.skill.name,t:'‘'+ins.skill.name+'’는 확인한 사실 '+ins.skill.facts.length+'건과 연결됩니다.'}];
  js.forEach((j,i)=>nodes.push({id:j.id,x:236,y:js.length===1?75:40+i*70,l:j.co.replace('Beispiel ',''),t:j.title+' — 필수 '+D.mustAll(j)+'개 중 '+D.mustMet(j)+'개 근거 확인. 채용 상태는 원문에서 확인해야 합니다.'}));
  const lines=[['f','s'],...js.map(j=>['s',j.id])];const P=id=>nodes.find(n=>n.id===id);
  const cap=h('p',{class:'vizcap','aria-live':'polite'},'점을 눌러 연결을 확인하세요. (키보드: Tab, Enter)');
- const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','viz');svg.setAttribute('viewBox','0 0 380 150');svg.setAttribute('role','group');svg.setAttribute('aria-label','근거에서 기술, 공고로 이어지는 연결');
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','viz');svg.dataset.draw='1';svg.setAttribute('viewBox','0 0 380 150');svg.setAttribute('role','group');svg.setAttribute('aria-label','근거에서 기술, 공고로 이어지는 연결');
  const NS=(t,a)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e};
- const gl=lines.map(([a,b])=>{const A=P(a),B=P(b);const p=NS('path',{d:`M${A.x} ${A.y} C${(A.x+B.x)/2} ${A.y} ${(A.x+B.x)/2} ${B.y} ${B.x} ${B.y}`,fill:'none',stroke:'#7fa585','stroke-width':2,'data-a':a,'data-b':b});svg.append(p);return p});
- nodes.forEach(n=>{const g=NS('g',{role:'button',tabindex:0,'aria-label':n.l+': '+n.t});const r=NS('circle',{cx:n.x,cy:n.y,r:n.id==='s'?11:9,fill:n.id==='f'?'#e4d9a4':'#0d3b2a',stroke:'#e4d9a4','stroke-width':2});g.append(NS('circle',{class:'ring',cx:n.x,cy:n.y,r:15,fill:'none',stroke:'transparent'}),r);
+ let gi=0;const gl=lines.map(([a,b])=>{const A=P(a),B=P(b);const p=NS('path',{d:`M${A.x} ${A.y} C${(A.x+B.x)/2} ${A.y} ${(A.x+B.x)/2} ${B.y} ${B.x} ${B.y}`,fill:'none',stroke:'#7fa585','stroke-width':2,'data-a':a,'data-b':b,pathLength:1,style:'--i:'+gi++});svg.append(p);return p});
+ nodes.forEach(n=>{const g=NS('g',{style:'--i:'+(gi++),role:'button',tabindex:0,'aria-label':n.l+': '+n.t});const r=NS('circle',{cx:n.x,cy:n.y,r:n.id==='s'?11:9,fill:n.id==='f'?'#e3d8a9':'#0d3b2a',stroke:'#e3d8a9','stroke-width':2});g.append(NS('circle',{class:'ring',cx:n.x,cy:n.y,r:15,fill:'none',stroke:'transparent'}),r);
   const job=n.id!=='f'&&n.id!=='s';const tx=NS('text',{x:job?n.x+17:n.x,y:job?n.y+4:n.y+28,'text-anchor':job?'start':'middle'});tx.textContent=n.l;g.append(tx);
-  const sel=()=>{cap.textContent=n.t;gl.forEach(p=>{const on=p.dataset.a===n.id||p.dataset.b===n.id||n.id==='s';p.setAttribute('stroke',on?'#e4d9a4':'#4f7a5f');p.setAttribute('stroke-width',on?3:2)})};
+  const sel=()=>{cap.textContent=n.t;cap.classList.remove('soft');void cap.offsetWidth;cap.classList.add('soft');gl.forEach(p=>{const on=p.dataset.a===n.id||p.dataset.b===n.id||n.id==='s';p.style.stroke=on?'#e3d8a9':'#4f7a5f';p.style.strokeWidth=on?3:2})};
   g.addEventListener('click',sel);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sel()}});svg.append(g)});
  wrap.append(svg,cap);return wrap}
 /* ---------- EXPLORE ---------- */
 function explore(){if(D.empty)return h('div',{class:'today'},h('div',{class:'date'},h('h1',{},'탐색')),h('p',{class:'quiet'},'저장한 공고가 없습니다. 실제 공고 원문을 붙여 넣으면 요건별 검토가 여기에 나타납니다.'));
  const j=D.job(state.job),r=j.reqs[state.req];
- const list=h('section',{'aria-label':'저장한 공고'},h('span',{class:'kick'},'저장한 공고 '+D.jobs.length),D.jobs.map(x=>h('button',{type:'button',class:'row','aria-current':x.id===j.id?'true':false,style:x.id===j.id?'box-shadow:inset 3px 0 var(--green);padding-left:12px':'',onclick:()=>{state.job=x.id;state.req=0;render()}},h('b',{lang:'de'},x.title),h('span',{},x.co+' · '+x.place),stateDots(x))),legend());
+ const list=h('section',{'aria-label':'저장한 공고'},h('span',{class:'kick'},'저장한 공고 '+D.jobs.length),D.jobs.map(x=>h('button',{type:'button',class:'row','aria-current':x.id===j.id?'true':false,style:x.id===j.id?'box-shadow:inset 3px 0 var(--green);padding-left:12px':'',onclick:()=>{state.job=x.id;state.req=0;render(true)}},h('b',{lang:'de'},x.title),h('span',{},x.co+' · '+x.place),stateDots(x))),legend());
  const mid=h('section',{'aria-labelledby':'jt'},h('span',{class:'kick'},'출처: 내가 붙여 넣은 원문 · '+j.saved+' 저장'),h('h1',{id:'jt',lang:'de'},j.title),h('p',{class:'co'},j.co+' · '+j.place+' · 채용 상태는 원문에서 직접 확인'),
   h('span',{class:'kick'},'요건별 검토 (선택하면 오른쪽에 근거)'),
-  j.reqs.map((q,i)=>h('button',{type:'button',class:'req','aria-pressed':i===state.req,onclick:()=>{state.req=i;render()}},h('i',{class:'dot '+q.st}),h('q',{lang:'de'},q.quote),h('span',{class:'w'},D.stateKo[q.st]),h('small',{},(q.must?'필수':'우대')+(q.note?' · '+q.note:'')))));
+  j.reqs.map((q,i)=>h('button',{type:'button',class:'req','aria-pressed':i===state.req,onclick:()=>{state.req=i;render(true)}},h('i',{class:'dot '+q.st}),h('q',{lang:'de'},q.quote),h('span',{class:'w'},D.stateKo[q.st]),h('small',{},(q.must?'필수':'우대')+(q.note?' · '+q.note:'')))));
  const fs=r.facts.map(D.fact);
  const mar=h('aside',{class:'margin','aria-label':'선택한 요건의 근거'},h('span',{class:'kick'},'근거 여백'),h('p',{},h('span',{class:'pill '+r.st},D.stateKo[r.st]),' ',r.must?'필수':'우대'),
   fs.length?fs.map(f=>h('div',{},h('blockquote',{},'“'+f.text+'”'),h('p',{style:'font-size:13px;color:var(--mute);margin:0'},'확인한 사실 · 경력 노트 '+f.date+' · '+f.kind))):h('p',{style:'color:var(--mute)'},r.st==='unk'?'이 요건과 연결된 기록이 없습니다. 모름은 부족함이 아닙니다.':'연결된 기록이 없습니다.'),
   r.note?h('p',{style:'font-size:14px'},r.note):null,
   h('details',{},h('summary',{},'이 연결을 만든 방법'),h('p',{style:'font-size:14px;color:var(--mute)'},r.st==='hyp'?'키워드로 제안한 연결입니다. 내가 확정하기 전에는 지원 서류에 쓰이지 않습니다.':'내가 확정한 사실과 원문 인용을 직접 연결했습니다. 점수는 채용 가능성이 아닙니다.')),
-  h('button',{class:'cta dark',type:'button',onclick:()=>go('studio')},'지원 서류로 →'));
+  h('button',{class:'cta dark',type:'button',onclick:()=>go('studio')},'지원 서류로',h('span',{class:'arr','aria-hidden':'true'},'→')));
  return h('div',{class:'explore'},list,mid,mar)}
 /* ---------- STUDIO ---------- */
 function studio(){const j=D.job('j1');const base=[['h1','f3','Berufserfahrung'],['h2','f2','Berufserfahrung'],['h3','f1','Projekte'],['h4','f5','Projekte']];
  const inc=id=>state.inc[id]!==false;
  const lines=[['f1','프로젝트 일정을 조율하고 wöchentliche Berichte erstellt.'],['f2','Erstellung und wöchentliche Pflege von Schichtplänen in Excel.'],['f3','Schulung von 12 neuen Mitarbeitenden zu Hygieneabläufen.'],['f5','Entwurf einer Bestandsliste für eine Vereinsküche.']];
- const ed=h('section',{'aria-label':'문서 편집'},h('span',{class:'kick'},'지원 · 서류 작성 (한 번에 하나)'),h('div',{},h('div',{class:'seg',role:'group','aria-label':'작업실'},[['cv','이력서'],['cl','지원 서신']].map(([k,l])=>h('button',{type:'button','aria-pressed':state.tab===k,onclick:()=>{state.tab=k;render()}},l)))),
+ const ed=h('section',{'aria-label':'문서 편집'},h('span',{class:'kick'},'지원 · 서류 작성 (한 번에 하나)'),h('div',{},h('div',{class:'seg',role:'group','aria-label':'작업실'},[['cv','이력서'],['cl','지원 서신']].map(([k,l])=>h('button',{type:'button','aria-pressed':state.tab===k,onclick:()=>{state.tab=k;render(true)}},l)))),
   h('p',{class:'hint'},'대상: '+j.title+' · '+j.co+'. 줄마다 출처를 보고, 쓸지 말지 직접 정합니다. 확정하지 않은 사실은 들어가지 않습니다.'),
   lines.map(([id,t])=>h('div',{class:'line'},h('input',{type:'checkbox',id:'c'+id,checked:inc(id),onchange:e=>{state.inc[id]=e.target.checked;render(true)}}),h('label',{for:'c'+id,lang:'de'},t),h('details',{class:'src'},h('summary',{style:'font-size:12.5px;padding:0'},'출처 보기'),'확인한 사실 · 경력 노트 '+D.fact(id).date+': “'+D.fact(id).text+'”'))),
   h('p',{class:'hint'},'노란 자리표시자는 내가 채워야 하는 곳입니다. 비어 있으면 인쇄 전에 확인을 요구합니다.'));
@@ -183,14 +254,20 @@ function studio(){const j=D.job('j1');const base=[['h1','f3','Berufserfahrung'],
 const Q=['어떤 일을 해 오셨나요? 가장 최근 일부터 한 가지만 적어 주세요.','그 일에서 직접 맡은 부분은 무엇이었나요?','결과나 숫자가 있다면 적어 주세요. 없으면 비워 두어도 됩니다.','하고 싶은 일이나 피하고 싶은 일이 있나요? (이 내용은 사실이 아니라 바람으로 따로 둡니다)'];
 function story(){const n=state.step;
  const left=h('section',{'aria-labelledby':'q'},h('span',{class:'kick'},'나의 경험 · 안내형 인터뷰 · '+(Math.min(n,3)+1)+' / '+Q.length),h('ol',{class:'steps','aria-hidden':'true'},Q.map((_,i)=>h('li',{'data-s':i<n?'done':i===n?'now':''}))),
-  n<Q.length?[h('h1',{id:'q'},h('b',{},Q[n].split('?')[0]+'?'),Q[n].split('?')[1]||''),h('textarea',{id:'ans','aria-label':'답변',placeholder:n===2?'예: 주간 보고를 12주 연속 제때 제출했다.':'자유롭게 적어 주세요.'},state.ans[n]||''),h('p',{class:'hint'},'저장하기 전에 아무것도 외부로 전송되지 않습니다. 이 목업에서는 브라우저 안에서만 동작합니다.'),h('button',{class:'cta dark',type:'button',onclick:()=>{state.ans[n]=document.getElementById('ans').value;state.step++;render()}},'저장하고 다음 →'),n>0?h('button',{class:'ghost',type:'button',onclick:()=>{state.ans[n]=document.getElementById('ans').value;state.step--;render()}},'이전'):null]
-  :[h('h1',{id:'q'},h('b',{},'여기까지 정리했습니다.'),' 확정할 사실을 골라 주세요.'),h('p',{class:'hint'},'체크한 것만 경력 노트에 확정 사실로 저장됩니다(목업은 저장하지 않음).'),h('button',{class:'ghost',type:'button',style:'margin:0',onclick:()=>{state.step=0;render()}},'처음부터 다시')]);
+  n<Q.length?[h('h1',{id:'q'},h('b',{},Q[n].split('?')[0]+'?'),Q[n].split('?')[1]||''),h('textarea',{id:'ans','aria-label':'답변',placeholder:n===2?'예: 주간 보고를 12주 연속 제때 제출했다.':'자유롭게 적어 주세요.'},state.ans[n]||''),h('p',{class:'hint'},'저장하기 전에 아무것도 외부로 전송되지 않습니다. 이 목업에서는 브라우저 안에서만 동작합니다.'),h('button',{class:'cta dark',type:'button',onclick:()=>{state.ans[n]=document.getElementById('ans').value;state.step++;render(true)}},'저장하고 다음',h('span',{class:'arr','aria-hidden':'true'},'→')),n>0?h('button',{class:'ghost',type:'button',onclick:()=>{state.ans[n]=document.getElementById('ans').value;state.step--;render(true)}},'이전'):null]
+  :[h('h1',{id:'q'},h('b',{},'여기까지 정리했습니다.'),' 확정할 사실을 골라 주세요.'),h('p',{class:'hint'},'체크한 것만 경력 노트에 확정 사실로 저장됩니다(목업은 저장하지 않음).'),h('button',{class:'ghost',type:'button',style:'margin:0',onclick:()=>{state.step=0;render(true)}},'처음부터 다시')]);
  const have=state.ans.map((a,i)=>[a,i]).filter(([a])=>a&&a.trim());
  const right=h('aside',{'aria-label':'지금까지의 답변'},h('span',{class:'kick'},'확정할 사실 후보'),have.length?have.map(([a,i])=>h('div',{class:'cand'},h('input',{type:'checkbox',id:'k'+i,checked:!!state.cand[i],onchange:e=>{state.cand[i]=e.target.checked}}),h('label',{for:'k'+i},a),h('small',{style:'grid-column:2;color:var(--mute)'},i===3?'바람 · 사실로 쓰이지 않음':'질문 '+(i+1)+' 답변 · 아직 확정 전'))):h('p',{class:'quiet'},'답변을 저장하면 여기에 후보로 쌓입니다. 아무것도 자동으로 확정되지 않습니다.'));
  return h('div',{class:'story'},left,right)}
 /* ---------- ROUTER ---------- */
 const app=document.getElementById('app');let main=app;
+const FOCUSABLE='button,input,textarea,summary,[role=button]';
 function render(keep){const v=(location.hash||'#today').slice(1);const cur=NAV.some(n=>n[0]===v&&v!=='grow')?v:'today';nav(cur);
- const y=scrollY;app.replaceChildren(({today,explore,studio,story})[cur]());if(keep||true)scrollTo(0,['studio','explore','story'].includes(cur)&&keep?y:0)}
+ const y=scrollY,all=[...app.querySelectorAll(FOCUSABLE)],fi=all.indexOf(document.activeElement);
+ app.replaceChildren(({today,explore,studio,story})[cur]());
+ if(!keep){scrollTo(0,0);[...app.querySelectorAll('.date,.slab,.cols>section,.explore>*,.studio>*,.story>*')].forEach((e,i)=>{e.classList.add('rise');e.style.setProperty('--i',i)})}
+ else{scrollTo(0,y);app.querySelectorAll('.margin,.a4,.story h1').forEach(e=>e.classList.add('soft'))}
+ if(keep){if(cur==='story'&&state.step<Q.length){const t=document.getElementById('ans');t&&t.focus({preventScroll:true})}else if(fi>=0){const n=[...app.querySelectorAll(FOCUSABLE)][fi];n&&n.focus({preventScroll:true})}}}
+addEventListener('scroll',()=>document.querySelector('header.top').classList.toggle('stuck',scrollY>8),{passive:true});
 addEventListener('hashchange',()=>{render();document.getElementById('app').focus({preventScroll:true})});render();
 </script></body></html>
