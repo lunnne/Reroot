@@ -7,7 +7,7 @@ import { openPage } from '../support/nav';
 // D1 design audit capture. SYNTHETIC, fictional fixtures only, fresh temporary database.
 // Phase "before" or "after" (DESIGN_PHASE) decides the output folder docs/design-audit/<phase>/.
 // Run: DESIGN_PHASE=before npx playwright test --config playwright.capture.config.ts design-audit
-const phase = process.env.DESIGN_PHASE === 'after' ? 'after' : 'before';
+const phase = process.env.DESIGN_PHASE === 'phase-b' ? 'phase-b' : process.env.DESIGN_PHASE === 'after' ? 'after' : 'before';
 const root = `docs/design-audit/${phase}`;
 const widths = [1440, 1024, 390, 375];
 const pages = [

@@ -334,3 +334,7 @@ The owner explicitly approved migration 0011 (`connection_reviews`, `connection_
 - **Decision.** Replace the saturated lavender-indigo hero and wash with a cool neutral canvas, solid mist hero with dark text and a single dusty indigo accent (#635C9E). Lab only; no production change.
 - **Rationale.** Owner liked the fluid structure but not strong lavender. Hypothesis moved to slate blue so the status colour stays distinct from the brand accent.
 - **Gate.** Phase B (production tokens and shell) needs explicit owner approval of the revised screenshots.
+
+## D2.0 Phase B — token-level production foundation (issue #60, 2026-12-10)
+- **Decision.** Transfer Quiet Intelligence by changing semantic tokens and a few shell/Today rules, aliasing legacy names, rather than rewriting components.
+- **Rationale.** Keeps all routes, behaviour and print output intact and the change reviewable; page-level redesign stays in later D2 slices.

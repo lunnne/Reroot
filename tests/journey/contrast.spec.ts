@@ -98,7 +98,7 @@ test('rendered text and focus indicators meet WCAG AA contrast on every screen',
   const label = await box.locator('xpath=ancestor::label').boundingBox();
   expect(label!.height).toBeGreaterThanOrEqual(44);
   expect(await box.evaluate((el) => getComputedStyle(el).accentColor)).toBe(
-    'rgb(36, 74, 60)',
+    'rgb(99, 92, 158)',
   );
   const ring = await focusRing(page, 'button');
   expect(ring.width).toBeGreaterThanOrEqual(2);

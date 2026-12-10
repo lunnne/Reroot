@@ -458,3 +458,11 @@ Lab only (`docs/design-lab/v2`, one test file, docs). Removed the saturated purp
 Verified locally (Linux, pre-installed Chromium via a temporary uncommitted config): `npm run typecheck` clean, `npx eslint` on changed files clean, `npx vitest run` 783 passed 2 skipped, `npm run build` ok, `design-lab-v2.spec.ts` 30 passed. Not run locally: full `npm run test:e2e`, Windows/Ubuntu CI on the new head, screen reader, real devices. No migration, remote resource, live call, deployment or merge.
 
 Next: owner reviews the revised screenshots; only after explicit approval start Phase B (production tokens, shared components, shell/Today; no real-data Atlas).
+
+## D2.0 Phase B — production foundation (issue #60, PR #58)
+
+Owner said "2단계 시행" after Phase A. Production tokens (`src/web/styles.css`) moved to Quiet Intelligence, legacy forest/moss names aliased to the accent, sans display type, mist next-step panel on Today; shell structure, 11 routes in five destinations, status lines, privacy notes, print output and data contracts unchanged. One test expectation updated for the new accent token (`tests/journey/contrast.spec.ts`); `tests/capture/design-audit.spec.ts` gained a `phase-b` output folder. Screenshots: `docs/design-audit/phase-b/`. Details: `docs/DESIGN_UX_AUDIT.md` §12.
+
+Verified locally (Linux): typecheck, eslint, build, foundation e2e 37 passed, journey e2e 48 passed. Not verified: CI on the new head, screen reader, real devices. No migration, remote resource, live call, deployment or merge.
+
+Next: owner visual review of the real app screenshots; then D2 slices (Explore and Atlas needs separate real-data authorization, Application Studio, My Story/Growth/Apply, final accessibility).

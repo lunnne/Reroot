@@ -4,24 +4,32 @@
  * requests, no font files. Status always carries words as well as colour.
  */
 :root {
-  /* Colour: neutral canvas, white work surfaces, ink text, one forest accent. */
-  --canvas: #f6f6f3;
+  /* Quiet Intelligence (issue #60): cool neutral canvas, white surfaces, graphite ink and one
+     restrained dusty-indigo accent for primary action, selection and focus. Legacy names
+     (--forest*, --moss) are kept as aliases of the accent so older rules stay valid. */
+  --canvas: #f8f9fc;
   --surface: #fff;
-  --ink: #1a1f1c;
-  --muted: #555d57;
-  --line: #e2e3dc;
-  --line-strong: #b9bdb1;
-  --forest: #244a3c;
-  --forest-ink: #1b3a2f;
-  --forest-soft: #e6efe9;
-  --moss: #7a9a63; /* decoration only (dots, paths); never text */
+  --ink: #202431;
+  --muted: #626b7c;
+  --line: #e4e7ee;
+  --line-strong: #a9b0be;
+  --mist: #f0eff8;
+  --mist-neutral: #eceef3;
+  --accent: #635c9e; /* 5.9:1 with white text */
+  --accent-ink: #4f4888; /* 7:1 on mist */
+  --accent-soft: var(--mist);
+  --accent-line: #b3b0d6; /* decoration only (dots, paths); never text */
+  --forest: var(--accent);
+  --forest-ink: var(--accent-ink);
+  --forest-soft: var(--accent-soft);
+  --moss: var(--accent-line);
   --clay: #9c4a32; /* gap / due / warning text, 6:1 on white */
   --clay-soft: #f6e9e3;
-  --focus: #8f4326;
+  --focus: #635c9e;
   /* State vocabulary: confirmed / hypothesis / unknown / gap / stale (word + shape + colour). */
-  --state-confirmed: var(--forest);
+  --state-confirmed: #0b6b4a;
   --state-gap: var(--clay);
-  --state-hypothesis: #3d4b8a;
+  --state-hypothesis: #3a5a8c;
   /* Legacy aliases kept for older rules. */
   --paper: var(--canvas);
   --paper-raised: var(--surface);
@@ -32,7 +40,7 @@
   --sans:
     system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic',
     'Noto Sans KR', sans-serif;
-  --display: Georgia, 'Noto Serif KR', 'Batang', 'Malgun Gothic', serif;
+  --display: var(--sans);
   --serif: var(--display);
   --text-sm: 0.875rem;
   --text-md: 0.9375rem;
@@ -45,7 +53,7 @@
   --s6: 1.5rem;
   --s8: 2rem;
   --s12: 3rem;
-  --radius: 6px;
+  --radius: 10px;
   /* Layout */
   --rail: 232px;
   --topbar: 52px;
@@ -189,7 +197,7 @@ svg.icon {
 .subtabs button:hover:not(:disabled),
 .bottom button:hover:not(:disabled),
 .top button:hover:not(:disabled) {
-  background: #eef0ea;
+  background: var(--mist-neutral);
   color: var(--ink);
 }
 .rail-items button[aria-current] {
@@ -237,7 +245,7 @@ svg.icon {
   min-height: 1.75rem;
   margin-bottom: var(--s1);
   font-size: var(--text-sm);
-  color: #3f493b;
+  color: #454c5c;
 }
 main {
   display: block;
@@ -255,7 +263,7 @@ h1 {
   max-width: 22em;
   margin: 0 0 var(--s4);
   font-family: var(--display);
-  font-weight: 400;
+  font-weight: 700;
   font-size: clamp(1.6rem, 2.6vw, 2.125rem);
   line-height: 1.25;
   letter-spacing: -0.01em;
@@ -382,7 +390,7 @@ aside,
 }
 .tag-confirmed {
   background: var(--forest-soft);
-  border-color: #b5cdbf;
+  border-color: #d4d1ea;
   color: var(--forest-ink);
 }
 .tag-gap {
@@ -412,7 +420,7 @@ textarea {
   min-height: 44px;
   padding: 0.6rem 0.7rem;
   background: var(--surface);
-  border: 1px solid #748272;
+  border: 1px solid #7b8394;
   border-radius: var(--radius);
   color: var(--ink);
   font: inherit;
@@ -452,7 +460,7 @@ button.quiet {
   border-color: var(--line-strong);
 }
 button.quiet:hover:not(:disabled) {
-  background: #eef0ea;
+  background: var(--mist-neutral);
 }
 button:disabled {
   opacity: 0.62;
@@ -486,7 +494,7 @@ blockquote {
   width: 1.4rem;
   height: 1.4rem;
   min-height: 0;
-  accent-color: #244a3c;
+  accent-color: var(--accent);
 }
 a {
   color: var(--forest);
@@ -497,10 +505,10 @@ footer {
   padding-block: var(--s3);
   border-top: 1px solid var(--line);
   font-size: var(--text-sm);
-  color: #3f493b;
+  color: #454c5c;
 }
 [role='status'] {
-  color: #3f493b;
+  color: #454c5c;
 }
 
 /* ---- Today ---- */
@@ -519,9 +527,9 @@ footer {
 .next-step {
   margin: 0 0 var(--s8);
   padding: var(--s6);
-  background: var(--surface);
+  background: var(--mist);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
   gap: var(--s4) var(--s12);
@@ -539,7 +547,7 @@ footer {
 }
 .next-title {
   margin: var(--s2) 0 0;
-  font: 400 clamp(1.25rem, 2.2vw, 1.625rem) / 1.35 var(--display);
+  font: 700 clamp(1.15rem, 2vw, 1.5rem) / 1.35 var(--display);
   letter-spacing: -0.01em;
   color: var(--ink) !important;
 }
@@ -698,7 +706,7 @@ button.row-open {
   width: calc(100% + var(--s2) * 2);
 }
 button.row-open:hover:not(:disabled) {
-  background: #eef0ea;
+  background: var(--mist-neutral);
 }
 button.text-action {
   margin: var(--s2) 0 0;
