@@ -1,3 +1,4 @@
+/* global URLSearchParams, location, document, window */
 /* REROOT design lab — ONE synthetic dataset shared by all three directions.
    Fictional people, employers and records. No network, no API, no real data. */
 (function () {

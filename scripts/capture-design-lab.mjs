@@ -1,3 +1,4 @@
+/* global process, console, document, innerWidth */
 // Renders the standalone design lab (docs/design-lab) at 1440x900 and 390x844. Static HTML, no server, no network.
 // Usage: CHROMIUM_PATH=<chromium> node scripts/capture-design-lab.mjs [filter]
 import { mkdirSync } from 'node:fs';
