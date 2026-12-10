@@ -430,3 +430,9 @@ Delivered: (1) two synthetic explorations, A structured workspace and B editoria
 Verified locally (Linux, synthetic): typecheck, lint, 783 unit tests passed, build, foundation e2e 7 passed, journal e2e 48 passed (contrast audit lowest rendered text ratio 6.28:1; journeys now navigate through `tests/support/nav.ts` because the mobile layout needs two taps). Not verified: GitHub Actions on this push, screen reader, Windows high contrast, real 200 % zoom and real devices, dialog focus (no dialogs added).
 
 Limitations: other pages inherit the new tokens but keep long single-column forms; 서류 작성 still stacks five studios; Connections still sit on the 성장 탐색 page; the Atlas visual layer remains off for real data. Next: owner visual decision on the three open questions in `docs/design-explorations/README.md`, then bounded D2 changes.
+
+## D1 revision 2 — PM review of PR #58 (2026-12-10)
+
+Fixed the five CI failures (one print regression: heading font and an "fi" ligature split "Profil" in the ATS PDF; four cascades from a left-over master header, HEADER_EXISTS 409), reproduced locally first, no test weakened; added `afterEach` isolation to the two specs. Tightened Today (hero + record-based dot path, quiet empty areas, single limits line, briefing status as a footer, underlined mobile sub-menu), re-rendered `docs/design-revision/`, and added `docs/design-explorations/SCREENSHOT_INDEX.md`. Details: [TEST_REPORT.md](docs/TEST_REPORT.md), [DESIGN_UX_AUDIT.md](docs/DESIGN_UX_AUDIT.md) section 12.
+
+Verified locally: typecheck, eslint, 783 unit tests, build, foundation 7, journal 48. Not verified: GitHub Actions on the new head, Windows, screen reader, real devices. Nothing merged or deployed; owner visual signoff still pending. Next: owner decisions in `docs/design-explorations/README.md`, then D2.

@@ -129,11 +129,13 @@ export function Daily({ state, openReview, go }: DailyProps) {
                 };
   if (!due && list.shortlist[0]) reviewJobId = list.shortlist[0].job.id;
   const rest = list.shortlist.filter((entry) => entry.job.id !== reviewJobId);
-  const steps: Array<{ done: boolean; name: string; text: string }> = [
-    { done: state.facts.length > 0, name: '경력 노트', text: '이력서나 경험을 붙여 넣고 확정할 사실만 남깁니다.' },
-    { done: state.jobs.length > 0, name: '공고 연구', text: '실제 공고 원문을 붙여 넣고 요건을 검토합니다.' },
-    { done: state.applications.length > 0, name: '지원 관리', text: '지원할 공고를 기록하고 기한과 다음 행동을 적습니다.' },
+  const trace: Array<{ done: boolean; name: string; count: number; text: string }> = [
+    { done: state.facts.length > 0, name: '경력 노트', count: state.facts.length, text: '경험을 붙여 넣고 확정할 사실만 남깁니다.' },
+    { done: state.jobs.length > 0, name: '공고 연구', count: state.jobs.length, text: '실제 공고 원문으로 요건을 검토합니다.' },
+    { done: state.applications.length > 0, name: '지원 관리', count: state.applications.length, text: '지원할 공고의 기한과 다음 행동을 적습니다.' },
   ];
+  // The dot that marks where the owner stands: the first step without a record.
+  const here = trace.findIndex((step) => !step.done);
   const doneCount = completed.length;
   const totalCount = accepted.length + completed.length;
 
@@ -149,21 +151,25 @@ export function Daily({ state, openReview, go }: DailyProps) {
           <h2 id="daily-next">{empty ? '처음 시작하기' : '다음 한 걸음'}</h2>
           <p className="next-title">{next.title}</p>
           <p className="next-why">{next.why}</p>
+          <button type="button" onClick={next.act}>
+            {next.label}
+          </button>
         </div>
-        <button type="button" onClick={next.act}>
-          {next.label}
-        </button>
-        {empty && (
-          <ol className="empty-steps" aria-label="처음 시작하는 순서">
-            {steps.map((step) => (
-              <li key={step.name} data-done={step.done ? '' : undefined}>
-                <strong>{step.name}</strong>
-                <span> · {step.done ? '기록 있음' : '아직 없음'}</span>
-                <span className="step-text"> {step.text}</span>
-              </li>
-            ))}
-          </ol>
-        )}
+        <ol className="trace" aria-label={empty ? '처음 시작하는 순서' : '내 기록의 경로'}>
+          {trace.map((step, index) => (
+            <li
+              key={step.name}
+              data-state={step.done ? 'done' : index === here ? 'here' : 'later'}
+              aria-current={index === here ? 'step' : undefined}
+            >
+              <strong>{step.name}</strong>
+              <span className="trace-count">
+                {step.done ? `${step.count}건 기록` : '아직 없음'}
+              </span>
+              {empty && <span className="trace-text">{step.text}</span>}
+            </li>
+          ))}
+        </ol>
         {empty && (
           <p className="privacy-note">
             기록은 이 작업 공간에만 저장되며 외부로 보내지 않습니다. 저장하기 전에는 항상 내가 확인합니다.
@@ -176,9 +182,9 @@ export function Daily({ state, openReview, go }: DailyProps) {
           <section aria-labelledby="daily-shortlist">
             <h2 id="daily-shortlist">먼저 검토할 공고</h2>
             {rest.length === 0 ? (
-              <p>
+              <p className="quiet">
                 {state.jobs.length === 0
-                  ? '기록한 공고가 없습니다. 실제 공고 원문을 붙여 넣고 요건별 근거를 검토하면 여기에 나타납니다.'
+                  ? '기록한 공고가 없습니다. 원문을 붙여 넣고 요건별 근거를 검토하면 여기에 나타납니다.'
                   : reviewJobId
                     ? '위 공고 외에 근거가 모두 확인된 공고는 아직 없습니다.'
                     : '근거가 모두 확인된 공고가 아직 없습니다. 공고 연구에서 요건 검토를 이어가세요.'}
@@ -205,27 +211,25 @@ export function Daily({ state, openReview, go }: DailyProps) {
               </ul>
             )}
             {list.overflow > 0 && <small>그 외 {list.overflow}건</small>}
-            {list.needsCheck.length + list.blocked.length > 0 && (
-              <p>
-                <small>
-                  확인이 필요하거나 막힌 공고{' '}
-                  {list.needsCheck.length + list.blocked.length}건은 공고
-                  연구에서 볼 수 있습니다.
-                </small>
+            {list.needsCheck.length + list.blocked.length > 0 && next.label !== '검토 열기' && (
+              <p className="quiet">
+                확인이 필요하거나 막힌 공고{' '}
+                {list.needsCheck.length + list.blocked.length}건은 공고 연구에서 볼 수 있습니다.
               </p>
             )}
-            <p className="limits">
-              한계 · 후보 순서는 확인된 근거를 정리한 것이며 지원 가능성이나
-              채용 확률이 아닙니다. 공고의 현재 채용 상태는 원문에서 직접
-              확인해야 합니다.
-            </p>
+            {(rest.length > 0 || reviewJobId) && (
+              <p className="limits">
+                한계 · 후보 순서는 확인된 근거를 정리한 것이며 지원 가능성이나 채용 확률이
+                아닙니다. 채용 상태는 원문에서 직접 확인해야 합니다.
+              </p>
+            )}
           </section>
 
           <div className="stack">
             <section aria-labelledby="daily-actions">
               <h2 id="daily-actions">지원 기한과 다음 행동</h2>
               {actions.length === 0 ? (
-                <p>기록된 기한이나 다음 행동이 없습니다.</p>
+                <p className="quiet">기록된 기한이나 다음 행동이 없습니다.</p>
               ) : (
                 <ul>
                   {actions.map((a) => (
@@ -256,7 +260,7 @@ export function Daily({ state, openReview, go }: DailyProps) {
             <section aria-labelledby="daily-growth">
               <h2 id="daily-growth">성장 과제</h2>
               {tasks.length === 0 ? (
-                <p>수락한 학습 과제가 없습니다.</p>
+                <p className="quiet">수락한 학습 과제가 없습니다.</p>
               ) : (
                 <ul>
                   {tasks.map((task) => (

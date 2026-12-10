@@ -334,3 +334,21 @@ Commands and results: `npm run typecheck` clean; `npm run lint` clean; `npx vite
 Local, synthetic, Linux. `y-design-shell.spec.ts` rewritten (7: rail by keyboard, mobile bar and sub-menu, first-screen primary action at 375×812, next step follows records with one CTA, no overflow at 375/390/640/768/1024/1440 on every page, reserved status and reduced motion, retryable error). `tests/support/nav.ts` opens a page through either layout; journeys and capture specs use it. The contrast hover assertion now accepts a light hover fill (the old rule demanded a transparent one); the checkbox colour changed to the new forest token.
 
 Commands and results: `npm run typecheck` clean; `npm run lint` clean; `npx vitest run` 38 files, 783 passed, 2 skipped; `npm run build` ok; `npx playwright test` 7 passed; `playwright test --config playwright.journal.config.ts` 48 passed (one earlier run showed a 60 s timeout in `scheduled-briefing` while two Playwright runs overlapped; it passed alone and in the full rerun). Browser: pre-installed Chromium through a temporary `PLAYWRIGHT_BROWSERS_PATH` symlink, not committed. Screenshot capture: `design-revision` 2 passed. Not run: GitHub Actions, Windows.
+
+## PR #58 CI regression: diagnosis and fix, 2026-12-10
+
+Failing runs: GitHub Actions 48534483562 and 48534471567 on commit 0c577a9. Ubuntu: foundation 7 passed, journal 43 passed, 5 failed. Windows jobs were cancelled by the Ubuntu failure and had not failed on their own.
+
+| Test | Symptom | Cause |
+|---|---|---|
+| `y-cv-studio.spec.ts:140` (ATS PDF) | `indexOf('Profil')` was -1 | **Root cause.** The revision gave `h2`/`h3` their own `font-family` (`--sans` = `system-ui`). `.print-doc` used to pass Arial down to its headings. On the Ubuntu runner `system-ui` resolves to a font with an "fi" ligature, and Chromium wrote "Profil" into the PDF as three text runs ("Pro", "fi", "l"). The full text, the order and the layout were otherwise intact; the print CSS, display, position and overflow of the new shell were not at fault (the PDF still had one page and one column). |
+| `y-cv-studio.spec.ts:201` (cover letter) | placeholder `[Name ergänzen]` expected, `Mira Beispiel` found | **Cascade.** The first test aborted before its cleanup, so its master-record header stayed in the shared database. |
+| `y-professional-profile.spec.ts` (3 tests) | HTTP 409 in `setup` | **Cascade.** The same left-over header: saving a second header returns `HEADER_EXISTS` (409, `src/worker/cv.ts`). The 409 is the intended answer, so it was not retried or accepted. |
+
+Reproduction (local, Linux, synthetic): with `system-ui` replaced by DejaVu Sans, the unfixed stylesheet produced exactly the same five failures; the PDF text for the heading was "Pro|fi|l". With the fix and the same font, all six tests of both specs passed.
+
+Fix, with no assertion weakened or removed:
+1. `src/web/styles.css`: print headings and text keep the document font (Arial) and `font-variant-ligatures: none` / `font-feature-settings: 'liga' 0, 'clig' 0` in print, so ATS text stays contiguous and in reading order. The on-screen document also has ligatures off. The private-UI exclusion check still runs on the same PDF.
+2. `y-cv-studio.spec.ts` and `y-professional-profile.spec.ts`: an `afterEach` removes the synthetic master entries (and the CV spec's applications and facts) so one failing test can no longer hide the real failure behind HEADER_EXISTS. The 409 expectation in `send` is unchanged.
+
+Commands and results after the fix (local, Linux, pre-installed Chromium through a temporary, uncommitted config): `npm run typecheck` clean; `npx eslint src tests scripts` clean; `npx vitest run` 38 files, 783 passed, 2 skipped; `npm run build` ok; Playwright foundation 7 passed; journal 48 passed (including `y-cv-studio` and `y-professional-profile` alone and in the full run). Not run locally: Windows. GitHub Actions on the new head is read on the PR.

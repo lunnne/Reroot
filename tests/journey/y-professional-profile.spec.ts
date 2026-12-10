@@ -41,6 +41,13 @@ async function cleanup(page: Page) {
   for (const e of snap.masterEntries) await send(page, { action: 'master_entry_delete', id: e.id });
   expect((await snapshot(page)).profileVersions).toEqual([]);
 }
+// Same isolation rule as the CV specs: a failed test must not leave a master header (HEADER_EXISTS, 409) behind.
+test.afterEach(async ({ page }) => {
+  if (page.isClosed()) return;
+  await page.goto('/');
+  for (const f of (await snapshot(page)).facts.filter((x) => FACTS.includes(x.text))) await send(page, { action: 'remove', id: f.id });
+  for (const e of (await snapshot(page)).masterEntries) await send(page, { action: 'master_entry_delete', id: e.id });
+});
 const open = async (page: Page) => {
   await page.reload();
   await openPage(page, '서류 작성');

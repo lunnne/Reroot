@@ -2,6 +2,8 @@
 
 All material here is **synthetic**: fictional jobs and records, no real data, no network, no external fonts or assets. Open the HTML files directly in a browser (`?view=today|explore|studio|atlas`). Regenerate the PNGs with `CHROMIUM_PATH=<chromium> node scripts/capture-design-explorations.mjs` (omit `CHROMIUM_PATH` when Playwright's own browser is installed).
 
+**Screenshot index with direct links to every concept screen and the real app: [SCREENSHOT_INDEX.md](SCREENSHOT_INDEX.md).**
+
 | File | Concept |
 |---|---|
 | `concept-a-workspace.html` | **A. Structured neutral workspace**: compact left rail on desktop, bottom bar of five destinations on mobile, white work surfaces on an off-white canvas, master / detail / evidence panes. |

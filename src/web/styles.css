@@ -505,94 +505,142 @@ footer {
 
 /* ---- Today ---- */
 .today-head {
-  margin-bottom: var(--s4);
+  margin-bottom: var(--s6);
 }
 .today-date {
-  margin: 0;
+  margin: 0 0 var(--s1);
   font-size: var(--text-sm);
   color: var(--muted);
 }
+.today-head h1 {
+  margin: 0;
+}
+/* The hero: one next step on the left, the owner's own path on the right. */
 .next-step {
-  margin: 0 0 var(--s6);
-  padding: var(--s4) var(--s6);
+  margin: 0 0 var(--s8);
+  padding: var(--s6);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--forest);
-  border-radius: var(--radius);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3) var(--s6);
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
+  gap: var(--s4) var(--s12);
+  align-items: start;
 }
 .next-body {
-  flex: 1 1 22rem;
   min-width: 0;
 }
 .next-step h2 {
   margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--forest);
 }
 .next-title {
-  margin: var(--s1) 0 0;
-  font: 650 var(--text-lg)/1.4 var(--sans);
+  margin: var(--s2) 0 0;
+  font: 400 clamp(1.25rem, 2.2vw, 1.625rem) / 1.35 var(--display);
+  letter-spacing: -0.01em;
   color: var(--ink) !important;
 }
 .next-why {
-  margin: var(--s1) 0 0;
+  margin: var(--s2) 0 var(--s4);
+  max-width: 34rem;
   color: var(--muted);
 }
 .next-step button {
   margin: 0;
-  min-width: 8rem;
+  min-width: 9rem;
 }
-.empty-steps {
+/* The path: filled dot = a record exists, ringed dot = where to go next, hollow = later. */
+.trace {
   list-style: none;
-  margin: var(--s3) 0 0;
-  padding: 0 0 0 var(--s3);
-  flex-basis: 100%;
-  border-left: 1px solid var(--line);
-}
-.empty-steps li {
+  margin: 0;
+  padding: 0;
   position: relative;
-  padding: var(--s2) 0 var(--s2) var(--s4);
 }
-.empty-steps li::before {
+.trace li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: var(--s3);
+  padding: var(--s2) 0 var(--s2) var(--s6);
+  font-size: var(--text-sm);
+}
+.trace li::before {
   content: '';
   position: absolute;
-  inset-inline-start: -4.5px;
-  inset-block-start: 1.05rem;
-  width: 8px;
-  height: 8px;
+  inset-inline-start: 5px;
+  inset-block-start: 0;
+  inset-block-end: 0;
+  width: 0;
+  border-left: 1.5px dashed var(--line-strong);
+}
+.trace li:first-child::before {
+  inset-block-start: 1.25rem;
+}
+.trace li:last-child::before {
+  inset-block-end: calc(100% - 1.25rem);
+}
+.trace li[data-state='done']::before {
+  border-left: 2px solid var(--moss);
+}
+.trace li::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0.95rem;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: var(--surface);
   border: 1.5px solid var(--line-strong);
 }
-.empty-steps li[data-done]::before {
+.trace li[data-state='done']::after {
   background: var(--forest);
   border-color: var(--forest);
 }
-.empty-steps .step-text {
+.trace li[data-state='here']::after {
+  border-color: var(--forest);
+  border-width: 2px;
+  box-shadow: 0 0 0 3px var(--forest-soft);
+}
+.trace strong {
+  font-weight: 650;
+  color: var(--ink);
+}
+.trace-count {
+  color: var(--muted);
+}
+.trace-text {
+  grid-column: 1 / -1;
   color: var(--muted);
 }
 .privacy-note {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
   margin: 0;
-  font-size: var(--text-sm);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
   color: var(--muted);
 }
+/* Records below the hero: plain areas separated by hairlines, not a wall of cards. */
 .today-grid {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: var(--s6);
+  gap: var(--s8) var(--s12);
 }
 .today-grid section {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: var(--s4) var(--s6);
+  padding: var(--s3) 0 0;
+  border-top: 1px solid var(--ink);
+}
+.today-grid h2 {
+  margin: 0 0 var(--s3);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--ink);
 }
 .today-grid ul {
   list-style: none;
@@ -605,7 +653,16 @@ footer {
 }
 .today-grid li:first-child {
   border-top: 0;
-  padding-top: var(--s1);
+  padding-top: 0;
+}
+.quiet {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.today-grid .limits {
+  margin-top: var(--s4);
+  font-size: 0.8125rem;
 }
 .row-line {
   display: flex;
@@ -669,16 +726,31 @@ button.text-action:hover:not(:disabled) {
   background: var(--forest);
 }
 .brief-status {
-  margin-top: var(--s6);
+  margin-top: var(--s8);
   padding-top: var(--s3);
   border-top: 1px solid var(--line);
-  font-size: var(--text-sm);
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.brief-status h2 {
+  margin: 0 0 var(--s1);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
   color: var(--muted);
 }
 .brief-status p {
-  margin: var(--s1) 0;
+  margin: 0;
 }
 .brief-status .state {
+  padding-left: 0;
+  border-left: 0;
+  color: var(--muted);
+}
+.brief-status .state-warn,
+.brief-status .state-bad {
+  padding-left: var(--s3);
+  border-left: 3px solid var(--clay);
   color: var(--ink);
 }
 .loading-panel,
@@ -731,29 +803,30 @@ button.text-action:hover:not(:disabled) {
   }
   .subtabs {
     display: flex;
-    gap: var(--s2);
-    margin: 0 0 var(--s3);
+    gap: var(--s4);
+    margin: calc(var(--s2) * -1) 0 var(--s4);
     overflow-x: auto;
-    padding-bottom: 2px;
+    border-bottom: 1px solid var(--line);
   }
   .subtabs button {
     flex: none;
     min-height: 44px;
-    padding: 0 var(--s4);
-    border: 1px solid var(--line-strong);
-    border-radius: 99px;
-    background: var(--surface);
+    padding: 0 var(--s1);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted);
     white-space: nowrap;
   }
   .subtabs button[aria-current] {
-    background: var(--forest);
-    border-color: var(--forest);
-    color: #fff;
+    border-bottom-color: var(--forest);
+    color: var(--forest-ink);
     font-weight: 650;
   }
-  .subtabs button[aria-current]:hover:not(:disabled) {
-    background: var(--forest);
-    color: #fff;
+  .subtabs button:hover:not(:disabled) {
+    background: transparent;
+    color: var(--ink);
   }
   .bottom {
     position: fixed;
@@ -793,12 +866,27 @@ button.text-action:hover:not(:disabled) {
   }
   .next-step {
     padding: var(--s4);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+    margin-bottom: var(--s6);
   }
   .next-step button {
     width: 100%;
   }
-  .today-grid > section {
-    padding: var(--s4);
+  .trace li {
+    padding-block: var(--s1);
+  }
+  .trace li::after {
+    inset-block-start: 0.55rem;
+  }
+  .trace li:first-child::before {
+    inset-block-start: 0.85rem;
+  }
+  .trace li:last-child::before {
+    inset-block-end: calc(100% - 0.85rem);
+  }
+  .today-head {
+    margin-bottom: var(--s3);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -852,7 +940,7 @@ button.text-action:hover:not(:disabled) {
 .cv-line[data-placeholder] textarea { border-style: dashed; }
 .cv-origin { display: block; font-size: 0.85rem; color: var(--muted); }
 .cv-studio label.check { display: block; margin: 0.25rem 0; }
-.print-doc { background: var(--paper-raised); border: 1px solid var(--rule-soft); padding: 1.25rem; margin-top: 1rem; max-width: 46rem; overflow-wrap: anywhere; font-family: var(--sans); }
+.print-doc { font-variant-ligatures: none; background: var(--paper-raised); border: 1px solid var(--rule-soft); padding: 1.25rem; margin-top: 1rem; max-width: 46rem; overflow-wrap: anywhere; font-family: var(--sans); }
 .print-doc h1 { font-size: 1.6rem; margin: 0 0 0.25rem; }
 .print-doc h2 { font-size: 1.1rem; margin: 1.25rem 0 0.35rem; border-bottom: 1px solid var(--rule); }
 .print-doc h3 { font-size: 1rem; margin: 0.75rem 0 0; }
@@ -872,6 +960,13 @@ button.text-action:hover:not(:disabled) {
   .print-doc h2 { font-size: 12pt; border-bottom: 0.5pt solid #000; break-after: avoid; }
   .print-doc h3 { font-size: 10.5pt; break-after: avoid; }
   .print-doc li, .print-doc p { break-inside: avoid; }
+  /* ATS text must stay contiguous: headings keep the document font, and no ligature may split a word
+     such as "Profil" into separate PDF text runs ("Pro", "fi", "l"). */
+  .print-doc, .print-doc h1, .print-doc h2, .print-doc h3, .print-doc li, .print-doc p {
+    font-family: Arial, Helvetica, sans-serif;
+    font-variant-ligatures: none;
+    font-feature-settings: 'liga' 0, 'clig' 0;
+  }
 }
 
 

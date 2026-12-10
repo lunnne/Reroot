@@ -34,6 +34,17 @@ const F1 = 'Trained new kitchen staff on hygiene routines.';
 const F2 = 'Built Excel sheets for weekly staff rotas.';
 const F3 = '고객 응대를 담당했다.';
 
+// The journal specs share one database. A failed test must not leave its synthetic records behind:
+// a left-over header made later specs fail with HEADER_EXISTS (409) and hide the first real failure.
+test.afterEach(async ({ page }) => {
+  if (page.isClosed()) return;
+  await page.goto('/');
+  const snap = await snapshot(page);
+  for (const a of snap.applications) await send(page, { action: 'application_remove', id: a.id, confirm: true });
+  for (const f of snap.facts.filter((x) => [F1, F2, F3].includes(x.text))) await send(page, { action: 'remove', id: f.id });
+  for (const e of (await snapshot(page)).masterEntries) await send(page, { action: 'master_entry_delete', id: e.id });
+});
+
 test('cv studio: master record, tailored German CV, review, versions, clean ATS print output', async ({ page }) => {
   const hosts = new Set<string>();
   page.on('request', (r) => hosts.add(new URL(r.url()).host));

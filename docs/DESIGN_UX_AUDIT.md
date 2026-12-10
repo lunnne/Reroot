@@ -110,3 +110,20 @@ The review found the first prototype looked like printed admin documentation: un
 **Evidence.** Screens: `docs/design-revision/desktop|mobile/` (viewport shots plus `today-full`). Tests: `y-design-shell.spec.ts` (7, rail by keyboard, mobile bar and sub-menu, first screen CTA at 375×812, no overflow at 375/390/640/768/1024/1440, reserved status, reduced motion, retryable error), the existing `contrast` audit (lowest rendered text ratio 6.28:1), `editorial` and all other journeys through `tests/support/nav.ts`.
 
 **Not done, honestly:** research split view, document-studio selector, My Story guidance, the 성장 탐색 split, Atlas for real data (all D2, after signoff); the other pages inherit tokens but keep their old layouts, so long forms (공고 연구, 서류 작성) are still long on mobile. Not measured: screen-reader output, Windows high contrast, real 200 % browser zoom (a 640 px viewport was used as an equivalent), real-device touch and safe-area behaviour, dialog focus traps (this revision adds no dialogs).
+
+## 12. PM review of 0c577a9 and the changes made (2026-12-10)
+
+Findings: (a) five CI failures; (b) the visual direction still read as a generic admin workspace, with an empty opportunity card and repeated disclaimers filling the first mobile screen; (c) the two concepts and the Explore and Studio concepts were not findable.
+
+(a) See the diagnosis in [TEST_REPORT.md](TEST_REPORT.md): one real regression (print headings lost the document font and a ligature split "Profil" in the PDF) and four cascade failures from a left-over fixture.
+
+(b) Today, changed:
+- The hero is one block: a display-type next step, one primary action and, beside it, the owner's path. The heavy left border is gone.
+- The first-use steps and the populated path are the same element: a dot path drawn only from record counts (filled = a record exists, ringed = where to go next, hollow = later; each carries words, so colour is never the only signal). No score, no invented metric.
+- Empty areas are one quiet line instead of a card. The "limits" sentence appears once, next to the candidates it qualifies, and is shorter. The "blocked or needs checking" note is dropped when the next step already points at that review.
+- The briefing status is a small footer line; failures and stale briefings stay visible with the clay marker.
+- Mobile: sub-menu changed from filled pills to underlined tabs (about 20 px less height); the primary action is inside the first 375×812 screen in both states.
+
+(c) [Screenshot index](design-explorations/SCREENSHOT_INDEX.md) lists both concepts at desktop and mobile, the Explore split detail, the Application Studio preview, the Atlas concept, and the real app.
+
+Still open: owner visual signoff; screen reader, Windows high contrast, real 200% zoom and real devices; D2 pages.
