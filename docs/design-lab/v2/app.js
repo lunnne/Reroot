@@ -53,7 +53,7 @@
     return 'unknown';
   };
   const countReq = (job, st) => job.reqs.filter((r) => reqState(r) === st).length;
-  const GC = { confirmed: '#1FA774', hypothesis: '#7C5CF0', gap: '#C06F00', stale: '#D8404F', unknown: '#7C8499', role: '#5B4AE6' };
+  const GC = { confirmed: '#1C9A6C', hypothesis: '#5B7FB8', gap: '#C06F00', stale: '#D8404F', unknown: '#7C8499', role: '#635C9E' };
   const shapes = (st, c) => ({
     confirmed: () => [S('circle', { cx: 6, cy: 6, r: 5, fill: c })],
     hypothesis: () => [S('circle', { cx: 6, cy: 6, r: 4.2, fill: 'none', stroke: c, 'stroke-width': 1.6 }), S('path', { d: 'M6 1.8a4.2 4.2 0 0 0 0 8.4z', fill: c })],
@@ -141,7 +141,7 @@
       root.append(h('p', { class: 'sub' }, 'ReRoot는 내가 확인한 경험을 근거로 공고 요건과 이어 줍니다. 아직 기록이 없어서 보여 줄 연결도, 숫자도 없습니다.'));
       root.append(h('div', { class: 'empty' },
         h('div', { class: 'hero' }, h('div', { class: 'eyebrow' }, '첫 단계'), h('h2', {}, '경험 하나를 짧게 적어 보세요'), h('p', {}, '무엇을 했는지 한두 문장이면 충분합니다. 기록은 내가 확정하기 전까지 가설로만 남습니다.'),
-          h('button', { class: 'btn on-hero', disabled: true, title: '이 랩은 기록 추가를 구현하지 않습니다' }, '경력 노트 쓰기 (운영 앱 기능)'), h('p', { style: 'margin-top:12px;font-size:14px' }, '이 랩은 화면만 보여 줍니다. ', h('a', { href: location.pathname + '#today', style: 'color:#fff;font-weight:700', onclick: () => { location.search = ''; } }, '기록이 있을 때의 오늘 화면 보기'))),
+          h('button', { class: 'btn primary', disabled: true, title: '이 랩은 기록 추가를 구현하지 않습니다' }, '경력 노트 쓰기 (운영 앱 기능)'), h('p', { class: 'note' }, '이 랩은 화면만 보여 줍니다. ', h('a', { href: location.pathname + '#today', onclick: () => { location.search = ''; } }, '기록이 있을 때의 오늘 화면 보기'))),
         h('div', { class: 'card' }, h('h2', {}, '이렇게 이어집니다'), h('div', { class: 'dots', 'aria-hidden': 'true' }, h('i'), h('b'), h('i'), h('b'), h('i')),
           h('ol', { class: 'steps' }, h('li', {}, h('div', {}, h('b', {}, '경험 기록'), h('small', { class: 'sub' }, '내가 한 일을 내 말로 적습니다.'))), h('li', {}, h('div', {}, h('b', {}, '공고 붙여넣기'), h('small', { class: 'sub' }, '독일어·영어 원문 그대로 저장합니다.'))), h('li', {}, h('div', {}, h('b', {}, '요건과 대조'), h('small', { class: 'sub' }, '확인됨, 가설, 모름을 구분해 보여 줍니다.')))))));
       return root;
@@ -151,7 +151,7 @@
       h('div', { class: 'eyebrow' }, '근거로 본 오늘의 통찰'),
       h('h2', { id: 'ins' }, ins ? `‘${ins.ev.title}’ 기록이 ${ins.jobs.length}개 공고의 요건과 확인된 상태로 이어집니다` : '아직 확인된 연결이 없습니다'),
       ins ? h('p', { class: 'quote' }, ins.ev.excerpt) : null,
-      h('p', { style: 'margin-top:12px;font-size:14px;opacity:.95' }, '개수는 내가 확인한 기록을 센 값이며 점수나 합격 가능성이 아닙니다.'),
+      h('p', { class: 'note' }, '개수는 내가 확인한 기록을 센 값이며 점수나 합격 가능성이 아닙니다.'),
       h('div', { class: 'next' }, h('div', { class: 'eyebrow' }, '다음 행동 하나'), h('h3', {}, na.title), h('p', {}, na.why), h('a', { class: 'btn primary', href: na.href }, na.cta, ' →')));
     const pathCard = h('section', { class: 'card', 'aria-labelledby': 'pt' });
     const list = h('div', { 'aria-live': 'polite' });

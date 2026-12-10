@@ -329,3 +329,8 @@ The owner explicitly approved migration 0011 (`connection_reviews`, `connection_
 - **Brand starting colours adjusted for accessibility.** #6D5EF5 with white text is 4.6:1 (marginal), so the filled controls use #5B4AE6 (5.89:1); #8EA3FF is decoration only.
 - **No new dependencies.** Plain JS/CSS, system fonts, no animation library, no remote asset.
 - **Honesty rules carried over.** Counts are derived from records, never scores; hypotheses need an explicit confirmation; documents never claim C1 when only B2 is recorded.
+
+## D2.0 Phase A — Quiet Intelligence (issue #60, 2026-12-10)
+- **Decision.** Replace the saturated lavender-indigo hero and wash with a cool neutral canvas, solid mist hero with dark text and a single dusty indigo accent (#635C9E). Lab only; no production change.
+- **Rationale.** Owner liked the fluid structure but not strong lavender. Hypothesis moved to slate blue so the status colour stays distinct from the brand accent.
+- **Gate.** Phase B (production tokens and shell) needs explicit owner approval of the revised screenshots.

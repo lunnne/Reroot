@@ -15,9 +15,6 @@ for (const hash of ['today', 'atlas', 'studio']) {
   test(`v2 ${hash}: WCAG AA text contrast on rich data`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, hash);
-    // auditText cannot read gradients; the hero text sits on the first 60% of the gradient, so test the
-    // darkest-to-lightest text-bearing stops separately below and audit the rest on a solid stand-in.
-    await page.addStyleTag({ content: '.hero{background:#5B4AE6 !important}' });
     const r = await auditText(page);
     expect(r.measured).toBeGreaterThan(10);
     expect(r.findings, JSON.stringify(r.findings, null, 1)).toEqual([]);
@@ -165,9 +162,36 @@ test('v2 motion is 180-240ms ease for interactive states when motion is allowed'
   expect(parseFloat(d.split(',')[0]!)).toBeLessThanOrEqual(0.24);
 });
 
-test('v2 hero gradient keeps white text at AA over every stop under the text', () => {
-  for (const stop of [[74, 59, 208], [91, 74, 230]]) expect(ratio([255, 255, 255], stop)).toBeGreaterThanOrEqual(4.5);
-  // non-text state marks (graphics, 3:1) on white
-  for (const mark of [[31, 167, 116], [124, 92, 240], [192, 111, 0], [216, 64, 79], [124, 132, 153]])
-    expect(ratio([255, 255, 255], mark)).toBeGreaterThanOrEqual(3);
+test('v2 Quiet Intelligence tokens: AA text on surfaces, 3:1 state marks, no saturated purple hero', async ({ page }) => {
+  const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const white = [255, 255, 255], canvas = hex('#F8F9FC'), mist = hex('#F0EFF8');
+  expect(ratio(white, hex('#635C9E'))).toBeGreaterThanOrEqual(4.5); // primary button text and indigo on white
+  expect(ratio(hex('#4F4888'), mist)).toBeGreaterThanOrEqual(4.5); // primary-ink on pale mist
+  expect(ratio(hex('#626B7C'), canvas)).toBeGreaterThanOrEqual(4.5); // muted on canvas
+  expect(ratio(hex('#202431'), mist)).toBeGreaterThanOrEqual(4.5); // hero text on mist
+  // non-text state marks (graphics, 3:1) on white, hypothesis now slate blue, distinct from the indigo accent
+  for (const mark of ['#1C9A6C', '#5B7FB8', '#C06F00', '#D8404F', '#7C8499', '#7A74B5'])
+    expect(ratio(white, hex(mark))).toBeGreaterThanOrEqual(3);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, 'today');
+  const bg = await page.evaluate(() => {
+    const cs = getComputedStyle(document.querySelector('.hero')!);
+    return { image: cs.backgroundImage, color: cs.backgroundColor };
+  });
+  expect(bg.image).toBe('none');
+  expect(bg.color).toBe('rgb(240, 239, 248)');
+});
+
+test('v2 Today mobile 390x844: heading, next action and safety note are in the first viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, 'today');
+  const hero = await page.locator('.hero').boundingBox();
+  expect(hero!.height).toBeLessThan(844 * 0.55) // was ~the whole first viewport before Quiet Intelligence;
+  const cta = await page.locator('.hero .next a.btn').boundingBox();
+  expect(cta!.y + cta!.height).toBeLessThan(844 - 90); // above the bottom tab bar
+  const note = await page.locator('.hero .note').boundingBox();
+  expect(note!.y).toBeLessThan(844);
+  // the path card starts inside the first viewport
+  const path = await page.locator('section[aria-labelledby="pt"]').boundingBox();
+  expect(path!.y).toBeLessThan(844);
 });
