@@ -127,3 +127,11 @@ Findings: (a) five CI failures; (b) the visual direction still read as a generic
 (c) [Screenshot index](design-explorations/SCREENSHOT_INDEX.md) lists both concepts at desktop and mobile, the Explore split detail, the Application Studio preview, the Atlas concept, and the real app.
 
 Still open: owner visual signoff; screen reader, Windows high contrast, real 200% zoom and real devices; D2 pages.
+
+## 13. Owner rejection of 87bc8cd and decision record (2026-12-10)
+
+**Rejected:** the shell/Today styling of 87bc8cd and the two earlier explorations (A and B). Reasons recorded by the owner: near-identical neutral/green styling, flat typography, sparse content; A reads as generic admin UI, B as a stretched document; the Atlas concept is one decorative path, not an exploratory model. No visual signoff. The CI repairs (section 12, TEST_REPORT) stand.
+
+**Decision:** do not iterate the current shell styling and do not roll it out in D2. Design first. A standalone, local, synthetic design lab (`docs/design-lab/`, no production code, no dependencies, no network) compares three substantially different directions on one shared fictional dataset: 1 Discovery canvas (recommended hypothesis), 2 Career studio, 3 Personal atlas. The recommended direction also covers Application Studio with a German A4 preview and the guided My Story interview. Index: `docs/design-lab/SCREENSHOT_INDEX.md`; rationale, tokens and trade-offs: `docs/design-lab/index.html`.
+
+**Gate:** the production UI is unchanged by the lab. The owner picks one direction (or a named combination); only then is it implemented in D2 in bounded slices, each with the existing tests. Not authorized by the lab: a real-data graph, a typeface download (Pretendard and Noto Serif KR are proposals only, license evidence to be attached on approval), any migration, live or paid call, deployment or merge.
