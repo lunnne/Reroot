@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage } from '../support/nav';
 
 // SYNTHETIC vacancies only (example.org links). No provider call, no live model.
 async function send(page: Page, command: unknown) {
@@ -54,7 +55,7 @@ test('role-family sample: small sample, counts at five, correction and search pl
       reviews: job.requirements.map((r) => ({ quote: r.quote, status: 'unknown', evidenceIds: [] })),
     });
   await page.reload();
-  await page.getByRole('button', { name: '성장 탐색', exact: true }).click();
+  await openPage(page, '성장 탐색');
   const market = page.getByRole('region', { name: '직무군 시장 표본' });
   await market.getByText('표본 고르기, 요건 문장 검토, 검색어 계획 열기').click();
   await expect(market).toContainText('독일 전체 시장이 아닙니다');
@@ -103,7 +104,7 @@ test('role-family sample: small sample, counts at five, correction and search pl
 
 test('keyboard reaches the sample choices in order', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: '성장 탐색', exact: true }).click();
+  await openPage(page, '성장 탐색');
   const market = page.getByRole('region', { name: '직무군 시장 표본' });
   await market.getByText('표본 고르기, 요건 문장 검토, 검색어 계획 열기').click();
   await market.getByRole('combobox').first().focus();

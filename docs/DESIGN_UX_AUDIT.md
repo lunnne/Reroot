@@ -99,3 +99,14 @@ Until this is answered, the prototype is not a release candidate and D2 does not
 
 ## 10. Revised sequence
 D1 (this audit and prototype) → owner visual signoff → D2 roll-out (checklist above) → S8 live model and job-source validation and readiness audit (separate approval, unchanged) → S9 private release (separate approval, unchanged). Legacy real-owner (#1) and live-evaluation gates and the unapproved remote migrations 0011 to 0016 are unchanged.
+
+## 11. Revision after the senior product design review (PR #58, 2026-12-10)
+The review found the first prototype looked like printed admin documentation: uniform beige, repeated heavy rules, a ~440 px tall mobile navigation, long safety paragraphs and every studio exposed. This revision replaces the D1 visual direction (sections 3 and 5 here) with `docs/DESIGN_SPEC.md` section 8; the findings in section 2 still describe the old state.
+
+**What changed (real app, `docs/design-revision/`):** five destinations (rail on desktop, 60 px bottom bar plus sub-menu chips on mobile; the mobile navigation went from about 440 px to a 52 px bar and a 60 px bar); neutral canvas, white surfaces, hairline lines, no heavy rules; semantic tokens; Today rebuilt (one CTA, real records, progress only from records, briefing status secondary, safety text at the shortlist); inviting first-use and unreachable-workspace states; document title follows the page. No endpoint, schema, migration, dependency or provider change.
+
+**Route-to-destination matrix.** 오늘의 브리핑, 커리어 브리핑 → 오늘. 경력 노트, 인터뷰, 강점과 진로 → 나의 경험. 공고 연구, 커리어 지도 → 탐색. 성장 탐색 → 성장. 지원 관리, 서류 작성 → 지원. 내 데이터 → secondary. Cross-page actions (open review, open evidence, open applications/growth, Atlas "open job") keep working and open the page inside its destination.
+
+**Evidence.** Screens: `docs/design-revision/desktop|mobile/` (viewport shots plus `today-full`). Tests: `y-design-shell.spec.ts` (7, rail by keyboard, mobile bar and sub-menu, first screen CTA at 375×812, no overflow at 375/390/640/768/1024/1440, reserved status, reduced motion, retryable error), the existing `contrast` audit (lowest rendered text ratio 6.28:1), `editorial` and all other journeys through `tests/support/nav.ts`.
+
+**Not done, honestly:** research split view, document-studio selector, My Story guidance, the 성장 탐색 split, Atlas for real data (all D2, after signoff); the other pages inherit tokens but keep their old layouts, so long forms (공고 연구, 서류 작성) are still long on mobile. Not measured: screen-reader output, Windows high contrast, real 200 % browser zoom (a 640 px viewport was used as an equivalent), real-device touch and safe-area behaviour, dialog focus traps (this revision adds no dialogs).

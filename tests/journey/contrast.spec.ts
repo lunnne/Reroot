@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { journalSchema, type Command } from '../../src/shared/journal';
 import { auditText, focusRing, ratio } from '../contrast';
+import { openPage } from '../support/nav';
 
 test('contrast ratio matches published WCAG reference values', () => {
   expect(ratio([0, 0, 0], [255, 255, 255])).toBeCloseTo(21, 5);
@@ -75,22 +76,21 @@ test('rendered text and focus indicators meet WCAG AA contrast on every screen',
     const fill = await tab.evaluate(
       (el) => getComputedStyle(el).backgroundColor,
     );
-    expect(fill, `nav tab ${name} keeps a transparent fill on hover`).toBe(
-      'rgba(0, 0, 0, 0)',
-    );
+    // A hover fill is allowed only when it stays light: the first version painted a dark fill.
+    const channels = (fill.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+    expect(
+      channels.length === 3 && channels.every((c) => c >= 225),
+      `nav item ${name} keeps a light fill on hover (${fill})`,
+    ).toBe(true);
   }
   for (const text of ['지원 관리 열기', '성장 탐색 열기']) {
-    await page
-      .getByRole('button', { name: '오늘의 브리핑', exact: true })
-      .click();
+    await openPage(page, '오늘의 브리핑');
     const quiet = page.getByRole('button', { name: text });
     await quiet.hover();
     expect((await auditText(page)).findings, `hover ${text}`).toEqual([]);
   }
   // Checkboxes: a visible control inside a 44px label, in the palette (not browser blue).
-  await page
-    .getByRole('button', { name: '커리어 브리핑', exact: true })
-    .click();
+  await openPage(page, '커리어 브리핑');
   const box = page.getByRole('checkbox', { name: '일일 브리핑 예약 켜기' });
   const size = await box.boundingBox();
   expect(size!.width).toBeGreaterThanOrEqual(20);
@@ -98,7 +98,7 @@ test('rendered text and focus indicators meet WCAG AA contrast on every screen',
   const label = await box.locator('xpath=ancestor::label').boundingBox();
   expect(label!.height).toBeGreaterThanOrEqual(44);
   expect(await box.evaluate((el) => getComputedStyle(el).accentColor)).toBe(
-    'rgb(52, 77, 64)',
+    'rgb(36, 74, 60)',
   );
   const ring = await focusRing(page, 'button');
   expect(ring.width).toBeGreaterThanOrEqual(2);

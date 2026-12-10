@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { journalSchema, type Command } from '../../src/shared/journal';
+import { openPage } from '../support/nav';
 
 test('tracks a learning action from a selected reviewed vacancy without adding profile evidence', async ({
   page,
@@ -58,8 +59,7 @@ test('tracks a learning action from a selected reviewed vacancy without adding p
   await saveReview();
 
   await page.goto('/');
-  const growth = page.getByRole('button', { name: '성장 탐색', exact: true });
-  await growth.click();
+  await openPage(page, '성장 탐색');
   const select = page.getByRole('checkbox', { name: /Growth synthetic role/ });
   await select.click();
   await expect(select).toBeChecked();
@@ -100,7 +100,7 @@ test('tracks a learning action from a selected reviewed vacancy without adding p
 
   await saveReview();
   await page.reload();
-  await growth.click();
+  await openPage(page, '성장 탐색');
   await expect(select).toBeChecked();
   await tasks
     .getByText('Edited synthetic practice · 완료', { exact: true })

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 // pdf.js reads the Chromium-generated PDF back: this checks text, order and layout of the real
 // print output, not a screenshot.
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { openPage } from '../support/nav';
 
 // SYNTHETIC fictional data only (example.org). No provider call, no live model, no external PDF service.
 async function send(page: Page, command: unknown) {
@@ -26,7 +27,7 @@ interface Snapshot {
 const snapshot = (page: Page) => page.evaluate(async (): Promise<Snapshot> => (await fetch('/api/journal', { cache: 'no-store' })).json());
 const open = async (page: Page) => {
   await page.reload();
-  await page.getByRole('button', { name: '서류 작성', exact: true }).click();
+  await openPage(page, '서류 작성');
   return page.getByRole('region', { name: '서류 작성' });
 };
 const F1 = 'Trained new kitchen staff on hygiene routines.';
@@ -209,7 +210,7 @@ test('cv studio: cover letter from stored records, keyboard build, visible place
 test('cv studio: small screen has no horizontal overflow', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: '서류 작성', exact: true }).click();
+  await openPage(page, '서류 작성');
   await expect(page.getByRole('region', { name: '서류 작성' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });

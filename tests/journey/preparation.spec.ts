@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { journalSchema, type Command } from '../../src/shared/journal';
+import { openPage } from '../support/nav';
 
 test('prepares, reviews, exports and reopens a private draft', async ({
   page,
@@ -43,7 +44,7 @@ test('prepares, reviews, exports and reopens a private draft', async ({
 
   await page.goto('/');
   const open = async () => {
-    await page.getByRole('button', { name: '지원 관리', exact: true }).click();
+    await openPage(page, '지원 관리');
     await page
       .getByRole('article')
       .filter({ has: page.getByRole('heading', { name: title, exact: true }) })

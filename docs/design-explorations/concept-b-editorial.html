@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REROOT 탐색 B · 편집형 발견 워크스페이스 (합성 예시)</title>
+<!-- SYNTHETIC design exploration. Fictional text only. No real records, no network, no external assets. -->
+<style>
+:root{--canvas:#f8f7f3;--surface:#fff;--ink:#16201b;--muted:#535c56;--line:#dcdcd3;--forest:#1f4a3a;--moss:#86a56b;--clay:#9a4630;--focus:#8f4326;
+--sans:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;--serif:Georgia,'Noto Serif KR','Batang',serif}
+*{box-sizing:border-box}html,body{margin:0}body{font:16px/1.7 var(--sans);color:var(--ink);background:var(--canvas);word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--forest)}:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.synthetic{background:#fff8e1;border-bottom:1px solid #e6d9a8;color:#5b4b12;font-size:12px;padding:4px 12px;text-align:center}
+header.bar{display:flex;align-items:center;gap:32px;padding:0 clamp(16px,4vw,56px);height:60px;border-bottom:1px solid var(--line);background:var(--canvas)}
+.brand{font:400 24px var(--serif);letter-spacing:-.05em;color:var(--forest);display:flex;align-items:center;gap:8px}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--forest)}
+nav.tabs{display:flex;gap:4px;flex:1}nav.tabs a{padding:0 14px;min-height:44px;display:inline-flex;align-items:center;text-decoration:none;color:var(--muted);border-bottom:2px solid transparent}
+nav.tabs a[aria-current]{color:var(--ink);border-color:var(--forest);font-weight:650}
+.who{font-size:13px;color:var(--muted)}
+main{max-width:1080px;margin:0 auto;padding:48px clamp(16px,4vw,56px) 72px}
+.kicker{font-size:13px;letter-spacing:.06em;color:var(--clay);font-weight:650;margin:0}
+h1{font:400 clamp(30px,4.4vw,52px)/1.2 var(--serif);margin:6px 0 10px;letter-spacing:-.01em}
+.lede{font-size:18px;color:var(--muted);max-width:36em;margin:0 0 36px}
+h2{font:650 15px var(--sans);margin:0 0 6px}
+.thread{position:relative;margin-left:14px;padding-left:36px;border-left:2px solid var(--line)}
+.stop{position:relative;padding-bottom:36px}
+.stop::before{content:"";position:absolute;left:-45px;top:7px;width:14px;height:14px;border-radius:50%;background:var(--canvas);border:3px solid var(--forest)}
+.stop.next::before{background:var(--forest);box-shadow:0 0 0 5px #dfe9e2}
+.stop .label{font-size:13px;color:var(--muted);margin:0}
+.stop h3{font:400 24px/1.35 var(--serif);margin:2px 0 6px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:99px;background:var(--forest);color:#fff;text-decoration:none;font:600 15px var(--sans);margin-top:8px}
+.btn.quiet{background:transparent;color:var(--forest);border:1px solid var(--forest)}
+.line{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.line small{display:block;color:var(--muted)}
+.tag{font-size:12px;border:1px solid #b9c0b6;border-radius:99px;padding:1px 9px;color:var(--muted);white-space:nowrap;align-self:flex-start}
+.tag.ok{color:var(--forest);border-color:#9fbfaa;background:#edf4ef}.tag.gap{color:var(--clay);border-color:#dfb9ac;background:#f8ece7}.tag.unk{border-style:dashed}
+.quiet-line{font-size:14px;color:var(--muted);margin-top:8px}
+.feature{background:var(--surface);border:1px solid var(--line);padding:28px clamp(18px,3vw,36px);display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:36px}
+.feature h2{font:400 28px/1.3 var(--serif);margin:4px 0 8px}
+.feature .rel{border-left:1px solid var(--line);padding-left:28px}
+.rel .chain{list-style:none;margin:8px 0 0;padding:0}.rel .chain li{position:relative;padding:0 0 14px 22px;border-left:2px solid var(--moss);margin-left:5px}
+.rel .chain li::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--moss)}
+.rel .chain li.gap{border-left:2px dashed var(--clay)}.rel .chain li.gap::before{border-color:var(--clay);border-style:dashed}
+.feed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;margin-top:28px}
+.feed article{padding:16px 0;border-top:1px solid var(--line)}.feed h3{font:400 19px/1.4 var(--serif);margin:0}
+.doc{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:48px}
+.sheet{background:#fff;border:1px solid var(--line);padding:40px clamp(18px,4vw,56px);box-shadow:none}
+.sheet h3{font:400 28px var(--serif);margin:0}.sheet h4{font-size:13px;letter-spacing:.08em;margin:24px 0 4px;color:var(--muted)}
+.notes .line{border-top:1px dotted var(--line)}
+.studiobar{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:24px;border-bottom:1px solid var(--line)}.studiobar a{padding:8px 0;min-height:44px;text-decoration:none;color:var(--muted);border-bottom:2px solid transparent}.studiobar a[aria-current]{color:var(--ink);border-color:var(--forest);font-weight:650}
+.hero{background:var(--surface);border:1px solid var(--line);padding:12px}
+.hero svg{width:100%;height:auto;display:block}.hero .vert{display:none}
+.atl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;margin-top:28px}
+@media (max-width:959px){
+ header.bar{height:auto;flex-wrap:wrap;gap:0 12px;padding:6px 16px 0}.who{display:none}
+ .brand{height:44px}nav.tabs{order:3;flex:1 1 100%;gap:0;justify-content:space-between;margin:0 -8px}nav.tabs a{padding:0 4px;flex:1;justify-content:center;font-size:14px;white-space:nowrap}
+ .hero .wide{display:none}.hero .vert{display:block}main{padding:24px 16px 56px}.lede{font-size:16px;margin-bottom:24px}
+ .feature,.doc,.atl{grid-template-columns:1fr;gap:20px}.feature .rel{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:16px}
+ .feed{grid-template-columns:1fr}.thread{margin-left:7px;padding-left:24px}.stop::before{left:-33px}.stop h3{font-size:20px}
+}
+</style>
+</head>
+<body>
+<div class="synthetic">합성 예시 · 가상의 공고와 기록입니다. 실제 개인 기록이나 데이터가 아닙니다.</div>
+<header class="bar"><span class="brand"><i></i>REROOT</span>
+<nav class="tabs" aria-label="주요 메뉴" id="tabs"></nav><span class="who">12월 10일 · 베를린</span></header>
+<main id="view"></main>
+<script>
+const q=new URLSearchParams(location.search);const view=q.get('view')||'today';
+const cur=({today:'today',explore:'explore',studio:'apply',atlas:'explore'})[view];
+const nav=[['today','오늘','?view=today'],['story','나의 경험','#'],['explore','탐색','?view=explore'],['grow','성장','#'],['apply','지원','?view=studio']];
+document.getElementById('tabs').innerHTML=nav.map(([k,l,h])=>`<a href="${h}" ${k===cur?'aria-current="page"':''}>${l}</a>`).join('');
+const V={};
+V.today=`<p class="kicker">12월 10일 목요일</p><h1>오늘, 한 걸음</h1><p class="lede">내가 기록한 경험에서 시작해 공고, 지원으로 이어지는 길입니다.</p>
+<div class="thread"><section class="stop next" aria-labelledby="s1"><p class="label">다음 한 걸음</p><h3 id="s1">근거가 확인된 공고 검토하기</h3><p lang="de">Projektkoordinator Digitalisierung (m/w/d) · Beispiel Gesundheit GmbH</p><p class="quiet-line">채용 상태는 원문에서 직접 확인해야 합니다.</p><a class="btn" href="?view=explore">검토 열기</a></section>
+<section class="stop" aria-labelledby="s2"><p class="label">기회</p><h3 id="s2">저장한 공고 3건</h3><div class="line"><div><span lang="de">Customer Success Manager DACH</span><small>요건 1개 확인 필요</small></div><span class="tag unk">확인 필요</span></div><div class="line"><div><span lang="de">Operations Analyst (m/w/d)</span><small>지원 기록 · 기한 12/12</small></div><span class="tag gap">기한 12/12</span></div></section>
+<section class="stop" aria-labelledby="s3"><p class="label">성장</p><h3 id="s3">수락한 학습 과제 2건</h3><p>SQL 기초, 독일어 B2 준비 · 2건 중 0건 완료</p></section></div>
+<p class="quiet-line">브리핑 · 12/09 생성, 이후 기록이 바뀌었습니다. <a href="#">열기</a></p>`;
+V.explore=`<p class="kicker">탐색</p><h1>지금 읽어볼 공고</h1><p class="lede">내 경험과 공고 요건이 이어지는 지점을 먼저 보여 드립니다.</p>
+<article class="feature"><div><p class="kicker">검토 중 · 출처: 직접 붙여 넣은 원문</p><h2 lang="de">Projektkoordinator Digitalisierung (m/w/d)</h2><p>Beispiel Gesundheit GmbH · Berlin · 12/08 저장</p>
+<div class="line"><div><span lang="de">Projekterfahrung im Gesundheitswesen</span><small>필수</small></div><span class="tag ok">확인</span></div>
+<div class="line"><div><span lang="de">Verhandlungssicheres Deutsch (B2)</span><small>필수</small></div><span class="tag gap">공백</span></div>
+<div class="line"><div><span lang="de">SQL-Kenntnisse</span><small>우대</small></div><span class="tag unk">모름</span></div>
+<a class="btn" href="?view=studio">지원 기록 만들기</a></div>
+<div class="rel"><h2>이어진 경험</h2><ul class="chain"><li>일정 조율 · 주간 보고<br><small>확인한 사실 · 11/28</small></li><li>프로젝트 관리 역량<br><small>가설 · 내가 확정해야 사용됩니다</small></li><li class="gap">독일어 B2<br><small>연결된 경험 없음</small></li></ul></div></article>
+<div class="feed"><article><h3 lang="de">Customer Success Manager DACH</h3><p class="quiet-line">Beispiel Software AG · 요건 1개 확인 필요</p></article><article><h3 lang="de">Operations Analyst (m/w/d)</h3><p class="quiet-line">Beispiel Logistik GmbH · 지원 기록 있음</p></article></div>`;
+V.studio=`<p class="kicker">지원</p><h1>서류 작성</h1><nav class="studiobar" aria-label="서류 종류"><a href="#" aria-current="page">이력서</a><a href="#">지원 서신</a><a href="#">프로필</a><a href="#">면접 연습</a><a href="#">후속 메시지</a></nav>
+<div class="doc"><article class="sheet" aria-label="미리보기"><h3>Mina Beispiel</h3><p>Projektkoordination · Berlin</p><h4>경력</h4><p>고객사 프로젝트 일정을 조율하고 주간 보고를 작성했다.</p><h4>직접 작성</h4><p style="color:#535c56;border:1px dashed #b9c0b6;padding:8px">[데이터 분석 경험을 한 문장으로]</p></article>
+<aside class="notes" aria-label="편집과 출처"><h2>줄마다 출처</h2><div class="line"><div>고객사 프로젝트 일정 조율<small>확인한 사실 · 경력 노트 11/28</small></div><span class="tag ok">포함</span></div><div class="line"><div>데이터 분석 경험<small>비어 있음</small></div><span class="tag unk">비어 있음</span></div><a class="btn" href="#">미리보기 확정</a><p class="quiet-line">이 앱은 지원서를 대신 제출하지 않습니다.</p></aside></div>`;
+V.atlas=`<p class="kicker">탐색 · 합성 개념</p><h1>경험에서 직무까지</h1><p class="lede">확인한 경험에서 요건과 직무로 이어지는 길입니다. 점선은 아직 연결되지 않은 곳입니다.</p>
+<div class="hero"><svg class="wide" viewBox="0 0 900 300" role="img" aria-labelledby="t"><title id="t">경험, 역량, 요건, 직무로 이어지는 합성 경로. 같은 내용이 아래 목록에 있습니다.</title>
+<path d="M60 150C200 150 200 80 340 80S480 150 620 150 760 110 850 110" fill="none" stroke="#86a56b" stroke-width="3"/><path d="M340 80C440 40 520 240 620 150" fill="none" stroke="#9a4630" stroke-width="2" stroke-dasharray="6 6"/>
+<g font-size="14" fill="#16201b"><circle cx="60" cy="150" r="10" fill="#1f4a3a"/><text x="30" y="185">일정 조율</text><circle cx="340" cy="80" r="10" fill="#86a56b"/><text x="290" y="58">프로젝트 관리</text><circle cx="620" cy="150" r="10" fill="#fff" stroke="#1f4a3a" stroke-width="3"/><text x="560" y="185">요건: 프로젝트 경험</text><circle cx="850" cy="110" r="10" fill="#fff" stroke="#86a56b" stroke-width="3"/><text x="760" y="88">직무: 코디네이터</text><text x="410" y="230" fill="#9a4630">독일어 B2 · 연결 없음</text></g></svg><svg class="vert" viewBox="0 0 320 400" role="img" aria-labelledby="t2"><title id="t2">경험, 역량, 요건, 직무로 이어지는 합성 경로. 같은 내용이 아래 목록에 있습니다.</title><path d="M40 40V120V200V280V360" fill="none" stroke="#86a56b" stroke-width="3"/><path d="M40 120C140 150 140 230 40 280" fill="none" stroke="#9a4630" stroke-width="2" stroke-dasharray="6 6"/><g font-size="16" fill="#16201b"><circle cx="40" cy="40" r="9" fill="#1f4a3a"/><text x="64" y="46">경험: 일정 조율</text><circle cx="40" cy="120" r="9" fill="#86a56b"/><text x="64" y="126">역량: 프로젝트 관리</text><circle cx="40" cy="200" r="9" fill="#fff" stroke="#1f4a3a" stroke-width="3"/><text x="64" y="206">요건: 프로젝트 경험</text><circle cx="40" cy="280" r="9" fill="#fff" stroke="#9a4630" stroke-width="3" stroke-dasharray="3 2"/><text x="64" y="286" fill="#9a4630">요건: 독일어 B2 · 연결 없음</text><circle cx="40" cy="360" r="9" fill="#fff" stroke="#86a56b" stroke-width="3"/><text x="64" y="366">직무: 프로젝트 코디네이터</text></g></svg></div>
+<div class="atl"><div><h2>텍스트로 보기</h2><div class="line"><div>일정 조율 → 프로젝트 관리 → 프로젝트 경험 요건 → 프로젝트 코디네이터<small>확인한 사실에서 이어짐</small></div><span class="tag ok">확인</span></div><div class="line"><div>독일어 B2<small>연결된 경험 없음</small></div><span class="tag gap">공백</span></div></div><p class="quiet-line">합성 개념 화면입니다. 실제 기록으로는 아직 활성화되지 않습니다.</p></div>`;
+document.getElementById('view').innerHTML=V[view]||V.today;
+</script>
+</body></html>

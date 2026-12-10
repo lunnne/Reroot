@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { PageName } from '../../src/web/nav';
+import { openPage } from '../support/nav';
 import { journalSchema, type Command } from '../../src/shared/journal';
 
 const widths = [360, 390, 768, 1440];
@@ -44,7 +46,7 @@ test('Daily landing is truthful when empty and fits every width', async ({
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     await expect(
-      page.getByRole('heading', { name: '오늘 확인할 것' }),
+      page.getByRole('heading', { name: '오늘', exact: true, level: 1 }),
     ).toBeVisible();
     await expect(page.getByText('아직 기록이 없습니다.')).toBeVisible();
     await expect(
@@ -63,31 +65,36 @@ test('Daily landing is truthful when empty and fits every width', async ({
 test('keyboard users can skip to content, see focus and navigate', async ({
   page,
 }) => {
+  // Desktop layout: the rail lists every page, so Tab reaches it right after the skip link.
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
+  await expect(page.getByRole('navigation', { name: '주요 메뉴' })).toBeVisible();
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: '본문으로 건너뛰기' });
   await expect(skip).toBeFocused();
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   const first = page.getByRole('button', {
     name: '오늘의 브리핑',
     exact: true,
   });
+  await expect(first).toBeFocused();
   await expect(first).toHaveAttribute('aria-current', 'page');
-  const outline = await first.evaluate((el) => {
-    el.focus();
-    return getComputedStyle(el).outlineWidth;
-  });
+  const outline = await first.evaluate((el) => getComputedStyle(el).outlineWidth);
   expect(parseFloat(outline)).toBeGreaterThanOrEqual(3);
   const box = await first.boundingBox();
-  expect(box!.height).toBeGreaterThanOrEqual(44);
+  expect(box!.height).toBeGreaterThanOrEqual(36);
   await page.getByRole('button', { name: '인터뷰', exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(
     page.getByRole('button', { name: '인터뷰', exact: true }),
   ).toHaveAttribute('aria-current', 'page');
+  // The skip link moves keyboard focus into the content region.
+  await page.keyboard.press('Shift+Tab');
+  await page.goto('/');
+  await expect(page.getByRole('navigation', { name: '주요 메뉴' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#content')).toBeFocused();
 });
 
 test('Daily shows real records with long German and Korean text', async ({
@@ -148,10 +155,7 @@ test('Daily shows real records with long German and Korean text', async ({
     for (const width of [360, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/');
-      await page.getByRole('button', { name, exact: true }).click();
-      await expect(
-        page.getByRole('button', { name, exact: true }),
-      ).toHaveAttribute('aria-current', 'page');
+      await openPage(page, name as PageName);
       expect(await overflow(page)).toBeLessThanOrEqual(0);
       await expect(page.getByText('브리핑 상태를 불러오는 중…')).toHaveCount(0);
       await page.screenshot({

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage } from '../support/nav';
 
 // SYNTHETIC fictional data only (example.org). No provider call, no live model.
 async function send(page: Page, command: unknown) {
@@ -23,7 +24,7 @@ interface Snapshot {
 const snapshot = (page: Page) => page.evaluate(async (): Promise<Snapshot> => (await fetch('/api/journal', { cache: 'no-store' })).json());
 const open = async (page: Page) => {
   await page.reload();
-  await page.getByRole('button', { name: '성장 탐색', exact: true }).click();
+  await openPage(page, '성장 탐색');
   return page.getByRole('region', { name: '연결 탐색' });
 };
 
@@ -181,7 +182,7 @@ test('connections: a family connection is built from five distinct jobs and pers
 test('connections: small screen has no horizontal overflow', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: '성장 탐색', exact: true }).click();
+  await openPage(page, '성장 탐색');
   await expect(page.getByRole('region', { name: '연결 탐색' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });

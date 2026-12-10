@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { journalSchema, type Command } from '../../src/shared/journal';
+import { openPage } from '../support/nav';
 
 test('builds and reopens a private manual briefing from owner records', async ({
   page,
@@ -50,8 +51,7 @@ test('builds and reopens a private manual briefing from owner records', async ({
   });
   const localWorkflow = process.env.REROOT_LOCAL_BRIEFING_WORKFLOW === '1';
   await page.goto('/');
-  const nav = page.getByRole('button', { name: '커리어 브리핑', exact: true });
-  await nav.click();
+  await openPage(page, '커리어 브리핑');
   const start = page.getByRole('button', { name: '브리핑 시작' });
   await expect(start).toBeEnabled();
   if (localWorkflow)
@@ -78,7 +78,7 @@ test('builds and reopens a private manual briefing from owner records', async ({
     feedback: '',
   });
   await page.reload();
-  await nav.click();
+  await openPage(page, '커리어 브리핑');
   await expect(
     page.getByText(/작성 이후 기록이나 브리핑 규칙이 바뀌었습니다/),
   ).toBeVisible();

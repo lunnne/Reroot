@@ -1,16 +1,17 @@
 import { expect, test } from '@playwright/test';
+import { openPage } from '../support/nav';
 
 // Runs last on purpose: it deletes the shared synthetic workspace.
 test('owner export is private JSON and reset needs the typed phrase', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: '공고 연구', exact: true }).click();
+  await openPage(page, '공고 연구');
   await page.getByLabel('직무명').fill('Reset synthetic role');
   await page.getByLabel('원문 링크').fill('https://example.org/reset-only');
   await page.getByLabel('공고 원문', { exact: true }).fill('Requirements\nProject coordination required.');
   await page.getByRole('button', { name: '공고 기록', exact: true }).click();
   await expect(page.getByText('Reset synthetic role').first()).toBeAttached();
 
-  await page.getByRole('button', { name: '내 데이터', exact: true }).click();
+  await openPage(page, '내 데이터');
   await expect(page.getByRole('heading', { name: '내 데이터' })).toBeVisible();
   const link = page.getByRole('link', { name: 'JSON 파일 내려받기' });
   await expect(link).toHaveAttribute('href', '/api/journal/export');
@@ -44,7 +45,7 @@ test('owner export is private JSON and reset needs the typed phrase', async ({ p
   await submit.click();
   await expect(page.getByText('개인 기록을 삭제했습니다.')).toBeVisible();
 
-  await page.getByRole('button', { name: '공고 연구', exact: true }).click();
+  await openPage(page, '공고 연구');
   await expect(page.getByText('Reset synthetic role')).toHaveCount(0);
   const after = await (await page.request.get('/api/journal/export')).json() as { tables: { opportunities: unknown[]; career_facts: unknown[] } };
   expect(after.tables.opportunities).toHaveLength(0);

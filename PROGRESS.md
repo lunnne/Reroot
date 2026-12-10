@@ -420,3 +420,13 @@ Delivered:
 Limitations: only Daily, 공고 연구 and 서류 작성 were reviewed in detail; other pages were captured and overflow-checked only. Desktop navigation uses two rows. The 375 px navigation is taller than before. Fonts remain system fonts. Screen reader, 200% zoom, high-contrast and real-device checks were not done. Real-data Atlas visual layer remains disabled.
 
 Next: owner visual review of `docs/design-audit/after`, then D2 roll-out, then S8 (live validation, separate approval) and S9.
+
+## D1 revision — senior design review of PR #58 (branch `feature/design-ux-sprint`, 2026-12-10)
+
+The review rejected the first prototype (uniform beige, heavy rules, ~440 px mobile navigation, long safety paragraphs, every studio exposed). This revision replaces the visual direction; owner visual signoff is still open and nothing is merged or deployed. No migration, schema, endpoint, dependency, remote resource, live or paid call or real data.
+
+Delivered: (1) two synthetic explorations, A structured workspace and B editorial discovery, each with Today, Explore job detail with evidence panel, Application Studio and an Atlas path concept at 1440×900 and 375×812, plus trade-offs, a recommendation (A) and three owner decisions in `docs/design-explorations/`; (2) the recommended shell and Today in the real app: five destinations (오늘, 나의 경험, 탐색, 성장, 지원) with a rail on desktop and a bottom bar with sub-menu on mobile, semantic tokens, local SVG icons, rebuilt Today (one CTA, real records only, progress only from records, secondary briefing status), clearer first-use and error states; every page, action and state kept; (3) DESIGN_SPEC sections 8–9 (tokens, states, recipes, responsive and copy rules, route matrix) and DESIGN_UX_AUDIT section 11; (4) real-app screenshots in `docs/design-revision/` from `tests/capture/design-revision.spec.ts`.
+
+Verified locally (Linux, synthetic): typecheck, lint, 783 unit tests passed, build, foundation e2e 7 passed, journal e2e 48 passed (contrast audit lowest rendered text ratio 6.28:1; journeys now navigate through `tests/support/nav.ts` because the mobile layout needs two taps). Not verified: GitHub Actions on this push, screen reader, Windows high contrast, real 200 % zoom and real devices, dialog focus (no dialogs added).
+
+Limitations: other pages inherit the new tokens but keep long single-column forms; 서류 작성 still stacks five studios; Connections still sit on the 성장 탐색 page; the Atlas visual layer remains off for real data. Next: owner visual decision on the three open questions in `docs/design-explorations/README.md`, then bounded D2 changes.

@@ -1,5 +1,5 @@
 # REROOT — Visual and interaction design
-v0.2 · The Career Atlas · independent editorial workspace · section 7 added for the Career Intelligence realignment (issue #28)
+v0.3 · Personal Career Operating System · sections 8–9 supersede the D1 visual direction (PR #58 senior design review); sections 1–7 remain for history, security and release gates unchanged
 
 ## 1. Art direction
 The interface feels like a personal atlas and a contemporary independent magazine, not an enterprise admin panel. Themes: roots, connections, discovery, purposeful growth. Use a restrained editorial masthead, asymmetric grids, thin rules, generous whitespace, understated diagrams. Avoid copying any existing brand, and avoid the repetitive rounded cards, neon/AI gradients, glassmorphism, gratuitous KPI counters, default component-library look and generic motivational banners of a typical generated dashboard. No decorative images necessary. User has explicitly requested something visually different from their prior challenge dashboard; final visual direction needs owner review.
@@ -83,3 +83,36 @@ These extend sections 3 to 5. They keep the editorial language, the Korean-first
 | Career Atlas (C7) | After S3 and S4 have real data. Text list first, SVG network second | every node has a keyboard-reachable text equivalent; no graph-only interaction; owner reviews screenshots with real data before polishing |
 
 Document typography for the CV is chosen for readability and ATS, not for atlas styling. Long German job titles, long employer names and Korean text must be tested in the preview at 360, 390, 768 and 1440 px.
+
+## 8. Direction v2: Personal Career Operating System (PR #58)
+Supersedes the beige/rule-heavy "printed magazine" look of section 1 and the D1 prototype. Owner visual signoff is still required. Exploration and trade-offs: `docs/design-explorations/README.md`; implemented screens: `docs/design-revision/`.
+
+**Character.** A calm, precise, contemporary workspace with selective editorial typography. One motif: dots joined by a path (evidence → skill → requirement → role), used in the rail, the first-use steps and the Atlas concept. No shadows, gradients, stock illustration, ornamental charts, external fonts or remote assets. Icons are local inline SVG (`src/web/icons.tsx`).
+
+**Information architecture.** Five destinations. Every page, action and state is kept; nothing was removed.
+
+| Destination | Pages (button names unchanged) | Notes |
+|---|---|---|
+| 오늘 | 오늘의 브리핑, 커리어 브리핑 | Today is the default. The briefing archive is secondary. |
+| 나의 경험 | 경력 노트, 인터뷰, 강점과 진로 | |
+| 탐색 | 공고 연구, 커리어 지도 | Connections still live on the 성장 탐색 page until the D2 split (owner decision 2). |
+| 성장 | 성장 탐색 | Growth, Market, Connections and the plan. |
+| 지원 | 지원 관리, 서류 작성 | 서류 작성 still stacks five studios until D2. |
+| (secondary) | 내 데이터 | Rail footer on desktop, top bar on mobile. |
+
+**Shell.** Desktop (≥ 960 px): a 232 px rail lists the destinations with their pages, a filled dot marks the current page, then a main canvas up to 72 rem. Mobile (< 960 px): a 52 px top bar (wordmark, 내 데이터), a sub-menu of chips for the active destination, and a fixed bottom bar of five destinations (≥ 44 px targets, safe-area padding). Page state (open review, unsaved edits inside a page) is preserved exactly as before; navigation only switches the page.
+
+**Tokens** (`src/web/styles.css`, `:root`): canvas #F6F6F3, surface #FFF, ink #1A1F1C, muted #555D57, line #E2E3DC, forest #244A3C (accent and primary action), forest-soft #E6EFE9, moss #7A9A63 (decoration only), clay #9C4A32 (gap, due, warning text). Type: system sans for UI, Georgia/Noto Serif KR only for page titles; 14/15/18 px steps, 1.6 line height. Space 4/8/12/16/24/32/48. Radius 6 px (pills 99 px). Focus: 3 px #8F4326 ring, 2 px offset. Layout: rail 232, top bar 52, bottom bar 60, measure 72 rem.
+
+**State vocabulary** (word always, shape and colour reinforce): 확인 (confirmed, forest fill), 가설 (hypothesis, dotted), 모름 (unknown, dashed), 공백 (gap, clay), 오래됨 (stale, clay text with the reason). Classes `.tag-confirmed/-gap/-unknown/-hypothesis`.
+
+**Component recipes.** Primary action: one filled forest button per view. Secondary: outlined `quiet` or underlined `text-action`. List row: title, one meta line, optional tag, hairline separators, no card per row. Surface: white, 1 px line, 6 px radius, at most a few per screen. Status line: a reserved, polite live region above the content.
+
+**Today.** Date and title; one next-step panel with the only primary button (computed from the owner's own records, never a prediction); real saved jobs, due actions and accepted learning tasks; progress only as "n of m accepted tasks completed"; briefing status as a quiet secondary block. The first-use view lists three steps from real counts. The limitation sentence stays next to the shortlist and the privacy sentence in the first-use panel.
+
+**Responsive rules.** Test 375, 390, 640 (200 % zoom of 1280), 768, 1024, 1440. No horizontal scroll except explicit data tables with a list alternative. Primary action inside the first 375×812 screen for the empty and populated Today.
+
+**Copy rules.** Korean first; original German or English titles and quotes keep `lang`. One sentence per state; say what is unknown. Never "match score" language; a label is never a probability. Safety disclosures sit at the decision they concern (shortlist, confirmation, send/copy), not in a page-top block. No weakened confirmations.
+
+## 9. D2 rollout (after owner signoff of section 8)
+Research split view with contextual evidence, one-studio-at-a-time document selector with preview and on-demand provenance, guided My Story, Growth, tracking, the 성장 탐색 split, Atlas path layer (real-data activation is a separate gate). Each is its own bounded change.

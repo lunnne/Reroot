@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectPage, openPage } from '../support/nav';
 
 // SYNTHETIC fictional data only (example.org). The Atlas is a read-only computed view: no provider,
 // no model, no write. The visual prototype is shown only with the explicit synthetic query flag.
@@ -41,7 +42,7 @@ async function cleanup(page: Page) {
 }
 const open = async (page: Page) => {
   await page.reload();
-  await page.getByRole('button', { name: '커리어 지도', exact: true }).click();
+  await openPage(page, '커리어 지도');
   return page.getByRole('region', { name: '커리어 지도' });
 };
 
@@ -93,7 +94,7 @@ test('atlas: text-first exploration keeps gap and unknown apart, is keyboard ope
   // Navigation only opens an existing section.
   await unknown.getByRole('button', { name: new RegExp(SQLQ) }).click();
   await region.getByRole('button', { name: '공고 연구에서 이 공고 열기' }).click();
-  await expect(page.getByRole('button', { name: '공고 연구', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expectPage(page, '공고 연구');
   expect((await snapshot(page)).revision).toBe(before);
   expect(writes).toEqual([]);
   expect([...hosts].every((h) => h.startsWith('127.0.0.1') || h.startsWith('localhost'))).toBe(true);

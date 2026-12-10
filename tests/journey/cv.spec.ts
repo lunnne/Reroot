@@ -1,4 +1,5 @@
 import { expect,test } from '@playwright/test';
+import { openPage } from '../support/nav';
 
 function syntheticPDF(){
   const stream='BT /F1 14 Tf 40 700 Td (Synthetic PDF evidence) Tj ET';
@@ -14,10 +15,10 @@ function syntheticPDF(){
 }
 test('reads text PDF locally and leaves profile unchanged until confirmation',async({page})=>{
   await page.goto('/');
-  await page.getByRole('button', { name: '경력 노트', exact: true }).click();
+  await openPage(page, '경력 노트');
   await page.getByLabel('이력서 파일').setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:syntheticPDF()});
   await expect(page.getByLabel('이력서 원문')).toHaveValue(/Synthetic PDF evidence/,{timeout:30000});
   await page.reload();
-  await page.getByRole('button', { name: '경력 노트', exact: true }).click();
+  await openPage(page, '경력 노트');
   await expect(page.getByLabel('이력서 원문')).toHaveValue('');
 });

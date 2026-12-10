@@ -1,6 +1,8 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { journalSchema, type Command } from '../../src/shared/journal';
+import type { PageName } from '../../src/web/nav';
+import { openPage } from '../support/nav';
 
 // D1 design audit capture. SYNTHETIC, fictional fixtures only, fresh temporary database.
 // Phase "before" or "after" (DESIGN_PHASE) decides the output folder docs/design-audit/<phase>/.
@@ -22,8 +24,7 @@ async function shoot(page: Page, folder: string, name: string, width: number) {
   await page.screenshot({ path: `${root}/${folder}/${name}-${width}.png`, fullPage: true });
 }
 async function open(page: Page, label: string) {
-  await page.getByRole('button', { name: label, exact: true }).click();
-  await expect(page.getByRole('button', { name: label, exact: true })).toHaveAttribute('aria-current', 'page');
+  await openPage(page, label as PageName);
 }
 
 test('empty workspace and first-use entry', async ({ page }) => {
