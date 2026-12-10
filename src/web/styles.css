@@ -70,7 +70,7 @@ html {
   color: var(--muted);
 }
 .wordmark {
-  font: 400 clamp(2.5rem, 9vw, 6rem)/1 var(--serif);
+  font: 400 clamp(1.75rem, 5vw, 2.75rem)/1 var(--serif);
   letter-spacing: -0.07em;
   color: var(--forest) !important;
 }
@@ -413,4 +413,20 @@ footer {
   .print-doc h2 { font-size: 12pt; border-bottom: 0.5pt solid #000; break-after: avoid; }
   .print-doc h3 { font-size: 10.5pt; break-after: avoid; }
   .print-doc li, .print-doc p { break-inside: avoid; }
+}
+
+/* D1 prototype: journey-stage navigation, reserved status line, next step and first-use list. */
+.status-line { min-height: 2.9rem; }
+nav { gap: 0.25rem 1.75rem; align-items: baseline; }
+.stage { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; }
+.stage-name { font-size: 0.75rem; letter-spacing: 0.08em; color: var(--muted); padding-inline-end: 0.25rem; }
+.next-step { margin-block: 1.5rem 2rem; max-width: 48rem; border-top-width: 3px; }
+.next-title { margin: 0.5rem 0 0; font: 700 1.35rem/1.4 var(--serif); color: var(--ink) !important; }
+.first-use { margin: 1rem 0; padding-inline-start: 1.5rem; max-width: 44rem; }
+.first-use li { padding-block: 0.4rem; }
+.first-use-text, .privacy-note { color: var(--muted); }
+.privacy-note { font-size: 0.9rem; }
+@media (width < 768px) {
+  .stage { flex: 1 1 100%; }
+  .stage-name { flex: 0 0 100%; }
 }

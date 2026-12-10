@@ -8,12 +8,13 @@ import type { Journal } from '../shared/journal';
 import { request } from './client';
 
 type Workspace = z.infer<typeof briefingWorkspace>;
+type NextStep = { title: string; why: string; label: string; act: () => void };
 type DailyProps = {
   state: Journal;
   openReview: (jobId: string) => void;
   go: (
     page:
-      '경력 노트' | '공고 연구' | '지원 관리' | '성장 탐색' | '커리어 브리핑',
+      '경력 노트' | '공고 연구' | '지원 관리' | '성장 탐색' | '커리어 브리핑' | '인터뷰',
   ) => void;
 };
 const runText = {
@@ -72,6 +73,26 @@ export function Daily({ state, openReview, go }: DailyProps) {
   const latest = view?.archive[0];
   const run = view?.run;
   const schedule = state.briefingSchedule;
+  const due = actions.find((a) => a.dueOn && a.dueOn <= today);
+  const toReview = list.needsCheck[0] ?? list.blocked[0];
+  // One deterministic next step from the owner's own records; never a prediction.
+  const next: NextStep =
+    state.facts.length === 0
+      ? { title: '내 경험을 경력 노트에 기록하기', why: '기록한 경험이 없어 공고 요건과 비교할 근거가 없습니다.', label: '경력 노트 열기', act: () => go('경력 노트') }
+      : state.jobs.length === 0
+        ? { title: '실제 공고 원문을 붙여 넣기', why: '기록한 공고가 없습니다. 원문을 붙여 넣으면 요건을 내 경험과 대조할 수 있습니다.', label: '공고 연구 열기', act: () => go('공고 연구') }
+        : due
+          ? { title: '기한이 된 지원 확인하기', why: `${jobById.get(due.jobId)?.title ?? '이전 공고'} · 기한 ${due.dueOn}${due.dueOn! < today ? ' (지남)' : ''}`, label: '지원 관리 열기', act: () => go('지원 관리') }
+          : list.shortlist[0]
+            ? { title: '근거가 확인된 공고 검토하기', why: `${list.shortlist[0].job.title} · 채용 상태는 원문에서 직접 확인해야 합니다.`, label: '검토 열기', act: () => openReview(list.shortlist[0]!.job.id) }
+            : toReview
+              ? { title: '공고의 요건 검토 이어가기', why: `${toReview.job.title} · 확인이 필요하거나 막힌 요건이 있습니다.`, label: '검토 열기', act: () => openReview(toReview.job.id) }
+              : { title: '브리핑으로 현재 기록 정리하기', why: '새로 검토할 공고나 기한이 없습니다.', label: '브리핑 만들기', act: () => go('커리어 브리핑') };
+  const steps: Array<{ done: boolean; name: string; text: string; page: Parameters<DailyProps['go']>[0] }> = [
+    { done: state.facts.length > 0, name: '경력 노트', text: '이력서나 경험을 붙여 넣고 확정할 사실만 남깁니다.', page: '경력 노트' },
+    { done: state.jobs.length > 0, name: '공고 연구', text: '실제 공고 원문을 붙여 넣고 요건을 검토합니다.', page: '공고 연구' },
+    { done: state.applications.length > 0, name: '지원 관리', text: '지원할 공고를 기록하고 기한과 다음 행동을 적습니다.', page: '지원 관리' },
+  ];
 
   return (
     <>
@@ -81,6 +102,31 @@ export function Daily({ state, openReview, go }: DailyProps) {
         이 화면은 내가 직접 기록한 경력, 공고 검토, 지원, 학습 기록만 모아 보여
         줍니다. 새 공고를 자동으로 찾아 오거나 채용 가능성을 계산하지 않습니다.
       </p>
+
+      <section className="next-step" aria-labelledby="daily-next">
+        <h2 id="daily-next">{empty ? '처음 시작하기' : '다음 한 걸음'}</h2>
+        <p className="next-title">{next.title}</p>
+        <p>{next.why}</p>
+        <p>
+          <button type="button" onClick={next.act}>
+            {next.label}
+          </button>
+        </p>
+        {empty && (
+          <ol className="first-use" aria-label="처음 시작하는 순서">
+            {steps.map((step) => (
+              <li key={step.name}>
+                <strong>{step.name}</strong>
+                <span> · {step.done ? '기록 있음' : '아직 없음'}</span>
+                <span className="first-use-text"> {step.text}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        <p className="privacy-note">
+          기록은 이 작업 공간에만 저장되며 외부로 보내지 않습니다. 저장하기 전에는 항상 내가 확인합니다.
+        </p>
+      </section>
 
       <section className="lead" aria-labelledby="daily-status">
         <h2 id="daily-status">브리핑 상태</h2>
@@ -132,7 +178,11 @@ export function Daily({ state, openReview, go }: DailyProps) {
             : ''}
         </p>
         <p>
-          <button type="button" onClick={() => go('커리어 브리핑')}>
+          <button
+            type="button"
+            className={next.label === '브리핑 만들기' ? undefined : 'quiet'}
+            onClick={() => go('커리어 브리핑')}
+          >
             브리핑 만들기
           </button>
           {latest && (
@@ -147,6 +197,7 @@ export function Daily({ state, openReview, go }: DailyProps) {
         </p>
       </section>
 
+      {!empty && (
       <div className="columns">
         <section aria-labelledby="daily-shortlist">
           <h2 id="daily-shortlist">먼저 검토할 공고</h2>
@@ -237,6 +288,7 @@ export function Daily({ state, openReview, go }: DailyProps) {
           </button>
         </aside>
       </div>
+      )}
       <p className="limits">
         한계 · 후보 순서는 확인된 근거를 정리한 것이며 지원 가능성이나 채용
         확률이 아닙니다. 공고의 현재 채용 상태는 원문에서 직접 확인해야 합니다.

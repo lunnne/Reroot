@@ -1,0 +1,101 @@
+# REROOT — Design and UX audit (D1)
+Issue #57 · 2026-12-10 · branch `feature/design-ux-sprint` · **owner visual signoff is a separate release gate and has NOT been given.** Nothing here is a final or approved UI.
+
+All screenshots are of the real build with fictional, synthetic fixtures in a fresh temporary database (no real data, no secrets). Reproduce with `DESIGN_PHASE=before npm run capture:design` (current state) and `DESIGN_PHASE=after npm run capture:design`; output goes to `docs/design-audit/<phase>/`. The script captures 1440, 1024, 390 and 375 px for every page; to keep the repository small only the Daily page keeps all four widths and the other pages keep 1440 and 375. Folders: `empty/` (empty workspace), `synthetic/` (populated, long German compound titles, Korean text, a stale briefing, an overdue application), `states/` (workspace unreachable).
+
+## 1. Method and coverage
+- Pages: all 11 (오늘의 브리핑, 경력 노트, 인터뷰, 강점과 진로, 공고 연구, 지원 관리, 서류 작성, 성장 탐색, 커리어 지도, 커리어 브리핑, 내 데이터), populated and empty; the unreachable-workspace error state.
+- Reviewed by eye in detail: Daily (empty and populated), 공고 연구 and 서류 작성. The remaining pages were captured and checked for overflow only; their findings are D2 audit items, not conclusions here.
+- Automated: no horizontal overflow at 375/390/1024 on every page (`tests/journey/y-design-shell.spec.ts`), contrast audit of every visible text element (`tests/journey/contrast.spec.ts`), 44 px controls, keyboard order.
+- Not measured: screen-reader output, Windows high-contrast, 200% zoom/400% reflow, real-device touch, Korean/Latin font rendering on other operating systems.
+
+## 2. Prioritized findings (current state, "before")
+| # | Priority | Finding | Evidence |
+|---|---|---|---|
+| 1 | High | Eleven equal-weight tabs with no relation to the owner's journey. At 375 px they wrap into four ragged rows; nothing says where to begin. | `before/empty/daily-375.png`, `before/synthetic/daily-1440.png` |
+| 2 | High | The first screen has no single next action. With an empty workspace the only filled button is 브리핑 만들기, although there is nothing to brief; the instruction to start with 경력 노트 is a sentence inside a status line. | `before/empty/daily-375.png` |
+| 3 | High | 서류 작성 stacks five studios (CV, letters, profiles, interview, follow-up) in one 5,600 px page at 375 px with long explanatory paragraphs before each form. | `before/synthetic/documents-375.png` |
+| 4 | High | 공고 연구 is one 3,650 px column: the paste form, the search form, the shortlist and the full requirement review share one reading order; the requirement block repeats three labelled controls per requirement. | `before/synthetic/research-1440.png` |
+| 5 | Medium | The wordmark is about 6 rem and pushes the real heading down on every page. | `before/empty/daily-1440.png` |
+| 6 | Medium | Empty columns on Daily ("먼저 검토할 공고" with nothing to show) leave a large void beside the action list. | `before/synthetic/daily-1440.png` |
+| 7 | Medium | The save status line sits above the navigation and shifts it by one line when a message appears (already recorded in DESIGN_SPEC section 7). | `before/synthetic/research-1440.png` |
+| 8 | Medium | Confirmed evidence, hypothesis, missing information and vacancy readiness are separated by wording but not by a consistent visual convention across pages. | Atlas, 공고 연구, 강점과 진로 |
+| 9 | Low | Privacy and save behaviour are stated only in the footer and in the data page. | all pages |
+| 10 | Low | Disabled buttons keep 62% opacity (exempt from WCAG contrast, hard to read). | 공고 연구, "AI 매칭 초안 요청" |
+
+Strengths to keep: paper/forest palette with measured contrast, Korean-first serif headings, status always in words, no card walls, the skip link, 3 px focus ring, 44 px targets, reduced-motion support.
+
+## 3. Design direction (proposal, not approved)
+- **Typography.** System fonts only (no remote or bundled fonts): Georgia with Korean serif fallbacks for headings, system sans for body. A licensed, self-hosted Latin display face and Pretendard are an open decision (see section 7); nothing is added without approval.
+- **Palette.** Keep the existing tokens: paper `#F4F1E8`, ink `#252923`, forest `#344D40`, moss `#B3BD96` (decoration only, 1.75:1), clay `#BB674D` (decoration), clay text `#8A4630`, muted `#4D5749`. Measured pairs are in DESIGN_SPEC section 7.
+- **Hierarchy.** Small wordmark; one H1 per page; one filled button per view; secondary actions are outlined; navigation grouped by journey stage; whitespace and thin rules instead of boxes.
+- **Evidence vocabulary (to roll out in D2).** One convention everywhere: solid left rule and the word 확인한 사실 for confirmed evidence; dashed rule and 가설 for hypothesis; double rule and 아직 모름 for unknown; and "공고 대비 준비 상태" always separated from "직군 잠재력". Never color alone (already used in identity cards).
+- **Forms and dialogs.** Labels above fields, 44 px minimum height, visible save status in a reserved line, explicit confirmation for destructive or profile-changing actions, focus returned to the opener after a dialog.
+- **Motion.** 120–200 ms color/border transitions only, none under `prefers-reduced-motion`.
+
+## 4. Journeys
+| Stage | Owner goal | Where it lives | Next action shown on Daily |
+|---|---|---|---|
+| 시작 | personal history and goal | 경력 노트, 인터뷰 | "내 경험을 경력 노트에 기록하기" when there are no facts |
+| 탐색 | transferable evidence, market, target | 강점과 진로, 공고 연구, 성장 탐색, 커리어 지도 | "실제 공고 원문을 붙여 넣기", then "공고의 요건 검토 이어가기" |
+| 지원 | compare saved jobs, prepare, export, follow up | 지원 관리, 서류 작성, 커리어 브리핑 | "근거가 확인된 공고 검토하기", "기한이 된 지원 확인하기" |
+| 관리 | privacy and data | 내 데이터 | — |
+
+Daily-use order of the single next action (computed from the owner's own records, never a prediction or a fabricated number): no facts → no jobs → application due today or overdue → a shortlisted job with confirmed evidence → a job that needs review → build a briefing. Progressive disclosure: with an empty workspace the empty shortlist and action columns are hidden and replaced by a three-step first-use list; they appear once there is any record.
+
+## 5. Prototype (bounded, local)
+Implemented in `src/web/main.tsx`, `src/web/Daily.tsx`, `src/web/styles.css`; no schema, command, endpoint or dependency change; every page and control still exists.
+1. **Shared shell.** Navigation grouped into 시작 / 탐색 / 지원 / 관리 as labelled groups (`role="group"`), same button names and order, stage names stay visible; smaller wordmark; the status line has a reserved minimum height so the navigation no longer shifts.
+2. **Daily.** A "다음 한 걸음" section with one filled button and the reason in words; a "처음 시작하기" variant with a three-step list showing 기록 있음 / 아직 없음 from real counts; a privacy note; 브리핑 만들기 becomes the filled button only when it is the next step.
+3. **Atlas.** Unchanged: text-first view, SVG prototype only with `?atlas-prototype=synthetic`, real-data visual layer disabled.
+
+Before and after (synthetic):
+| View | Before | After |
+|---|---|---|
+| Daily, empty, 375 | `before/empty/daily-375.png` | `after/empty/daily-375.png` |
+| Daily, empty, 1440 | `before/empty/daily-1440.png` | `after/empty/daily-1440.png` |
+| Daily, populated, 1440 | `before/synthetic/daily-1440.png` | `after/synthetic/daily-1440.png` |
+| Daily, populated, 375 / 390 / 1024 | `before/synthetic/daily-{375,390,1024}.png` | `after/synthetic/daily-{375,390,1024}.png` |
+| Unreachable workspace | `before/states/unreachable-{1440,375}.png` | `after/states/unreachable-{1440,375}.png` |
+| Other pages (shell only changed) | `before/synthetic/<page>-{1440,375}.png` | `after/synthetic/<page>-{1440,375}.png` |
+
+Observed after the change: at 1440 px the navigation uses two rows (시작 and 탐색, then 지원 and 관리), which is acceptable but not final; on 375 px the stages stack with their names, so the navigation is slightly taller than before (about 440 px against 330 px) while the wordmark is smaller. The page heading therefore does not start noticeably higher; the gain is the clear start of the Daily page, not vertical space. Shortening the navigation on small screens (for example a collapsible stage list) is an open D2 item.
+
+## 6. Accessibility results (automated, local, Chromium)
+- Every page opens from the grouped navigation by click and by keyboard (Tab order follows the visual order, Enter activates); `aria-current="page"` marks the current page.
+- No horizontal overflow at 375, 390 and 1024 px on all eleven pages with the synthetic fixtures including long German compounds.
+- The contrast audit (`contrast.spec.ts`) passes on the audited screens after the change; it checks every visible text element against 4.5:1 and 3:1 for large text. The previous measured minimum (6.2:1, DESIGN_SPEC section 7) was not re-recorded.
+- Reduced motion: button transitions compute to 0 s under `prefers-reduced-motion: reduce`.
+- The status line reserves at least 40 px so announcements do not move content.
+Not verified: screen readers, 200% zoom, high-contrast mode, touch on a real device.
+
+## 7. Unresolved decisions for the owner
+1. Approve or change the stage names and grouping (시작 / 탐색 / 지원 / 관리).
+2. Approve the system-font stack, or approve licensed self-hosted fonts (Latin display face, Pretendard) as a separate addition.
+3. Whether 서류 작성 becomes one studio per tab with a picker (recommended) or stays one page with collapsible sections.
+4. Whether 공고 연구 splits into 공고 입력, 후보 목록 and 요건 검토 (recommended) with a persistent "current job" header.
+5. Whether the five-row desktop navigation should become a left rail on wide screens.
+6. Atlas real-data visual layer: still not approved; synthetic screenshots in `docs/atlas-prototype/` await review.
+
+## 8. Owner review checklist (visual signoff)
+- [ ] First screen with an empty workspace: is the next step obvious (`after/empty/daily-*.png`)?
+- [ ] Populated Daily: does one filled button carry the main action (`after/synthetic/daily-*.png`)?
+- [ ] Is the stage grouping understandable on 375 px?
+- [ ] Is the smaller wordmark acceptable for the brand?
+- [ ] Sign off or reject each decision in section 7.
+Until this is answered, the prototype is not a release candidate and D2 does not start.
+
+## 9. D2 implementation checklist (after signoff; each item its own bounded change)
+1. Tokens: spacing scale (4/8/12/16/24/32/48/64), type scale, evidence-state classes, shared button/form/dialog styles in one section of `styles.css`.
+2. 공고 연구: split into input, shortlist and requirement review; sticky current-job header; keep every command.
+3. 서류 작성: one studio at a time with a picker; shorter lead paragraphs, details in disclosures.
+4. 경력 노트 and 인터뷰: review and apply the evidence-state vocabulary; save status and unsaved-edit warning.
+5. 강점과 진로, 성장 탐색: apply evidence-state vocabulary, unify empty states (no run, no matches, missing profile, error).
+6. 지원 관리: compact list, due-date emphasis in words, link to preparation and follow-up.
+7. 커리어 지도: apply the shell and vocabulary; real-data visual layer only after separate approval.
+8. 내 데이터: privacy summary at the top.
+9. Accessibility pass: screen-reader review, 200% zoom, high-contrast mode, real-device touch.
+10. Re-capture all screens, update this document, request visual signoff.
+
+## 10. Revised sequence
+D1 (this audit and prototype) → owner visual signoff → D2 roll-out (checklist above) → S8 live model and job-source validation and readiness audit (separate approval, unchanged) → S9 private release (separate approval, unchanged). Legacy real-owner (#1) and live-evaluation gates and the unapproved remote migrations 0011 to 0016 are unchanged.

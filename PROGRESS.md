@@ -406,3 +406,17 @@ Verification (local, synthetic, Linux): see [the test report](docs/TEST_REPORT.m
 Limitations: `forwardView` in `connections.ts` still lists duplicate vacancies per family without deduplication (not changed; the Atlas uses `sampleEntries`); the map shows one selected path, not the whole graph; no layout engine; rule hypotheses are not evidence until the owner reviews them; Windows and Ubuntu CI are read on the PR.
 
 Next: S8 readiness audit (no live call under this issue); S9 private release later. S4 durable plan and semantic document generation remain pending.
+
+## D1 — Product-wide Design & UX Sprint (branch `feature/design-ux-sprint`, issue #57)
+
+Started from main after PR #56 (Career Atlas) was merged by the owner's instruction and main was pulled. No migration, schema, endpoint, dependency, remote resource, live or paid call, real data or deployment. **Owner visual signoff is a separate gate and is not given.**
+
+Delivered:
+1. Reproducible current-state capture (`tests/capture/design-audit.spec.ts`, `npm run capture:design`, `DESIGN_PHASE=before|after`): synthetic fixtures, 11 pages, empty and populated, 1440/1024/390/375 px, unreachable-workspace error; screenshots in `docs/design-audit/before` and `after` (non-Daily pages keep 1440 and 375).
+2. `docs/DESIGN_UX_AUDIT.md`: coverage and what was not measured, 10 prioritized findings with screenshot references, design direction, journeys, prototype description, accessibility results, unresolved owner decisions, review checklist, D2 checklist and revised sequence.
+3. Bounded prototype: journey-stage navigation (시작/탐색/지원/관리) with all pages and names unchanged, smaller wordmark, reserved status line, Daily "다음 한 걸음" (one computed next step from the owner's records) and a first-use list from real counts.
+4. `tests/journey/y-design-shell.spec.ts` (4).
+
+Limitations: only Daily, 공고 연구 and 서류 작성 were reviewed in detail; other pages were captured and overflow-checked only. Desktop navigation uses two rows. The 375 px navigation is taller than before. Fonts remain system fonts. Screen reader, 200% zoom, high-contrast and real-device checks were not done. Real-data Atlas visual layer remains disabled.
+
+Next: owner visual review of `docs/design-audit/after`, then D2 roll-out, then S8 (live validation, separate approval) and S9.

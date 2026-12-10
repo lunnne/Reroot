@@ -115,3 +115,7 @@ Follow-up after an application, thank-you after an interview and a post-intervie
 ## S7 status (Milestone 6K, 2026-12-09)
 
 The Career Atlas is implemented offline as a computed, read-only view (no migration): text-first exploration of evidence, skills, requirements, gaps, unknowns, jobs, families, next actions and applications with forward and backward filters. A visual path map exists only as a synthetic prototype behind an explicit flag; the owner has not yet approved its screenshots, so real-data visuals stay off. Next: S8 readiness audit (no live call without approval), S9 private release later.
+
+## D1 and D2 design sequence (issue #57, 2026-12-10)
+
+D1 (audit, direction and a bounded shell and Daily prototype, see `docs/DESIGN_UX_AUDIT.md`) is delivered for owner visual review; approval is not given. Next: owner signoff, D2 roll-out page by page (checklist in the audit), then S8 live model and job-source validation and readiness audit and S9 private release, each under separate approval. Legacy real-owner and live-evaluation gates are unchanged.

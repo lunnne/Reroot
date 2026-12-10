@@ -20,12 +20,17 @@ import { Data } from './Data';
 import { request } from './client';
 import './styles.css';
 
-const pages = [
-  '오늘의 브리핑', '경력 노트', '인터뷰', '강점과 진로', '공고 연구', '지원 관리', '서류 작성', '성장 탐색', '커리어 지도', '커리어 브리핑', '내 데이터',
+// Journey stages group the existing pages; every page keeps its name and stays one click away.
+const stages = [
+  { name: '시작', pages: ['오늘의 브리핑', '경력 노트', '인터뷰'] },
+  { name: '탐색', pages: ['강점과 진로', '공고 연구', '성장 탐색', '커리어 지도'] },
+  { name: '지원', pages: ['지원 관리', '서류 작성', '커리어 브리핑'] },
+  { name: '관리', pages: ['내 데이터'] },
 ] as const;
+type PageName = (typeof stages)[number]['pages'][number];
 function Workspace() {
   const [state, setState] = useState<Journal>(),
-    [page, setPage] = useState<(typeof pages)[number]>('오늘의 브리핑');
+    [page, setPage] = useState<PageName>('오늘의 브리핑');
   const [reviewJobId, setReviewJobId] = useState('');
   const [focusEvidence, setFocusEvidence] = useState(false);
   const [message, setMessage] = useState(''),
@@ -82,7 +87,7 @@ function Workspace() {
         </p>
         <p>{date} · 베를린</p>
       </header>
-      <div role="status" aria-live="polite" className="no-print">
+      <div role="status" aria-live="polite" className="no-print status-line">
         {busy ? '불러오는 중…' : message}
       </div>
       {!state ? (
@@ -98,20 +103,25 @@ function Workspace() {
       ) : (
         <>
           <nav aria-label="연구 노트" className="no-print">
-            {pages.map((p) => (
-              <button
-                key={p}
-                disabled={busy}
-                aria-current={page === p ? 'page' : undefined}
-                onClick={() => {
-                  setPage(p);
-                  setReviewJobId('');
-                  setFocusEvidence(false);
-                  setMessage('');
-                }}
-              >
-                {p}
-              </button>
+            {stages.map((stage) => (
+              <div key={stage.name} role="group" aria-label={stage.name} className="stage">
+                <span className="stage-name" aria-hidden="true">{stage.name}</span>
+                {stage.pages.map((p) => (
+                  <button
+                    key={p}
+                    disabled={busy}
+                    aria-current={page === p ? 'page' : undefined}
+                    onClick={() => {
+                      setPage(p);
+                      setReviewJobId('');
+                      setFocusEvidence(false);
+                      setMessage('');
+                    }}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
             ))}
           </nav>
           <main className="workspace" id="content" tabIndex={-1}>

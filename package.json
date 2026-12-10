@@ -46,7 +46,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test && playwright test --config playwright.journal.config.ts",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "capture:screens": "playwright test --config playwright.capture.config.ts",
+    "capture:screens": "playwright test --config playwright.capture.config.ts screens",
+    "capture:design": "playwright test --config playwright.capture.config.ts design-audit",
     "eval:owner": "node scripts/owner-eval.mjs",
     "eval:ai-contract": "vitest run tests/unit/ai-contract-eval.test.ts",
     "db:backup": "node scripts/db-backup.mjs"
