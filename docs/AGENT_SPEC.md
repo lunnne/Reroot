@@ -134,3 +134,7 @@ Deterministic and offline. `src/shared/interview.ts` computes the question plan 
 ## S6.4 implementation status (Milestone 6J)
 
 Deterministic and offline. `src/shared/communication.ts` builds and validates the drafts. `reviewCommunicationProposal` and `COMM_LIVE_ENABLED=false` define the disabled semantic contract: a proposal would reuse `reviewProposedParagraphs` and could only become unverified owner edits; `requestCommunicationProposal` returns DISABLED. Interview attendance, interview date and a received reply are never inferred from the tracker status; recipient names and addresses are never inferred.
+
+## S7 Career Atlas
+
+Deterministic and read-only. `src/shared/atlas.ts` derives nodes and typed edges from stored records and existing pure functions; no model, provider or gateway path is involved and nothing is written. A node never asserts competence or a probability; rule proposals are `hypothesis` until the owner reviews them; samples under five distinct eligible vacancies are examples only.
