@@ -12,7 +12,7 @@ import {
   type Job,
 } from '../shared/journal';
 import { suggestedEvidence } from '../shared/analysis';
-import { assess, assessmentText } from '../shared/assessment';
+import { assess, assessmentText, nextAction } from '../shared/assessment';
 import { Shortlist } from './Shortlist';
 import { errorMessage, request, type PanelProps } from './client';
 type Coverage = z.infer<typeof feedSchema>['coverage'];
@@ -42,7 +42,8 @@ const kindNames = {
 };
 const stopText: Record<Coverage['stop'], string> = {
   end: '목록 끝까지 확인했습니다.',
-  page_limit: '설정한 최대 페이지에서 멈췄고 더 오래된 목록이 남아 있을 수 있습니다.',
+  page_limit:
+    '설정한 최대 페이지에서 멈췄고 더 오래된 목록이 남아 있을 수 있습니다.',
   record_limit: '조회 건수 한도에 도달해 일부만 확인했습니다.',
   byte_limit: '응답 크기 한도에 도달해 일부만 확인했습니다.',
   deadline: '조회 시간 한도에 도달해 일부만 확인했습니다.',
@@ -72,9 +73,7 @@ function sourceStatusText(src: SourceOutcome) {
     return `${name}: 서버 설정이 없어 조회하지 않았습니다. 요청을 보내지 않았습니다.`;
   if (src.status === 'failed')
     return `${name}: 조회 실패 · ${errorMessage(src.error ?? 'SOURCE_ERROR')} 다른 출처의 결과는 그대로 표시됩니다.`;
-  const detail = src.coverage
-    ? coverageText(src.coverage, src.provider)
-    : '';
+  const detail = src.coverage ? coverageText(src.coverage, src.provider) : '';
   const lead =
     src.status === 'empty'
       ? `${name}: 결과 없음 (해당 조회 범위에서만)`
@@ -148,7 +147,17 @@ function ResultCard({
     </div>
   );
 }
-export function Jobs(props: PanelProps & { initialJobId: string }) {
+type Pane = 'add' | 'list' | 'detail';
+export type JobsNav = {
+  openPage: (page: '지원 관리' | '성장 탐색' | '커리어 지도') => void;
+  onSelect?: (jobId: string) => void;
+};
+const dispositionName = {
+  open: '검토 중',
+  saved: '저장됨',
+  dismissed: '제외됨',
+} as const;
+export function Jobs(props: PanelProps & JobsNav & { initialJobId: string }) {
   const { run, save, state } = props;
   const [job, setJob] = useState(empty),
     [query, setQuery] = useState(''),
@@ -160,10 +169,54 @@ export function Jobs(props: PanelProps & { initialJobId: string }) {
     latest = useRef(0),
     [enabled, setEnabled] = useState<Record<string, boolean>>({}),
     [feed, setFeed] = useState<z.infer<typeof feedSchema>>(),
-    [selected, select] = useState(props.initialJobId);
+    [selected, select] = useState(props.initialJobId),
+    [pane, setPane] = useState<Pane>(
+      props.initialJobId || state.jobs.length > 0 ? 'detail' : 'add',
+    ),
+    [dirty, setDirty] = useState(false),
+    [pending, setPending] = useState(''),
+    awaitingNew = useRef(false),
+    knownIds = useRef(new Set(state.jobs.map((j) => j.id)));
+  const { onSelect } = props;
+  // The selected vacancy survives leaving and re-entering this page.
+  useEffect(() => {
+    onSelect?.(selected);
+  }, [selected, onSelect]);
   useEffect(() => {
     if (props.initialJobId) document.getElementById('job-records')?.focus();
   }, [props.initialJobId]);
+  // A vacancy the owner just recorded becomes the selected one, so the next step is its review.
+  useEffect(() => {
+    const fresh = state.jobs.find((j) => !knownIds.current.has(j.id));
+    knownIds.current = new Set(state.jobs.map((j) => j.id));
+    if (fresh && awaitingNew.current) {
+      awaitingNew.current = false;
+      select(fresh.id);
+      setPane('detail');
+    }
+  }, [state.jobs]);
+  // Switching vacancies never drops unsaved review edits silently.
+  useEffect(() => {
+    if (pending)
+      document
+        .getElementById('confirm-switch')
+        ?.scrollIntoView?.({ block: 'center' });
+  }, [pending]);
+  const switchTo = (id: string) => {
+    if (
+      id === (state.jobs.find((j) => j.id === selected) ?? state.jobs[0])?.id
+    ) {
+      setPane('detail');
+      return;
+    }
+    if (dirty) {
+      setPending(id);
+      setPane('detail');
+      return;
+    }
+    select(id);
+    setPane('detail');
+  };
   useEffect(() => {
     request('/discover/providers')
       .then((r) =>
@@ -185,255 +238,377 @@ export function Jobs(props: PanelProps & { initialJobId: string }) {
   const pick = (f: { title: string; company: string; url: string }) =>
     setJob({ ...empty, title: f.title, company: f.company, url: f.url });
   const current = state.jobs.find((j) => j.id === selected) ?? state.jobs[0];
+  const listEntries = state.jobs.map((j) => ({
+    job: j,
+    assessment: assess(j, state.facts, state.profileKey, state.profileRevision),
+  }));
+  const paneButton = (id: Pane, text: string) => (
+    <button
+      type="button"
+      aria-pressed={pane === id}
+      onClick={() => setPane(id)}
+    >
+      {text}
+    </button>
+  );
   return (
     <>
       <h1>공고 연구</h1>
-      <div className="columns">
-        <article>
-          <h2>공고 원문 기록</h2>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              run(async () => {
-                await save({ action: 'job', job: jobInput.parse(job) });
-                setJob(empty);
-                select('');
-              });
-            }}
-          >
-            <label>
-              직무명
-              <input
-                value={job.title}
-                required
-                maxLength={250}
-                onChange={(e) => setJob({ ...job, title: e.target.value })}
-              />
-            </label>
-            <label>
-              회사명 (선택)
-              <input
-                value={job.company}
-                maxLength={250}
-                onChange={(e) => setJob({ ...job, company: e.target.value })}
-              />
-            </label>
-            <label>
-              원문 링크 (HTTPS)
-              <input
-                type="url"
-                value={job.url}
-                onChange={(e) => setJob({ ...job, url: e.target.value })}
-              />
-            </label>
-            <label>
-              공고 원문
-              <textarea
-                value={job.description}
-                required
-                maxLength={32000}
-                onChange={(e) =>
-                  setJob({ ...job, description: e.target.value })
+      <div
+        className="explore-tabs no-print"
+        role="group"
+        aria-label="공고 연구 보기"
+      >
+        {paneButton('add', '찾기·추가')}
+        {paneButton('list', `저장한 공고 ${state.jobs.length}`)}
+        {paneButton('detail', '선택한 공고')}
+      </div>
+      <div className="explore" data-pane={pane}>
+        <div className="explore-side">
+          <section className="pane pane-list" aria-labelledby="explore-list-h">
+            <h2 id="explore-list-h">저장한 공고</h2>
+            {state.jobs.length === 0 ? (
+              <p className="quiet">
+                아직 기록한 공고가 없습니다. 실제 공고 원문을 붙여 넣으면
+                여기에서 요건별로 검토할 수 있습니다.{' '}
+                <button
+                  type="button"
+                  className="text-action"
+                  onClick={() => setPane('add')}
+                >
+                  공고 추가하기
+                </button>
+              </p>
+            ) : (
+              <ul className="job-list">
+                {listEntries.map(({ job: j, assessment: a }) => (
+                  <li key={j.id}>
+                    <button
+                      type="button"
+                      className="job-row"
+                      aria-current={current?.id === j.id ? 'true' : undefined}
+                      onClick={() => switchTo(j.id)}
+                    >
+                      <span className="row-title" lang="de">
+                        {j.title}
+                      </span>
+                      <span className="row-meta">
+                        {j.company || '회사 미확인'} ·{' '}
+                        {dispositionName[j.disposition]}
+                        {' · '}
+                        {assessmentText(a)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <details className="shortlist-fold">
+              <summary>근거가 확인된 후보 목록</summary>
+              <Shortlist
+                state={state}
+                track={(id) =>
+                  run(() => save({ action: 'application_create', job: id }))
                 }
+                open={(id) => switchTo(id)}
               />
-            </label>
-            <button>공고 기록</button>
-          </form>
-        </article>
-        <aside>
-          <h2>독일 공고 검색</h2>
-          <p>
-            {provider === 'all'
-              ? '설정된 모든 출처를 한 번씩 조회합니다(Arbeitnow 최대 3페이지, Adzuna 1페이지). 약관상 결과를 섞어 재정렬하지 않고 출처별로 나누어 각 출처의 자체 순서로 보여 줍니다. 출처마다 지역 검색 방식이 다릅니다. '
-              : provider === 'adzuna'
-                ? 'Adzuna Germany 검색 결과 최대 25건을 한 번 조회합니다. 요약만 제공되며 지역은 해당 장소 중심의 반경 검색(기본 약 5km)입니다. '
-                : 'Arbeitnow 최근 목록을 최대 3페이지까지 순서대로 조회해 독일어·영어 검색어로 찾습니다. '}
-            목록에 있다고 현재 모집 중이라는 뜻은 아니므로 원문에서 확인하세요.
-          </p>
-          <form
-            aria-busy={searching}
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (searching) return;
-              const id = ++latest.current;
-              const sent = provider;
-              setFeed(undefined);
-              setAll(undefined);
-              setSearching(true);
-              run(async () => {
-                try {
-                  const data = await request('/discover', {
-                    query,
-                    location,
-                    provider: sent,
-                    ...(sent !== 'adzuna' ? { pages } : {}),
-                  });
-                  if (id !== latest.current) return; // inputs changed: drop stale response
-                  if (sent === 'all') setAll(unifiedSchema.parse(data));
-                  else setFeed(feedSchema.parse(data));
-                } finally {
-                  if (id === latest.current) setSearching(false);
-                }
-              });
-            }}
-          >
-            <label>
-              검색 출처
-              <select
-                value={provider}
-                onChange={(e) => {
-                  setProvider(e.target.value as SearchMode);
-                  reset();
-                }}
-              >
-                <option value="arbeitnow">Arbeitnow</option>
-                <option value="adzuna" disabled={!enabled.adzuna}>
-                  Adzuna{enabled.adzuna ? '' : ' (서버 키 미설정 · 사용 불가)'}
-                </option>
-                <option value="all">
-                  설정된 모든 출처
-                  {enabled.adzuna ? '' : ' (Adzuna 미설정: Arbeitnow만 조회)'}
-                </option>
-              </select>
-            </label>
-            <label>
-              검색어
-              <input
-                value={query}
-                maxLength={120}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  reset();
-                }}
-              />
-            </label>
-            <label>
-              지역
-              <input
-                value={location}
-                maxLength={100}
-                onChange={(e) => {
-                  setLocation(e.target.value);
-                  reset();
-                }}
-              />
-            </label>
-            {provider !== 'adzuna' && (
-              <label>
-                Arbeitnow 조회 페이지 수 (최대 3)
-                <select
-                  value={pages}
-                  onChange={(e) => {
-                    setPages(Number(e.target.value));
-                    reset();
+            </details>
+          </section>
+          <section className="pane pane-add" aria-labelledby="explore-add-h">
+            <h2 id="explore-add-h" className="sr-only">
+              공고 찾기와 추가
+            </h2>
+            <div className="columns explore-columns">
+              <article>
+                <h2>공고 원문 기록</h2>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    run(async () => {
+                      awaitingNew.current = true;
+                      try {
+                        await save({ action: 'job', job: jobInput.parse(job) });
+                      } catch (error) {
+                        awaitingNew.current = false;
+                        throw error;
+                      }
+                      setJob(empty);
+                    });
                   }}
                 >
-                  <option value={1}>1페이지</option>
-                  <option value={2}>2페이지</option>
-                  <option value={3}>3페이지</option>
+                  <label>
+                    직무명
+                    <input
+                      value={job.title}
+                      required
+                      maxLength={250}
+                      onChange={(e) =>
+                        setJob({ ...job, title: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    회사명 (선택)
+                    <input
+                      value={job.company}
+                      maxLength={250}
+                      onChange={(e) =>
+                        setJob({ ...job, company: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    원문 링크 (HTTPS)
+                    <input
+                      type="url"
+                      value={job.url}
+                      onChange={(e) => setJob({ ...job, url: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    공고 원문
+                    <textarea
+                      value={job.description}
+                      required
+                      maxLength={32000}
+                      onChange={(e) =>
+                        setJob({ ...job, description: e.target.value })
+                      }
+                    />
+                  </label>
+                  <button>공고 기록</button>
+                </form>
+              </article>
+              <aside>
+                <h2>독일 공고 검색</h2>
+                <p>
+                  {provider === 'all'
+                    ? '설정된 모든 출처를 한 번씩 조회합니다(Arbeitnow 최대 3페이지, Adzuna 1페이지). 약관상 결과를 섞어 재정렬하지 않고 출처별로 나누어 각 출처의 자체 순서로 보여 줍니다. 출처마다 지역 검색 방식이 다릅니다. '
+                    : provider === 'adzuna'
+                      ? 'Adzuna Germany 검색 결과 최대 25건을 한 번 조회합니다. 요약만 제공되며 지역은 해당 장소 중심의 반경 검색(기본 약 5km)입니다. '
+                      : 'Arbeitnow 최근 목록을 최대 3페이지까지 순서대로 조회해 독일어·영어 검색어로 찾습니다. '}
+                  목록에 있다고 현재 모집 중이라는 뜻은 아니므로 원문에서
+                  확인하세요.
+                </p>
+                <form
+                  aria-busy={searching}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (searching) return;
+                    const id = ++latest.current;
+                    const sent = provider;
+                    setFeed(undefined);
+                    setAll(undefined);
+                    setSearching(true);
+                    run(async () => {
+                      try {
+                        const data = await request('/discover', {
+                          query,
+                          location,
+                          provider: sent,
+                          ...(sent !== 'adzuna' ? { pages } : {}),
+                        });
+                        if (id !== latest.current) return; // inputs changed: drop stale response
+                        if (sent === 'all') setAll(unifiedSchema.parse(data));
+                        else setFeed(feedSchema.parse(data));
+                      } finally {
+                        if (id === latest.current) setSearching(false);
+                      }
+                    });
+                  }}
+                >
+                  <label>
+                    검색 출처
+                    <select
+                      value={provider}
+                      onChange={(e) => {
+                        setProvider(e.target.value as SearchMode);
+                        reset();
+                      }}
+                    >
+                      <option value="arbeitnow">Arbeitnow</option>
+                      <option value="adzuna" disabled={!enabled.adzuna}>
+                        Adzuna
+                        {enabled.adzuna ? '' : ' (서버 키 미설정 · 사용 불가)'}
+                      </option>
+                      <option value="all">
+                        설정된 모든 출처
+                        {enabled.adzuna
+                          ? ''
+                          : ' (Adzuna 미설정: Arbeitnow만 조회)'}
+                      </option>
+                    </select>
+                  </label>
+                  <label>
+                    검색어
+                    <input
+                      value={query}
+                      maxLength={120}
+                      onChange={(e) => {
+                        setQuery(e.target.value);
+                        reset();
+                      }}
+                    />
+                  </label>
+                  <label>
+                    지역
+                    <input
+                      value={location}
+                      maxLength={100}
+                      onChange={(e) => {
+                        setLocation(e.target.value);
+                        reset();
+                      }}
+                    />
+                  </label>
+                  {provider !== 'adzuna' && (
+                    <label>
+                      Arbeitnow 조회 페이지 수 (최대 3)
+                      <select
+                        value={pages}
+                        onChange={(e) => {
+                          setPages(Number(e.target.value));
+                          reset();
+                        }}
+                      >
+                        <option value={1}>1페이지</option>
+                        <option value={2}>2페이지</option>
+                        <option value={3}>3페이지</option>
+                      </select>
+                    </label>
+                  )}
+                  <button disabled={searching}>
+                    {searching ? '조회 중…' : '공고 검색'}
+                  </button>
+                </form>
+                {feed && (
+                  <>
+                    <small>조회 {feed.collected}</small>
+                    <p role="status">
+                      {coverageText(feed.coverage, feed.provider)}
+                    </p>
+                    {!feed.items.length && (
+                      <p>
+                        {feed.provider === 'adzuna'
+                          ? 'Adzuna가 이 검색에 결과를 반환하지 않았습니다.'
+                          : `조회한 ${feed.coverage.pagesSearched}페이지(${feed.coverage.recordsScanned}건)에는 일치하는 결과가 없습니다.`}{' '}
+                        독일 전체에 해당 공고가 없다는 뜻은 아닙니다.
+                      </p>
+                    )}
+                    <Attribution provider={feed.provider} />
+                    {feed.items.map((f) => (
+                      <ResultCard
+                        key={f.sourceId ?? f.url}
+                        item={f}
+                        provider={feed.provider}
+                        pick={pick}
+                      />
+                    ))}
+                  </>
+                )}
+                {all && (
+                  <>
+                    <small>조회 {all.collected}</small>
+                    <p role="status">
+                      출처 반환 {all.counts.sourceReturned}건 · 중복 병합{' '}
+                      {all.counts.duplicatesMerged}건 · 표시{' '}
+                      {all.counts.displayed}건. 출처별로 나누어 각 출처의 자체
+                      순서로 표시하며, 서로 다른 출처 결과를 같은 공고로 추정해
+                      합치지 않습니다.
+                    </p>
+                    {all.sources.map((src) => (
+                      <section key={src.provider} aria-label={src.provider}>
+                        <h3>{providerNames[src.provider]}</h3>
+                        <p role="status">{sourceStatusText(src)}</p>
+                        {src.status !== 'disabled' && (
+                          <Attribution provider={src.provider} />
+                        )}
+                        {src.items.map((f) => (
+                          <ResultCard
+                            key={f.sourceId ?? f.url}
+                            item={f}
+                            provider={src.provider}
+                            pick={pick}
+                          />
+                        ))}
+                      </section>
+                    ))}
+                  </>
+                )}
+              </aside>
+            </div>
+          </section>
+        </div>
+        <section className="pane pane-detail" aria-labelledby="job-records">
+          <h2 id="job-records" tabIndex={-1} className="pane-title">
+            <button
+              type="button"
+              className="back no-print"
+              onClick={() => setPane('list')}
+            >
+              ← 저장한 공고
+            </button>
+            선택한 공고
+          </h2>
+          {pending && (
+            <div role="alert" className="confirm-switch" id="confirm-switch">
+              <p>
+                저장하지 않은 검토 변경이 있습니다. 다른 공고로 이동하면 이
+                변경은 사라집니다.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  select(pending);
+                  setPending('');
+                  setDirty(false);
+                }}
+              >
+                변경을 버리고 이동
+              </button>{' '}
+              <button type="button" onClick={() => setPending('')}>
+                계속 편집
+              </button>
+            </div>
+          )}
+          {!current ? (
+            <p className="quiet">저장된 공고가 없습니다.</p>
+          ) : (
+            <>
+              <label>
+                검토할 공고
+                <select
+                  value={current.id}
+                  onChange={(e) => switchTo(e.target.value)}
+                >
+                  {state.jobs.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {j.title} · {dispositionName[j.disposition]}
+                    </option>
+                  ))}
                 </select>
               </label>
-            )}
-            <button disabled={searching}>
-              {searching ? '조회 중…' : '공고 검색'}
-            </button>
-          </form>
-          {feed && (
-            <>
-              <small>조회 {feed.collected}</small>
-              <p role="status">{coverageText(feed.coverage, feed.provider)}</p>
-              {!feed.items.length && (
-                <p>
-                  {feed.provider === 'adzuna'
-                    ? 'Adzuna가 이 검색에 결과를 반환하지 않았습니다.'
-                    : `조회한 ${feed.coverage.pagesSearched}페이지(${feed.coverage.recordsScanned}건)에는 일치하는 결과가 없습니다.`}{' '}
-                  독일 전체에 해당 공고가 없다는 뜻은 아닙니다.
-                </p>
-              )}
-              <Attribution provider={feed.provider} />
-              {feed.items.map((f) => (
-                <ResultCard
-                  key={f.sourceId ?? f.url}
-                  item={f}
-                  provider={feed.provider}
-                  pick={pick}
-                />
-              ))}
+              <Match
+                key={`${current.id}/${state.profileRevision}/${current.reviewRevision ?? 0}`}
+                job={current}
+                onDirty={setDirty}
+                {...props}
+              />
             </>
           )}
-          {all && (
-            <>
-              <small>조회 {all.collected}</small>
-              <p role="status">
-                출처 반환 {all.counts.sourceReturned}건 · 중복 병합{' '}
-                {all.counts.duplicatesMerged}건 · 표시 {all.counts.displayed}건.
-                출처별로 나누어 각 출처의 자체 순서로 표시하며, 서로 다른 출처
-                결과를 같은 공고로 추정해 합치지 않습니다.
-              </p>
-              {all.sources.map((src) => (
-                <section key={src.provider} aria-label={src.provider}>
-                  <h3>{providerNames[src.provider]}</h3>
-                  <p role="status">{sourceStatusText(src)}</p>
-                  {src.status !== 'disabled' && (
-                    <Attribution provider={src.provider} />
-                  )}
-                  {src.items.map((f) => (
-                    <ResultCard
-                      key={f.sourceId ?? f.url}
-                      item={f}
-                      provider={src.provider}
-                      pick={pick}
-                    />
-                  ))}
-                </section>
-              ))}
-            </>
-          )}
-        </aside>
+        </section>
       </div>
-      <Shortlist
-        state={state}
-        track={(id) => run(() => save({ action: 'application_create', job: id }))}
-        open={(id) => {
-          select(id);
-          document
-            .getElementById('job-records')
-            ?.scrollIntoView({ behavior: 'smooth' });
-        }}
-      />
-      <h2 id="job-records" tabIndex={-1}>
-        내 공고 기록
-      </h2>
-      {!current ? (
-        <p>저장된 공고가 없습니다.</p>
-      ) : (
-        <>
-          <label>
-            검토할 공고
-            <select value={current.id} onChange={(e) => select(e.target.value)}>
-              {state.jobs.map((j) => (
-                <option key={j.id} value={j.id}>
-                  {j.title} ·{' '}
-                  {
-                    { open: '검토 중', saved: '저장됨', dismissed: '제외됨' }[
-                      j.disposition
-                    ]
-                  }
-                </option>
-              ))}
-            </select>
-          </label>
-          <Match
-            key={`${current.id}/${state.profileRevision}/${current.reviewRevision ?? 0}`}
-            job={current}
-            {...props}
-          />
-        </>
-      )}
     </>
   );
 }
-function Match({ job, state, save, run }: PanelProps & { job: Job }) {
+function Match({
+  job,
+  state,
+  save,
+  run,
+  onDirty,
+  openPage,
+}: PanelProps & JobsNav & { job: Job; onDirty: (dirty: boolean) => void }) {
   const assessment = assess(
     job,
     state.facts,
@@ -466,12 +641,72 @@ function Match({ job, state, save, run }: PanelProps & { job: Job }) {
     setReviews((prev) =>
       prev.map((r, i) => (i === idx ? { ...r, ...change } : r)),
     );
+  const norm = (list: Job['reviews']) =>
+    JSON.stringify(
+      list.map((r) => [
+        r.quote,
+        r.status,
+        r.kind ?? null,
+        [...r.evidenceIds].sort(),
+        r.reason ?? null,
+      ]),
+    );
+  const savedReviews = job.requirements.map(
+    (r) =>
+      (!stale && job.reviews.find((v) => v.quote === r.quote)) || {
+        quote: r.quote,
+        status: 'unknown' as const,
+        evidenceIds: [] as string[],
+      },
+  );
+  const savedConditions = mandatory.map((f) =>
+    stale
+      ? 'unknown'
+      : (job.constraints.find((c) => c.id === f.id)?.status ?? 'unknown'),
+  );
+  const dirty =
+    norm(reviews) !== norm(savedReviews) ||
+    conditions.map((c) => c.status).join() !== savedConditions.join() ||
+    notes !== job.feedback;
+  useEffect(() => {
+    onDirty(dirty);
+    return () => onDirty(false);
+  }, [dirty, onDirty]);
+  const counts = { met: 0, partial: 0, gap: 0, unknown: 0 };
+  for (const v of reviews) counts[v.status]++;
+  const tracked = state.applications.some((a) => a.jobId === job.id);
+  const groups = (
+    ['mandatory', 'preferred', 'unclear', 'responsibility'] as const
+  )
+    .map((kind) => ({
+      kind,
+      items: job.requirements
+        .map((r, i) => ({ r, i }))
+        .filter(({ r, i }) => (reviews[i]?.kind ?? r.kind) === kind),
+    }))
+    .filter((g) => g.items.length);
   return (
     <article className="analysis">
       <h2>{job.title}</h2>
       <p>
         {job.company || '회사 미확인'} · 사용자 제공 원문 · 채용 상태 미확인
       </p>
+      <p className="detail-facts">
+        <small>
+          요건 {job.requirements.length}개 · 충족 {counts.met} · 부분{' '}
+          {counts.partial} · 차이 {counts.gap} · 확인 필요 {counts.unknown}.
+          내가 표시한 개수이며 점수나 합격 가능성이 아닙니다.
+        </small>
+      </p>
+      <p className="next-line">
+        <strong>다음 행동</strong> · {nextAction(assessment, job)}
+      </p>
+      {dirty && (
+        <p role="status" className="unsaved">
+          저장하지 않은 변경이 있습니다. 아래 저장 버튼을 누르기 전에는 기록이
+          바뀌지 않습니다.
+        </p>
+      )}
       {job.url && (
         <a href={job.url} target="_blank" rel="noreferrer">
           원문 열기
@@ -509,76 +744,95 @@ function Match({ job, state, save, run }: PanelProps & { job: Job }) {
       >
         AI 매칭 초안 요청
       </button>
-      {job.requirements.map((r, i) => {
-        const v = reviews[i]!;
-        const candidates = suggestedEvidence(r.quote, state.facts);
-        return (
-          <div key={r.quote} className="record">
-            <label>
-              원문 요건 구분
-              <select
-                value={v.kind ?? r.kind}
-                onChange={(e) =>
-                  update(i, {
-                    kind: requirement.shape.kind.parse(e.target.value),
-                  })
-                }
-              >
-                {requirement.shape.kind.options.map((k) => (
-                  <option key={k} value={k}>
-                    {kindNames[k]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <blockquote>{r.quote}</blockquote>
-            {candidates.length > 0 && (
-              <p>연결 후보 · {candidates.map((f) => f.text).join(' / ')}</p>
-            )}
-            {v.reason && <p>AI 초안 근거 · {v.reason}</p>}
-            <label>
-              판단
-              <select
-                value={v.status}
-                onChange={(e) =>
-                  update(i, {
-                    status: review.shape.status.parse(e.target.value),
-                    reason: undefined,
-                  })
-                }
-              >
-                {review.shape.status.options.map((s) => (
-                  <option key={s} value={s}>
-                    {statusNames[s]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <details open={v.evidenceIds.length > 0}>
-              <summary>경력 근거 선택</summary>
-              {state.facts
-                .filter((f) => f.mode === 'fact')
-                .map((f) => (
-                  <label className="check" key={f.id}>
-                    <input
-                      type="checkbox"
-                      checked={v.evidenceIds.includes(f.id)}
-                      onChange={(e) =>
-                        update(i, {
-                          reason: undefined,
-                          evidenceIds: e.target.checked
-                            ? [...v.evidenceIds, f.id]
-                            : v.evidenceIds.filter((id) => id !== f.id),
-                        })
-                      }
-                    />
-                    {f.text}
-                  </label>
-                ))}
-            </details>
-          </div>
-        );
-      })}
+      {groups.map((g) => (
+        <section
+          key={g.kind}
+          className="req-group"
+          aria-label={`${kindNames[g.kind]} 요건`}
+        >
+          <h4>
+            {kindNames[g.kind]} 요건 <small>({g.items.length})</small>
+          </h4>
+          {g.items.map(({ r, i }) => {
+            const v = reviews[i]!;
+            const candidates = suggestedEvidence(r.quote, state.facts);
+            return (
+              <div key={r.quote} className="record" data-state={v.status}>
+                <label>
+                  원문 요건 구분
+                  <select
+                    value={v.kind ?? r.kind}
+                    onChange={(e) =>
+                      update(i, {
+                        kind: requirement.shape.kind.parse(e.target.value),
+                      })
+                    }
+                  >
+                    {requirement.shape.kind.options.map((k) => (
+                      <option key={k} value={k}>
+                        {kindNames[k]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="req-state">
+                  <strong>{statusNames[v.status]}</strong>
+                  {v.evidenceIds.length > 0
+                    ? ` · 연결한 내 근거 ${v.evidenceIds.length}건`
+                    : ' · 연결한 근거 없음'}
+                </p>
+                <blockquote>{r.quote}</blockquote>
+                {candidates.length > 0 && (
+                  <p>연결 후보 · {candidates.map((f) => f.text).join(' / ')}</p>
+                )}
+                {v.reason && (
+                  <p>AI 초안 근거(내가 확정하기 전의 가설) · {v.reason}</p>
+                )}
+                <label>
+                  판단
+                  <select
+                    value={v.status}
+                    onChange={(e) =>
+                      update(i, {
+                        status: review.shape.status.parse(e.target.value),
+                        reason: undefined,
+                      })
+                    }
+                  >
+                    {review.shape.status.options.map((s) => (
+                      <option key={s} value={s}>
+                        {statusNames[s]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <details open={v.evidenceIds.length > 0}>
+                  <summary>경력 근거 선택</summary>
+                  {state.facts
+                    .filter((f) => f.mode === 'fact')
+                    .map((f) => (
+                      <label className="check" key={f.id}>
+                        <input
+                          type="checkbox"
+                          checked={v.evidenceIds.includes(f.id)}
+                          onChange={(e) =>
+                            update(i, {
+                              reason: undefined,
+                              evidenceIds: e.target.checked
+                                ? [...v.evidenceIds, f.id]
+                                : v.evidenceIds.filter((id) => id !== f.id),
+                            })
+                          }
+                        />
+                        {f.text}
+                      </label>
+                    ))}
+                </details>
+              </div>
+            );
+          })}
+        </section>
+      ))}
       {mandatory.length > 0 && <h3>내 필수 조건 검토</h3>}
       {mandatory.map((f, i) => (
         <label key={f.id}>
@@ -661,7 +915,7 @@ function Match({ job, state, save, run }: PanelProps & { job: Job }) {
           onChange={(e) => setNotes(e.target.value)}
         />
       </label>
-      {state.applications.some((a) => a.jobId === job.id) ? (
+      {tracked ? (
         <p>
           <small>이 공고는 지원 관리에 기록되어 있습니다.</small>
         </p>
@@ -674,7 +928,9 @@ function Match({ job, state, save, run }: PanelProps & { job: Job }) {
           >
             지원 기록 만들기
           </button>{' '}
-          <small>검토가 끝나지 않았어도 실제로 지원했다면 기록할 수 있습니다.</small>
+          <small>
+            검토가 끝나지 않았어도 실제로 지원했다면 기록할 수 있습니다.
+          </small>
         </p>
       )}
       <button
@@ -705,6 +961,32 @@ function Match({ job, state, save, run }: PanelProps & { job: Job }) {
       >
         기회 제외
       </button>
+      <nav className="cross-links no-print" aria-label="관련 화면">
+        <small>이 화면의 버튼은 해당 화면으로 이동만 합니다.</small>{' '}
+        {tracked && (
+          <button
+            type="button"
+            className="text-action"
+            onClick={() => openPage('지원 관리')}
+          >
+            지원 관리에서 열기
+          </button>
+        )}{' '}
+        <button
+          type="button"
+          className="text-action"
+          onClick={() => openPage('성장 탐색')}
+        >
+          성장 탐색 열기
+        </button>{' '}
+        <button
+          type="button"
+          className="text-action"
+          onClick={() => openPage('커리어 지도')}
+        >
+          커리어 지도 열기
+        </button>
+      </nav>
     </article>
   );
 }

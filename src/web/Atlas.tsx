@@ -66,7 +66,20 @@ export function Atlas({ state: journal, openReview, openPage }: PanelProps & Atl
   const skills = model.nodes.filter((n) => n.kind === 'skill');
   const jobs = model.nodes.filter((n) => n.kind === 'job');
   const facts = model.nodes.filter((n) => n.kind === 'fact');
-  const select = (id: string) => { setSelected(id); queueMicrotask(() => detailRef.current?.focus()); };
+  const select = (id: string) => {
+    setSelected(id);
+    queueMicrotask(() => {
+      detailRef.current?.focus({ preventScroll: true });
+      const calm = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      detailRef.current?.scrollIntoView?.({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+    });
+  };
+  // Escape (or the back button on small screens) returns to the exact list item that was opened.
+  const backToList = () => {
+    const id = selected;
+    queueMicrotask(() => document.querySelector<HTMLButtonElement>(`button[data-node="${CSS.escape(id)}"]`)?.focus());
+  };
+  const resetFilters = () => { setFactId(''); setFamilyId(''); setJobId(''); setSkillKey(''); setRelation(''); setQuery(''); setHyp(false); setShowHistory(false); };
   const label = (id: string) => byId.get(id)?.label ?? id;
   const arrows = (e: KeyboardEvent<HTMLUListElement>) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -112,6 +125,8 @@ export function Atlas({ state: journal, openReview, openPage }: PanelProps & Atl
                 <option value="backward">거꾸로: 시장에서 내 경험으로</option>
               </select>
             </label>{' '}
+            <details className="atlas-more">
+              <summary>세부 필터 (경험·직군·공고·기술·연결 종류)</summary>
             <label>내 경험{' '}
               <select value={factId} onChange={(e) => setFactId(e.target.value)}>
                 <option value="">전체</option>
@@ -141,18 +156,21 @@ export function Atlas({ state: journal, openReview, openPage }: PanelProps & Atl
                 <option value="">전체</option>
                 {relations.filter((r) => r !== 'gap' && r !== 'unknown').map((r) => <option key={r} value={r}>{relationKo[r]}</option>)}
               </select>
-            </label>{' '}
+            </label>
+            </details>
             <label>검색{' '}
               <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>{' '}
-            <label><input type="checkbox" checked={hyp} onChange={(e) => setHyp(e.target.checked)} /> 규칙 가설도 보기(내가 아직 결정하지 않은 연결)</label>{' '}
-            <label><input type="checkbox" checked={showHistory} onChange={(e) => setShowHistory(e.target.checked)} /> 이력 보기(오래됨·거절)</label>
+            <label className="check"><input type="checkbox" checked={hyp} onChange={(e) => setHyp(e.target.checked)} /> 규칙 가설도 보기(내가 아직 결정하지 않은 연결)</label>{' '}
+            <label className="check"><input type="checkbox" checked={showHistory} onChange={(e) => setShowHistory(e.target.checked)} /> 이력 보기(오래됨·거절)</label>{' '}
+            <button type="button" className="quiet" onClick={resetFilters}>필터 초기화</button>
           </fieldset>
           <p role="status">
             {view.nodes.length}개 항목을 보고 있습니다{view.hiddenNodes ? `(필터로 숨긴 항목 ${view.hiddenNodes}개)` : ''}. 방향 “{dir === 'forward' ? '앞으로' : '거꾸로'}”: 항목을 고르면 그 항목에서 {dir === 'forward' ? '시장 쪽' : '내 경험 쪽'} 경로를 보여 줍니다.
           </p>
 
-          <div className="split">
+          <ul className="atlas-legend-text" aria-label="연결 상태 안내">{(Object.keys(edgeKo) as EdgeStatus[]).map((k) => <li key={k}><strong>{edgeKo[k]}</strong></li>)}<li>선택한 항목의 경로만 오른쪽(작은 화면에서는 아래)에 표시됩니다. 색만으로 구분하지 않고 글로 표시합니다.</li></ul>
+          <div className="atlas-layout">
             <section aria-label="지도 항목">
               {groups.length === 0 ? <p>조건에 맞는 항목이 없습니다. 필터를 풀어 보세요. 숨겨진 항목은 지우지 않았습니다.</p> : null}
               {(dir === 'forward' ? groups : [...groups].reverse()).map((g) => (
@@ -161,7 +179,7 @@ export function Atlas({ state: journal, openReview, openPage }: PanelProps & Atl
                   <ul onKeyDown={arrows}>
                     {g.nodes.map((n) => (
                       <li key={n.id}>
-                        <button type="button" data-node={n.id} aria-pressed={selected === n.id} onClick={() => select(n.id)}>
+                        <button type="button" className="atlas-row" data-node={n.id} aria-pressed={selected === n.id} onClick={() => select(n.id)}>
                           <span aria-hidden="true">{kindMark[n.kind]} </span>{n.label}
                           {n.ownerState ? ` · ${stateKo[n.ownerState]}` : ''}
                         </button>
@@ -172,9 +190,10 @@ export function Atlas({ state: journal, openReview, openPage }: PanelProps & Atl
               ))}
             </section>
 
-            <section aria-label="선택한 항목" ref={detailRef} tabIndex={-1}>
+            <section aria-label="선택한 항목" className="atlas-detail" ref={detailRef} tabIndex={-1} onKeyDown={(e) => { if (e.key === 'Escape' && node) { e.stopPropagation(); backToList(); } }}>
               {!node || !around ? <p>왼쪽에서 항목을 고르면 원문, 이유와 한계, 내 검토 상태, 다음 단계가 여기에 나옵니다.</p> : (
                 <>
+                  <button type="button" className="back" onClick={backToList}>← 목록으로</button>
                   <h3>{kindKo[node.kind]}</h3>
                   <p lang={node.kind === 'fact' || node.text ? undefined : 'ko'}>
                     {node.text ? <q>{node.text}</q> : node.label}
@@ -183,7 +202,7 @@ export function Atlas({ state: journal, openReview, openPage }: PanelProps & Atl
                   <h4>{dir === 'forward' ? '여기에서 이어지는 경로' : '여기로 이어지는 경로'}</h4>
                   {(() => {
                     const w = dir === 'forward' ? around.fwd : around.bwd;
-                    return w.edges.length ? <ul>{w.edges.map((e) => edgeLine(e, dir === 'forward'))}</ul> : <p>이 항목에서 이어지는 확인된 경로가 없습니다. {hyp ? '' : '규칙 가설은 “규칙 가설도 보기”를 켜면 나타납니다.'}</p>;
+                    return w.edges.length ? <ul className="atlas-paths">{w.edges.map((e) => edgeLine(e, dir === 'forward'))}</ul> : <p>이 항목에서 이어지는 확인된 경로가 없습니다. {hyp ? '' : '규칙 가설은 “규칙 가설도 보기”를 켜면 나타납니다.'}</p>;
                   })()}
                   <p>
                     {node.ref.jobId ? <button type="button" onClick={() => openReview(node.ref.jobId!)}>공고 연구에서 이 공고 열기</button> : null}{' '}

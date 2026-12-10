@@ -466,3 +466,9 @@ Owner said "2단계 시행" after Phase A. Production tokens (`src/web/styles.cs
 Verified locally (Linux): typecheck, eslint, build, foundation e2e 37 passed, journey e2e 48 passed. Not verified: CI on the new head, screen reader, real devices. No migration, remote resource, live call, deployment or merge.
 
 Next: owner visual review of the real app screenshots; then D2 slices (Explore and Atlas needs separate real-data authorization, Application Studio, My Story/Growth/Apply, final accessibility).
+
+## D2.1 — Explore workspace and Career Atlas (issue #61, PR #58)
+
+공고 연구 is now a list, add/search and detail workspace (one pane at a time below 960 px) with unsaved-edit confirmation, grouped requirements, a single next action and selection that survives navigation; 커리어 지도 got path rows, a nonmodal detail panel with Escape/back focus return, one filter disclosure and a reset button. No migration, API, schema, dependency, provider change, live call or real-data graph. Existing tests kept (three journey specs now open the add pane first via `showJobForm`; one contrast assertion was updated earlier for the new accent). New: `y-explore-workspace.spec.ts` (3), an Atlas test in `y-career-atlas.spec.ts`, capture `tests/capture/explore-d2.spec.ts`. Screenshots: `docs/design-audit/d2-1-explore/`. Details: `docs/DESIGN_UX_AUDIT.md` §13, results in `docs/TEST_REPORT.md`.
+
+Next: owner review of the actual-app screenshots; D2.2 Application Studio; S8/S9 unchanged and separately approved.

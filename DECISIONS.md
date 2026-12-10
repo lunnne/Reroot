@@ -338,3 +338,7 @@ The owner explicitly approved migration 0011 (`connection_reviews`, `connection_
 ## D2.0 Phase B — token-level production foundation (issue #60, 2026-12-10)
 - **Decision.** Transfer Quiet Intelligence by changing semantic tokens and a few shell/Today rules, aliasing legacy names, rather than rewriting components.
 - **Rationale.** Keeps all routes, behaviour and print output intact and the change reviewable; page-level redesign stays in later D2 slices.
+
+## D2.1 — Explore as panes, not routes (issue #61, 2026-12-10)
+- **Decision.** Keep one page (`공고 연구`) and switch panes with CSS and local state instead of adding routes or hash history. The add form, search results and selected job live in one component so unsaved text and server-revision fences are untouched.
+- **Rationale.** No new API, route or persistence; existing tests and the five-destination shell stay valid. The cost is that the back button leaves the page rather than the pane.

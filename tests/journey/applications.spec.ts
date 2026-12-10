@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { openPage } from '../support/nav';
+import { openPage, showJobForm } from '../support/nav';
 
 test('private application tracker persists and removes only its own record', async ({
   page,
 }) => {
   await page.goto('/');
   await openPage(page, '공고 연구');
+  await showJobForm(page);
   await page.getByLabel('직무명').fill('Tracker synthetic role');
   await page.getByLabel('원문 링크').fill('https://example.org/tracker-only');
   await page

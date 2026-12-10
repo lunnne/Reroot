@@ -25,6 +25,7 @@ import './styles.css';
 function Workspace() {
   const [state, setState] = useState<Journal>(),
     [page, setPage] = useState<PageName>('오늘의 브리핑');
+  const [exploreJobId, setExploreJobId] = useState('');
   const [reviewJobId, setReviewJobId] = useState('');
   const [focusEvidence, setFocusEvidence] = useState(false);
   const [message, setMessage] = useState(''),
@@ -195,7 +196,12 @@ function Workspace() {
                 ) : page === '공고 연구' ? (
                   <Jobs
                     {...{ state, save, run, refresh }}
-                    initialJobId={reviewJobId}
+                    initialJobId={reviewJobId || exploreJobId}
+                    onSelect={setExploreJobId}
+                    openPage={(target) => {
+                      setPage(target);
+                      setMessage('');
+                    }}
                   />
                 ) : page === '지원 관리' ? (
                   <Applications {...{ state, save, run, refresh, openReview }} />

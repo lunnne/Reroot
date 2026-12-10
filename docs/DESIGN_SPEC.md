@@ -138,3 +138,6 @@ Semantic states (each has a text-safe foreground, a soft background and a graphi
 
 ## 11. Quiet Intelligence token update (issue #60 Phase A; supersedes the lavender values in §10; owner signoff pending)
 canvas #F8F9FC · surface #FFFFFF · ink #202431 · muted #626B7C · line #E4E7EE · mist #F0EFF8 · primary #635C9E (white text 5.91:1) · primary-ink #4F4888 · focus #7A74B5. State colours: confirmed #1C9A6C, hypothesis #5B7FB8 (dashed), gap #C06F00, stale #D8404F, unknown #7C8499, each with a glyph and pattern. No gradient hero, no ambient wash, no coloured shadows; indigo only for primary action, selection, progress and focus.
+
+## 12. Explore and Atlas patterns (issue #61)
+List/detail: below 960 px a pane switcher (`aria-pressed` buttons) shows one pane at a time with a back button; from 960 px list/add and detail sit side by side. Unsaved edits are compared with the stored record and never dropped without an inline confirmation. State is a word first (충족, 부분 충족, 확인 필요, 차이) with a left border as a secondary cue. Detail panels are nonmodal: focus moves in, Escape returns to the opened row, no focus trap, no scrim. Transitions are 200 ms ease and disabled under `prefers-reduced-motion`. The Atlas visual layer stays synthetic-only.

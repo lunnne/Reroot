@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openPage } from '../support/nav';
+import { openPage, showJobForm } from '../support/nav';
 
 test('synthetic private journal survives reload and keeps unknowns explicit', async ({
   page,
@@ -25,6 +25,7 @@ test('synthetic private journal survives reload and keeps unknowns explicit', as
     page.getByRole('heading', { name: 'Coordinated customer projects.' }),
   ).toBeVisible();
   await openPage(page, '공고 연구');
+  await showJobForm(page);
   await page.getByLabel('직무명').fill('Synthetic test role');
   await page.getByLabel('원문 링크').fill('https://example.org/test-only');
   await page

@@ -119,3 +119,6 @@ The Career Atlas is implemented offline as a computed, read-only view (no migrat
 ## D1 and D2 design sequence (issue #57, 2026-12-10)
 
 D1 (audit, direction and a bounded shell and Daily prototype, see `docs/DESIGN_UX_AUDIT.md`) is delivered for owner visual review; approval is not given. Next: owner signoff, D2 roll-out page by page (checklist in the audit), then S8 live model and job-source validation and readiness audit and S9 private release, each under separate approval. Legacy real-owner and live-evaluation gates are unchanged.
+
+## D2 progress (issue #61, 2026-12-10)
+D2.0 tokens, shell and Today done in the app (owner visual approval pending). D2.1 Explore workspace and text-first Atlas implemented on PR #58 (see `docs/DESIGN_UX_AUDIT.md` section 13). Next D2.2 Application Studio (one document at a time, live preview, evidence context), then My Story, Growth and Apply, then final accessibility QA. Real-data Atlas graph, S8 and S9 remain separately gated.

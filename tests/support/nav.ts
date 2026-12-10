@@ -25,3 +25,11 @@ export async function openPage(page: Page, name: PageName) {
 export async function expectPage(page: Page, name: PageName) {
   await expect(page.locator(`fieldset[aria-label="${name}"]`)).toBeVisible();
 }
+
+// On small screens 공고 연구 shows one pane at a time; adding a vacancy lives in the "찾기·추가" pane.
+// On wide screens all panes are visible and there is no pane switcher.
+export async function showJobForm(page: Page) {
+  const tab = page.getByRole('group', { name: '공고 연구 보기' }).getByRole('button', { name: '찾기·추가' });
+  if (await tab.isVisible()) await tab.click();
+  await expect(page.getByLabel('직무명')).toBeVisible();
+}

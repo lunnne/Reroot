@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { openPage } from '../support/nav';
+import { openPage, showJobForm } from '../support/nav';
 
 // Runs last on purpose: it deletes the shared synthetic workspace.
 test('owner export is private JSON and reset needs the typed phrase', async ({ page }) => {
   await page.goto('/');
   await openPage(page, '공고 연구');
+  await showJobForm(page);
   await page.getByLabel('직무명').fill('Reset synthetic role');
   await page.getByLabel('원문 링크').fill('https://example.org/reset-only');
   await page.getByLabel('공고 원문', { exact: true }).fill('Requirements\nProject coordination required.');

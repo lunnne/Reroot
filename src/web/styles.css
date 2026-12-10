@@ -984,3 +984,308 @@ button.text-action:hover:not(:disabled) {
   gap: var(--s4);
   align-content: start;
 }
+
+/* ---- Explore workspace and Atlas navigation (issue #61): quiet, content-driven, 200ms ---- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.explore-tabs {
+  display: none;
+}
+.explore {
+  display: grid;
+  grid-template-columns: minmax(17rem, 23rem) minmax(0, 1fr);
+  gap: var(--s8);
+  align-items: start;
+}
+.explore-side {
+  display: grid;
+  gap: var(--s8);
+  min-width: 0;
+}
+.explore .pane {
+  min-width: 0;
+  animation: pane-in 200ms ease both;
+}
+@keyframes pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.explore-columns {
+  display: block;
+}
+.explore-columns > * + * {
+  margin-top: var(--s6);
+}
+.job-list {
+  list-style: none;
+  margin: 0 0 var(--s4);
+  padding: 0;
+  display: grid;
+  gap: var(--s2);
+}
+button.job-row,
+button.atlas-row {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  text-align: start;
+  padding: 0.6rem 0.8rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+button.job-row:hover:not(:disabled),
+button.atlas-row:hover:not(:disabled) {
+  border-color: var(--accent-line);
+  background: var(--canvas);
+}
+button.job-row[aria-current='true'],
+button.atlas-row[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--mist);
+}
+.shortlist-fold > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.pane-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.pane-title .back {
+  display: none;
+}
+.confirm-switch {
+  margin: 0 0 var(--s4);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--clay);
+  border-radius: var(--radius);
+  background: var(--clay-soft);
+}
+.confirm-switch p {
+  margin: 0 0 var(--s2);
+  color: var(--ink);
+}
+.unsaved {
+  margin: 0 0 var(--s3);
+  padding: var(--s2) var(--s3);
+  border-left: 3px solid var(--clay);
+  background: var(--clay-soft);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+.next-line {
+  margin: 0 0 var(--s4);
+  padding: var(--s3) var(--s4);
+  background: var(--mist);
+  border-radius: var(--radius);
+  color: var(--ink);
+}
+.req-group {
+  margin-top: var(--s4);
+}
+.req-group h4 {
+  margin: 0 0 var(--s2);
+  font-size: var(--text-md);
+}
+.req-group .record {
+  padding: var(--s3) var(--s4);
+  margin-bottom: var(--s3);
+  border: 1px solid var(--line);
+  border-left-width: 3px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.req-group .record[data-state='met'] {
+  border-left-color: var(--state-confirmed);
+}
+.req-group .record[data-state='gap'] {
+  border-left-color: var(--clay);
+}
+.req-group .record[data-state='partial'] {
+  border-left-color: var(--state-hypothesis);
+}
+.req-group .record[data-state='unknown'] {
+  border-left-color: var(--line-strong);
+}
+.req-state {
+  margin: 0 0 var(--s1);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.req-state strong {
+  color: var(--ink);
+}
+.cross-links {
+  margin-top: var(--s6);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+.cross-links button.text-action {
+  margin: 0 var(--s3) 0 0;
+}
+
+/* Atlas: path rows and a nonmodal detail panel. */
+.atlas-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem);
+  gap: var(--s8);
+  align-items: start;
+}
+.atlas-detail {
+  position: sticky;
+  top: var(--s4);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  animation: pane-in 200ms ease both;
+}
+.atlas-detail:focus {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.atlas-detail h3 {
+  margin-top: 0;
+}
+.atlas-detail .back {
+  display: none;
+}
+.atlas-paths {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s2);
+}
+.atlas-paths li {
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-left-width: 3px;
+  border-radius: var(--radius);
+}
+.atlas-paths li[data-status='owner_reviewed'] {
+  border-left-color: var(--state-confirmed);
+}
+.atlas-paths li[data-status='hypothesis'] {
+  border-left-color: var(--state-hypothesis);
+  border-left-style: dashed;
+}
+.atlas-paths li[data-status='structural'] {
+  border-left-color: var(--line-strong);
+}
+.atlas-legend-text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin: 0 0 var(--s4);
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.atlas-more > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+@media (width < 960px) {
+  .explore-tabs {
+    display: flex;
+    gap: var(--s1);
+    margin: 0 0 var(--s4);
+    padding: var(--s1);
+    background: var(--mist-neutral);
+    border-radius: 12px;
+  }
+  .explore-tabs button {
+    flex: 1;
+    min-height: 44px;
+    padding-inline: var(--s2);
+    background: transparent;
+    color: var(--muted);
+    border-color: transparent;
+    transition:
+      background-color 200ms ease,
+      color 200ms ease;
+  }
+  .explore-tabs button[aria-pressed='true'] {
+    background: var(--surface);
+    color: var(--accent-ink);
+    font-weight: 650;
+  }
+  .explore {
+    display: block;
+  }
+  .explore .pane,
+  .explore-side {
+    display: none;
+  }
+  .explore[data-pane='add'] .explore-side,
+  .explore[data-pane='list'] .explore-side {
+    display: block;
+  }
+  .explore[data-pane='add'] .pane-add,
+  .explore[data-pane='list'] .pane-list,
+  .explore[data-pane='detail'] .pane-detail {
+    display: block;
+  }
+  .pane-title .back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    background: transparent;
+    color: var(--accent-ink);
+    border-color: transparent;
+    padding-inline: 0;
+  }
+  .atlas-layout {
+    display: block;
+  }
+  .atlas-detail {
+    position: static;
+    max-height: none;
+    margin-top: var(--s4);
+  }
+  .atlas-detail .back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    background: transparent;
+    color: var(--accent-ink);
+    border-color: transparent;
+    padding-inline: 0;
+  }
+}
+
+.cv-studio.atlas label.check {
+  display: flex;
+  margin: 0.25rem 0;
+}
