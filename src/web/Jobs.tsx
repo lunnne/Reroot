@@ -165,6 +165,7 @@ export function Jobs(props: PanelProps & JobsNav & { initialJobId: string }) {
     [pages, setPages] = useState(3),
     [provider, setProvider] = useState<SearchMode>('arbeitnow'),
     [searching, setSearching] = useState(false),
+    [searchOpen, setSearchOpen] = useState(state.jobs.length === 0),
     [all, setAll] = useState<z.infer<typeof unifiedSchema>>(),
     latest = useRef(0),
     [enabled, setEnabled] = useState<Record<string, boolean>>({}),
@@ -380,7 +381,12 @@ export function Jobs(props: PanelProps & JobsNav & { initialJobId: string }) {
                 </form>
               </article>
               <aside>
-                <h2>독일 공고 검색</h2>
+                <details
+                  className="search-fold"
+                  open={searchOpen}
+                  onToggle={(e) => setSearchOpen(e.currentTarget.open)}
+                >
+                <summary>독일 공고 검색</summary>
                 <p>
                   {provider === 'all'
                     ? '설정된 모든 출처를 한 번씩 조회합니다(Arbeitnow 최대 3페이지, Adzuna 1페이지). 약관상 결과를 섞어 재정렬하지 않고 출처별로 나누어 각 출처의 자체 순서로 보여 줍니다. 출처마다 지역 검색 방식이 다릅니다. '
@@ -535,6 +541,7 @@ export function Jobs(props: PanelProps & JobsNav & { initialJobId: string }) {
                     ))}
                   </>
                 )}
+                </details>
               </aside>
             </div>
           </section>
