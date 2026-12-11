@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openPage } from '../support/nav';
 
 test('opts into a Berlin-local briefing and simulates one permission-blocked discovery run', async ({
   page,
@@ -13,8 +14,7 @@ test('opts into a Berlin-local briefing and simulates one permission-blocked dis
       calls.push(request.url());
   });
   await page.goto('/');
-  const nav = page.getByRole('button', { name: '커리어 브리핑', exact: true });
-  await nav.click();
+  await openPage(page, '커리어 브리핑');
   const simulate = page.getByRole('button', { name: '예약 실행 시뮬레이션' });
   await expect(
     page.getByText('저장된 예약 · 꺼짐', { exact: true }),
@@ -59,7 +59,7 @@ test('opts into a Berlin-local briefing and simulates one permission-blocked dis
   await expect(blocked).toHaveCount(1);
 
   await page.reload();
-  await nav.click();
+  await openPage(page, '커리어 브리핑');
   await expect(page.getByLabel('검색어 (한 줄에 하나)')).toHaveValue(
     'Synthetic design\nAccessibility',
   );

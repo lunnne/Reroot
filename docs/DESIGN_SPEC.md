@@ -1,5 +1,5 @@
 # REROOT — Visual and interaction design
-v0.2 · The Career Atlas · independent editorial workspace · section 7 added for the Career Intelligence realignment (issue #28)
+v0.3 · Personal Career Operating System · sections 8–9 supersede the D1 visual direction (PR #58 senior design review); sections 1–7 remain for history, security and release gates unchanged
 
 ## 1. Art direction
 The interface feels like a personal atlas and a contemporary independent magazine, not an enterprise admin panel. Themes: roots, connections, discovery, purposeful growth. Use a restrained editorial masthead, asymmetric grids, thin rules, generous whitespace, understated diagrams. Avoid copying any existing brand, and avoid the repetitive rounded cards, neon/AI gradients, glassmorphism, gratuitous KPI counters, default component-library look and generic motivational banners of a typical generated dashboard. No decorative images necessary. User has explicitly requested something visually different from their prior challenge dashboard; final visual direction needs owner review.
@@ -83,3 +83,64 @@ These extend sections 3 to 5. They keep the editorial language, the Korean-first
 | Career Atlas (C7) | After S3 and S4 have real data. Text list first, SVG network second | every node has a keyboard-reachable text equivalent; no graph-only interaction; owner reviews screenshots with real data before polishing |
 
 Document typography for the CV is chosen for readability and ATS, not for atlas styling. Long German job titles, long employer names and Korean text must be tested in the preview at 360, 390, 768 and 1440 px.
+
+## 8. Direction v2: Personal Career Operating System (PR #58)
+Supersedes the beige/rule-heavy "printed magazine" look of section 1 and the D1 prototype. Owner visual signoff is still required. Exploration and trade-offs: `docs/design-explorations/README.md`; implemented screens: `docs/design-revision/`.
+
+**Character.** A calm, precise, contemporary workspace with selective editorial typography. One motif: dots joined by a path (evidence → skill → requirement → role), used in the rail, the first-use steps and the Atlas concept. No shadows, gradients, stock illustration, ornamental charts, external fonts or remote assets. Icons are local inline SVG (`src/web/icons.tsx`).
+
+**Information architecture.** Five destinations. Every page, action and state is kept; nothing was removed.
+
+| Destination | Pages (button names unchanged) | Notes |
+|---|---|---|
+| 오늘 | 오늘의 브리핑, 커리어 브리핑 | Today is the default. The briefing archive is secondary. |
+| 나의 경험 | 경력 노트, 인터뷰, 강점과 진로 | |
+| 탐색 | 공고 연구, 커리어 지도 | Connections still live on the 성장 탐색 page until the D2 split (owner decision 2). |
+| 성장 | 성장 탐색 | Growth, Market, Connections and the plan. |
+| 지원 | 지원 관리, 서류 작성 | 서류 작성 still stacks five studios until D2. |
+| (secondary) | 내 데이터 | Rail footer on desktop, top bar on mobile. |
+
+**Shell.** Desktop (≥ 960 px): a 232 px rail lists the destinations with their pages, a filled dot marks the current page, then a main canvas up to 72 rem. Mobile (< 960 px): a 52 px top bar (wordmark, 내 데이터), a sub-menu of chips for the active destination, and a fixed bottom bar of five destinations (≥ 44 px targets, safe-area padding). Page state (open review, unsaved edits inside a page) is preserved exactly as before; navigation only switches the page.
+
+**Tokens** (`src/web/styles.css`, `:root`): canvas #F6F6F3, surface #FFF, ink #1A1F1C, muted #555D57, line #E2E3DC, forest #244A3C (accent and primary action), forest-soft #E6EFE9, moss #7A9A63 (decoration only), clay #9C4A32 (gap, due, warning text). Type: system sans for UI, Georgia/Noto Serif KR only for page titles; 14/15/18 px steps, 1.6 line height. Space 4/8/12/16/24/32/48. Radius 6 px (pills 99 px). Focus: 3 px #8F4326 ring, 2 px offset. Layout: rail 232, top bar 52, bottom bar 60, measure 72 rem.
+
+**State vocabulary** (word always, shape and colour reinforce): 확인 (confirmed, forest fill), 가설 (hypothesis, dotted), 모름 (unknown, dashed), 공백 (gap, clay), 오래됨 (stale, clay text with the reason). Classes `.tag-confirmed/-gap/-unknown/-hypothesis`.
+
+**Component recipes.** Primary action: one filled forest button per view. Secondary: outlined `quiet` or underlined `text-action`. List row: title, one meta line, optional tag, hairline separators, no card per row. Surface: white, 1 px line, 6 px radius, at most a few per screen. Status line: a reserved, polite live region above the content.
+
+**Today.** Date and title; one next-step panel with the only primary button (computed from the owner's own records, never a prediction); real saved jobs, due actions and accepted learning tasks; progress only as "n of m accepted tasks completed"; briefing status as a quiet secondary block. The first-use view lists three steps from real counts. The limitation sentence stays next to the shortlist and the privacy sentence in the first-use panel.
+
+**Responsive rules.** Test 375, 390, 640 (200 % zoom of 1280), 768, 1024, 1440. No horizontal scroll except explicit data tables with a list alternative. Primary action inside the first 375×812 screen for the empty and populated Today.
+
+**Copy rules.** Korean first; original German or English titles and quotes keep `lang`. One sentence per state; say what is unknown. Never "match score" language; a label is never a probability. Safety disclosures sit at the decision they concern (shortlist, confirmation, send/copy), not in a page-top block. No weakened confirmations.
+
+## 9. D2 rollout (after owner signoff of section 8)
+Research split view with contextual evidence, one-studio-at-a-time document selector with preview and on-demand provenance, guided My Story, Growth, tracking, the 성장 탐색 split, Atlas path layer (real-data activation is a separate gate). Each is its own bounded change.
+
+
+## 10. Visual identity v2 — lavender-indigo (issue #59, PR #58; owner signoff pending)
+This section supersedes the visual direction of sections 1–2 and 8–9 (forest/beige/serif journal). Functional, privacy and security rules are unchanged. Prototype: `docs/design-lab/v2/` (synthetic, static, no dependencies). Production UI is not changed until the owner signs off.
+
+**Character.** A premium, soft and fluid AI career workspace: cool lavender-indigo, soft blue ambient light, layered white surfaces, 10–20px radii, fine borders, restrained violet-tinted shadows. Motif: *dot → path*. Evidence, skill and requirement dots joined by lines that mean real connections (draw-in only when the shown state changes).
+
+**Tokens** (`v2.css :root`). Canvas #F7F8FC · surface #FFFFFF · ink #171A24 · muted #5C6375 (5.66:1 on canvas) · primary #5B4AE6 (white text 5.89:1; starting point #6D5EF5 gives 4.6:1 and is kept for focus/decoration) · secondary #8EA3FF (decoration only) · soft #EEF1FF · primary text #4033C2 (7.55:1 on soft). Gradients: hero only, #4A3BD0 → #5B4AE6 → #6470F0, white text only over the first two stops (7.43:1, 5.89:1).
+Semantic states (each has a text-safe foreground, a soft background and a graphic mark; all marks ≥3:1 on white): confirmed green #0B6B4A/#E4F6EE/#1FA774 ● · hypothesis violet #5136BF/#EFEBFF/#7C5CF0 ◐ · gap amber #85470A/#FFF1D9/#C06F00 ▲ · stale red #A12B35/#FDE9EB/#D8404F ◷ · unknown neutral #464D60/#ECEEF5/#7C8499 ○. State is always shown by shape, word and line style, never colour alone. Unknown is not a gap.
+**Type.** System sans stack with Korean/German/English fallbacks (`ui-sans-serif, system-ui, Apple SD Gothic Neo, Noto Sans KR, Malgun Gothic…`). Display 26–38px/750, section 19px/700, body 16px/1.6, small 13–14px. `word-break: keep-all` for Korean. Proposed self-hosted font (needs separate approval, nothing downloaded): Pretendard Variable (SIL OFL 1.1).
+**Space and shape.** 4/8/12/16/24/32/48; radius 10/14/20 (hero 24); targets ≥44px.
+**Motion.** 200ms `cubic-bezier(.2,.7,.2,1)` for hover, focus, selection, filters; 240ms for drawer/sheet and the progress bar; 320ms one-time path draw-in. Transform and opacity only, no perpetual animation, no layout jump. `prefers-reduced-motion` removes all transitions and animations (tested).
+**Controls.** Primary/secondary buttons, chips (toggle with `aria-pressed`), segmented control, state tag, node card, drawer (right panel ≥860px, bottom sheet below; Esc closes, focus returns to the opener, Tab is kept inside), confirm box (two steps: ask → explicit confirm/cancel).
+
+**Signature screens (one fixture, one system).**
+- *Today*: one evidence-derived insight (counted from the fixture, with its disclaimer) and one next action in the hero; a 3-step Evidence → Skill → Requirement path for the chosen posting; three small actions whose progress bar changes only when a checkbox changes. Empty state is a welcome with a clear first step and no fabricated numbers.
+- *Career Atlas*: four columns (evidence, skill, requirement, posting) with line styles for status, filters by status, zoom/fit/pan, keyboard arrows, a text list alternative (default on small screens) and a context drawer with exact source, why, limitation and an explicit confirm step for hypotheses.
+- *Application Studio*: one document at a time (Lebenslauf or Anschreiben), editable fields, evidence-gated item list (hypothesis and stale items are disabled), sentence suggestions from confirmed evidence only with an explicit confirmation, live German A4 preview, posting/evidence drawer, mobile edit/preview tabs that keep edits. Export is shown disabled; production print/ATS export is unchanged.
+
+
+## 11. Quiet Intelligence token update (issue #60 Phase A; supersedes the lavender values in §10; owner signoff pending)
+canvas #F8F9FC · surface #FFFFFF · ink #202431 · muted #626B7C · line #E4E7EE · mist #F0EFF8 · primary #635C9E (white text 5.91:1) · primary-ink #4F4888 · focus #7A74B5. State colours: confirmed #1C9A6C, hypothesis #5B7FB8 (dashed), gap #C06F00, stale #D8404F, unknown #7C8499, each with a glyph and pattern. No gradient hero, no ambient wash, no coloured shadows; indigo only for primary action, selection, progress and focus.
+
+## 12. Explore and Atlas patterns (issue #61)
+List/detail: below 960 px a pane switcher (`aria-pressed` buttons) shows one pane at a time with a back button; from 960 px list/add and detail sit side by side. Unsaved edits are compared with the stored record and never dropped without an inline confirmation. State is a word first (충족, 부분 충족, 확인 필요, 차이) with a left border as a secondary cue. Detail panels are nonmodal: focus moves in, Escape returns to the opened row, no focus trap, no scrim. Transitions are 200 ms ease and disabled under `prefers-reduced-motion`. The Atlas visual layer stays synthetic-only.
+
+## 13. Studio pattern (issue #62)
+One studio at a time with a picker (`aria-pressed` buttons); inactive studios are hidden, not unmounted. Document studios use editor + live A4 preview + context: side by side from 1100 px, one view at a time below. The preview reuses the print renderer, is `no-print`, never shows provenance or private evidence, and scales by transform inside a scroll frame (fit or 100%). Document status is a word chip (저장하지 않은 / 저장됨 · 초안 / 저장됨 · 검토 완료 / 현재 기록과 맞지 않음). Destructive context changes with unsaved edits need an inline confirmation. Transitions 200 ms, none under reduced motion.

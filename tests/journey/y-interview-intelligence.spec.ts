@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage, showStudio } from '../support/nav';
 
 // SYNTHETIC fictional data only (example.org). No provider call, no microphone, no recording: the
 // page only talks to its own origin and nothing is sent anywhere.
@@ -42,7 +43,8 @@ async function cleanup(page: Page) {
 }
 const open = async (page: Page) => {
   await page.reload();
-  await page.getByRole('button', { name: '서류 작성', exact: true }).click();
+  await openPage(page, '서류 작성');
+  await showStudio(page, '면접 연습');
   return page.getByRole('region', { name: '면접 연습' });
 };
 async function goTo(region: ReturnType<Page['getByRole']>, page: Page, re: RegExp) {

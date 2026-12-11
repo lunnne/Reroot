@@ -1,6 +1,8 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { journalSchema, type Command } from '../../src/shared/journal';
+import type { PageName } from '../../src/web/nav';
+import { openPage } from '../support/nav';
 
 // SYNTHETIC, NON-PERSONAL fixtures only. This file runs against a fresh temporary
 // database created by tests/journal-preview.ts, so the first test sees a truly empty
@@ -32,10 +34,7 @@ async function shoot(page: Page, folder: string, name: string, width: number) {
   });
 }
 async function open(page: Page, label: string) {
-  await page.getByRole('button', { name: label, exact: true }).click();
-  await expect(
-    page.getByRole('button', { name: label, exact: true }),
-  ).toHaveAttribute('aria-current', 'page');
+  await openPage(page, label as PageName);
 }
 
 test('empty workspace', async ({ page }) => {

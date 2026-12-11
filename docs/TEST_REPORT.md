@@ -322,3 +322,57 @@ Commands and results: `npm run typecheck` clean; `npm run lint` clean; `npx vite
 Local, synthetic, Linux. New: `tests/unit/atlas.test.ts` (17: empty model, nodes only from records, gap versus unknown, aspirations excluded, stable ids and order, next step only where a real action exists, visual flag false, hypothesis versus owner-reviewed with forward and backward walks, stale and rejected links in history and not re-offered, application preparation, owner isolation, family sample five versus four versus dismissed, role potential as hypothesis, filters with hidden counts, truncation counts, purity: no write, fetch or mutation). `tests/journey/y-career-atlas.spec.ts` (3: text-first exploration with gap and unknown apart, keyboard focus into the detail panel, hypothesis toggle, search with hidden count and empty message, navigation to 공고 연구 without a write, only local requests; visual layer off for real data and a labelled synthetic prototype with keyboard-reachable nodes, reduced motion, desktop and mobile screenshots in `docs/atlas-prototype/`; 375 px without horizontal overflow).
 
 Commands and results: `npm run typecheck` clean; `npm run lint` clean; `npx vitest run` 38 files passed, 783 tests passed, 2 skipped; `npm run build` ok; Playwright foundation 7 passed and journal 41 passed (pre-installed Chromium via a temporary, uncommitted config). Two journey assertions first failed because other specs leave data in the shared database; they now select their own items by name. Windows and Ubuntu CI are read on the PR. Not run: a live model, real owner data, a remote migration, an owner visual review.
+
+## D1 design and UX sprint, issue #57, 2026-12-10
+
+Local, synthetic, Linux. New: `tests/journey/y-design-shell.spec.ts` (4: grouped navigation reaches all 11 pages by click and keyboard; first-use view with a real next step and three-step list with the browser-side state emptied, no database change; next step follows owner records; no horizontal overflow at 375, 390 and 1024 on every page, reserved status line, reduced-motion transitions) and `tests/capture/design-audit.spec.ts` (capture script, not part of CI).
+
+Commands and results: `npm run typecheck` clean; `npm run lint` clean; `npx vitest run` 38 files, 783 passed, 2 skipped; `npm run build` ok; Playwright foundation 7 and journal 45 passed (pre-installed Chromium via a temporary, uncommitted config), including the existing contrast audit. Windows and Ubuntu CI are read on the PR. Not run: screen reader, 200% zoom, high-contrast mode, real device, live model, real data.
+
+## D1 design revision (PR #58), 2026-12-10
+
+Local, synthetic, Linux. `y-design-shell.spec.ts` rewritten (7: rail by keyboard, mobile bar and sub-menu, first-screen primary action at 375×812, next step follows records with one CTA, no overflow at 375/390/640/768/1024/1440 on every page, reserved status and reduced motion, retryable error). `tests/support/nav.ts` opens a page through either layout; journeys and capture specs use it. The contrast hover assertion now accepts a light hover fill (the old rule demanded a transparent one); the checkbox colour changed to the new forest token.
+
+Commands and results: `npm run typecheck` clean; `npm run lint` clean; `npx vitest run` 38 files, 783 passed, 2 skipped; `npm run build` ok; `npx playwright test` 7 passed; `playwright test --config playwright.journal.config.ts` 48 passed (one earlier run showed a 60 s timeout in `scheduled-briefing` while two Playwright runs overlapped; it passed alone and in the full rerun). Browser: pre-installed Chromium through a temporary `PLAYWRIGHT_BROWSERS_PATH` symlink, not committed. Screenshot capture: `design-revision` 2 passed. Not run: GitHub Actions, Windows.
+
+## PR #58 CI regression: diagnosis and fix, 2026-12-10
+
+Failing runs: GitHub Actions 48534483562 and 48534471567 on commit 0c577a9. Ubuntu: foundation 7 passed, journal 43 passed, 5 failed. Windows jobs were cancelled by the Ubuntu failure and had not failed on their own.
+
+| Test | Symptom | Cause |
+|---|---|---|
+| `y-cv-studio.spec.ts:140` (ATS PDF) | `indexOf('Profil')` was -1 | **Root cause.** The revision gave `h2`/`h3` their own `font-family` (`--sans` = `system-ui`). `.print-doc` used to pass Arial down to its headings. On the Ubuntu runner `system-ui` resolves to a font with an "fi" ligature, and Chromium wrote "Profil" into the PDF as three text runs ("Pro", "fi", "l"). The full text, the order and the layout were otherwise intact; the print CSS, display, position and overflow of the new shell were not at fault (the PDF still had one page and one column). |
+| `y-cv-studio.spec.ts:201` (cover letter) | placeholder `[Name ergänzen]` expected, `Mira Beispiel` found | **Cascade.** The first test aborted before its cleanup, so its master-record header stayed in the shared database. |
+| `y-professional-profile.spec.ts` (3 tests) | HTTP 409 in `setup` | **Cascade.** The same left-over header: saving a second header returns `HEADER_EXISTS` (409, `src/worker/cv.ts`). The 409 is the intended answer, so it was not retried or accepted. |
+
+Reproduction (local, Linux, synthetic): with `system-ui` replaced by DejaVu Sans, the unfixed stylesheet produced exactly the same five failures; the PDF text for the heading was "Pro|fi|l". With the fix and the same font, all six tests of both specs passed.
+
+Fix, with no assertion weakened or removed:
+1. `src/web/styles.css`: print headings and text keep the document font (Arial) and `font-variant-ligatures: none` / `font-feature-settings: 'liga' 0, 'clig' 0` in print, so ATS text stays contiguous and in reading order. The on-screen document also has ligatures off. The private-UI exclusion check still runs on the same PDF.
+2. `y-cv-studio.spec.ts` and `y-professional-profile.spec.ts`: an `afterEach` removes the synthetic master entries (and the CV spec's applications and facts) so one failing test can no longer hide the real failure behind HEADER_EXISTS. The 409 expectation in `send` is unchanged.
+
+Commands and results after the fix (local, Linux, pre-installed Chromium through a temporary, uncommitted config): `npm run typecheck` clean; `npx eslint src tests scripts` clean; `npx vitest run` 38 files, 783 passed, 2 skipped; `npm run build` ok; Playwright foundation 7 passed; journal 48 passed (including `y-cv-studio` and `y-professional-profile` alone and in the full run). Not run locally: Windows. GitHub Actions on the new head is read on the PR.
+
+## D1.2 design lab v2 (issue #59)
+
+New `tests/e2e/design-lab-v2.spec.ts` (29 tests, file:// pages, no network, no server): AA text contrast on the three screens (the gradient hero is audited on its darkest text-bearing stop, with explicit white-on-stop ratios 7.43 and 5.89 and state-mark ratios ≥3:1), no horizontal overflow at 375/390/768/1024/1440 px in rich and empty data, keyboard selection and arrow navigation, Escape with focus restoration, status filters, list alternative, explicit hypothesis confirmation that flows into Today and Studio, learning progress, live A4 update, suggestion confirmation, mobile tab edit preservation, no "C1" in the CV, reduced motion, 180–240 ms timing.
+
+Commands (local Linux, Chromium via a temporary uncommitted config because the default browser build differs): `npm run typecheck`, `npm run lint`, `npx vitest run` (783 passed, 2 skipped), `npm run build`, `npm run db:migrate:local`, Playwright foundation + v2 (36 passed) and journal (48 passed). Two real defects found by these tests and fixed: the A4 preview used an `h1` (duplicate page heading) and the translucent next-action panel was not measurable by the contrast audit and was made solid. Not run: Windows, CI for this commit, screen readers, devices, zoom, motion video.
+
+## D2.1 Explore workspace and Career Atlas (issue #61), 2026-12-10, local Linux, synthetic
+
+Commands (Playwright used the pre-installed Chromium through temporary, uncommitted configs that only set `executablePath`): `npm run typecheck` clean; `npx eslint .` clean; `npx vitest run` 783 passed, 2 skipped; `npm run build` ok; foundation e2e (`playwright test`) 37 passed; journey e2e (`playwright test --config playwright.journal.config.ts`) 52 passed (48 existing plus `y-explore-workspace.spec.ts` x3 and one new Atlas test); capture `explore-d2.spec.ts` 1 passed (15 screenshots, no horizontal overflow at 1440 and 390).
+
+New coverage: desktop split view with add, select, exact requirement quote, one next action, unsaved-edit flag and confirm/keep/discard, save with owner evidence, no duplicate record, round trip to 성장 탐색 and 커리어 지도 with the selection kept; mobile 375 pane switching, back button, no overflow in each pane; stale server revision reported with nothing overwritten; Atlas Escape and back-button focus return, filter reset, text legend, no real-data graph, read-only. Existing specs unchanged except that three open the add pane via `showJobForm` first (small screens show one pane at a time).
+
+Not run or not verified: GitHub Actions on the new head (Windows and Ubuntu), real devices, screen readers, zoom beyond the existing 640 px equivalent, owner visual approval. Spec uses random synthetic titles because the workspace has no job removal command; test databases are temporary.
+
+## D2.2 Application Studio (issue #62), 2026-12-10, local Linux, synthetic
+
+Commands (Playwright used the pre-installed Chromium through temporary, uncommitted configs that only set `executablePath`): `npm run typecheck` clean; `npx eslint .` clean; `npx vitest run` 783 passed, 2 skipped; `npm run build` ok; foundation e2e (`playwright test`) 37 passed; journey e2e (`playwright test --config playwright.journal.config.ts`) 56 passed (52 existing plus `y-application-studio.spec.ts` x4); capture `studio-d2.spec.ts` 1 passed (22 screenshots, no horizontal overflow at 1440 and 390). The existing CV, ATS print, pdf.js reading-order, materials, profile, interview and communication specs pass unchanged in their assertions.
+
+New coverage: picker of five studios with typed text kept across switches and nothing saved; CV build then live edit-to-preview sync without saving; status chip states; unsaved confirm on language change (keep editing and discard paths) and silent switch after saving; preview text equal to the printable `.print-doc` text, no provenance marks, preview never inside `.print-doc`; context view with the exact stored requirement and 아직 모름; mobile 390 views (edit, preview, context) over one draft, long German compound wrapping, fit versus 100% scroll inside the frame, no page overflow; stale server revision reported with no version written; keyboard (Enter and Space on the picker) and reduced motion (0 s transitions).
+
+Test adaptations (no assertion weakened): specs for the non-CV studios select their studio first (`showStudio`); the CV spec opens the master disclosure and the context view before reading them. Specs use random synthetic titles because there is no vacancy removal command, and clean up their applications, facts and master entries in `afterEach`.
+
+Not run or not verified: GitHub Actions on the new head (Windows and Ubuntu), real devices, screen readers, zoom beyond the existing 640 px equivalent, owner visual approval, contrast audit of the new studio screens beyond the existing journey contrast spec.

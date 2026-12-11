@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage } from '../support/nav';
 
 // SYNTHETIC data only (example.org links). No provider call, no live model, no real owner data.
 async function send(page: Page, command: unknown) {
@@ -41,7 +42,7 @@ test('identity rejection and a saved market family survive a reload', async ({ p
 
   // Identity: answer, reject a candidate, reload: the history lists it and it does not return.
   await page.reload();
-  await page.getByRole('button', { name: '인터뷰', exact: true }).click();
+  await openPage(page, '인터뷰');
   await page.getByLabel('내 답변').fill('I wrote a unique memory-journey rota for the kitchen team and trained two new colleagues.');
   await page.getByRole('button', { name: '답변 기록' }).click();
   const review = page.getByRole('region', { name: '답변에서 찾은 후보 검토' });
@@ -54,7 +55,7 @@ test('identity rejection and a saved market family survive a reload', async ({ p
   await decline.dispatchEvent('click');
   await expect(review.getByRole('heading', { name: '검토 기록' })).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: '인터뷰', exact: true }).click();
+  await openPage(page, '인터뷰');
   const history = page.getByRole('region', { name: '답변에서 찾은 후보 검토' });
   await expect(history.getByRole('heading', { name: '검토 기록' })).toBeVisible();
   await expect(history).toContainText('거절함');
@@ -64,7 +65,7 @@ test('identity rejection and a saved market family survive a reload', async ({ p
   expect(rows).toBeGreaterThan(0);
 
   // Market: save a family with a correction, reload, reopen, and the state matches.
-  await page.getByRole('button', { name: '성장 탐색', exact: true }).click();
+  await openPage(page, '성장 탐색');
   const market = page.getByRole('region', { name: '직무군 시장 표본' });
   await market.getByText('표본 고르기, 요건 문장 검토, 검색어 계획 열기').click();
   await expect(market).toContainText('저장된 직무군과 연결되지 않았습니다');
@@ -80,7 +81,7 @@ test('identity rejection and a saved market family survive a reload', async ({ p
   await expect(market).toContainText('저장된 상태입니다');
 
   await page.reload();
-  await page.getByRole('button', { name: '성장 탐색', exact: true }).click();
+  await openPage(page, '성장 탐색');
   const again = page.getByRole('region', { name: '직무군 시장 표본' });
   await again.getByText('표본 고르기, 요건 문장 검토, 검색어 계획 열기').click();
   const saved = again.locator('li.record').filter({ hasText: '표본 2건' });
@@ -132,7 +133,7 @@ test('a stale label is kept through a name edit and re-confirmed only for its ow
       const s: { jobs: Array<{ id: string; title: string; requirements: Array<{ quote: string }> }> } = await (await fetch('/api/journal', { cache: 'no-store' })).json();
       return s.jobs.filter((j) => j.title.startsWith('Memory synthetic role'));
     });
-  await page.getByRole('button', { name: '성장 탐색', exact: true }).click();
+  await openPage(page, '성장 탐색');
   const market = page.getByRole('region', { name: '직무군 시장 표본' });
   await market.getByText('표본 고르기, 요건 문장 검토, 검색어 계획 열기').click();
   await market.getByLabel('Memory synthetic role 1').check();
@@ -149,7 +150,7 @@ test('a stale label is kept through a name edit and re-confirmed only for its ow
   for (const job of await synthetic())
     await send(page, { action: 'review', id: job.id, constraints: [], reviews: job.requirements.map((r) => ({ quote: r.quote, status: 'unknown', evidenceIds: [] })) });
   await page.reload();
-  await page.getByRole('button', { name: '성장 탐색', exact: true }).click();
+  await openPage(page, '성장 탐색');
   const again = page.getByRole('region', { name: '직무군 시장 표본' });
   await again.getByText('표본 고르기, 요건 문장 검토, 검색어 계획 열기').click();
   const row = again.locator('li.record').filter({ hasText: '낡은 분류 직무군' });
@@ -170,7 +171,7 @@ test('a stale label is kept through a name edit and re-confirmed only for its ow
   await again.getByRole('button', { name: '현재 검토 기준으로 다시 확인' }).click();
   await expect(again.getByRole('heading', { name: /다시 확인이 필요한 분류/ })).toHaveCount(0);
   await page.reload();
-  await page.getByRole('button', { name: '성장 탐색', exact: true }).click();
+  await openPage(page, '성장 탐색');
   const last = page.getByRole('region', { name: '직무군 시장 표본' });
   await last.getByText('표본 고르기, 요건 문장 검토, 검색어 계획 열기').click();
   await last.locator('li.record').filter({ hasText: '낡은 분류 직무군' }).getByRole('button', { name: '열기' }).click();

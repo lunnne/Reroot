@@ -320,3 +320,29 @@ The owner explicitly approved migration 0011 (`connection_reviews`, `connection_
 - **Unknown is not a gap, and potential is not readiness.** They are separate node kinds with different wording. A family with fewer than five distinct eligible vacancies shows examples only, with no percentage or ranking.
 - **Text first.** The lists and detail panel are the complete interface. The SVG path map is a prototype shown only with an explicit synthetic flag; real-data visuals stay disabled until the owner approves the screenshots.
 - **Navigation only.** Atlas buttons open existing sections and write nothing; the growth plan appears only as the existing computed preview.
+
+
+## D1.2 Visual identity v2: lavender-indigo (issue #59, PR #58)
+- **Decision.** The journal aesthetic (beige, forest green, serif, sharp corners) is retired for the prototype direction. New system: cool canvas #F7F8FC, primary indigo, soft lavender surfaces, semantic state colours defined independently of the brand colour, system fonts, 200ms motion with reduced-motion support. Rationale: the owner asked for a premium, soft, interactive workspace and rejected the journal look; the dot-to-path motif keeps the product idea (real connections) without ornament.
+- **Scope.** Design lab only (`docs/design-lab/v2`). Production components, routes, data, migrations and security behaviour are untouched; D2 rollout needs owner signoff of the visuals first.
+- **Brand colour is not a status colour.** Hypothesis violet is a darker, dashed/half-filled variant so it is not confused with the primary action colour.
+- **Brand starting colours adjusted for accessibility.** #6D5EF5 with white text is 4.6:1 (marginal), so the filled controls use #5B4AE6 (5.89:1); #8EA3FF is decoration only.
+- **No new dependencies.** Plain JS/CSS, system fonts, no animation library, no remote asset.
+- **Honesty rules carried over.** Counts are derived from records, never scores; hypotheses need an explicit confirmation; documents never claim C1 when only B2 is recorded.
+
+## D2.0 Phase A — Quiet Intelligence (issue #60, 2026-12-10)
+- **Decision.** Replace the saturated lavender-indigo hero and wash with a cool neutral canvas, solid mist hero with dark text and a single dusty indigo accent (#635C9E). Lab only; no production change.
+- **Rationale.** Owner liked the fluid structure but not strong lavender. Hypothesis moved to slate blue so the status colour stays distinct from the brand accent.
+- **Gate.** Phase B (production tokens and shell) needs explicit owner approval of the revised screenshots.
+
+## D2.0 Phase B — token-level production foundation (issue #60, 2026-12-10)
+- **Decision.** Transfer Quiet Intelligence by changing semantic tokens and a few shell/Today rules, aliasing legacy names, rather than rewriting components.
+- **Rationale.** Keeps all routes, behaviour and print output intact and the change reviewable; page-level redesign stays in later D2 slices.
+
+## D2.1 — Explore as panes, not routes (issue #61, 2026-12-10)
+- **Decision.** Keep one page (`공고 연구`) and switch panes with CSS and local state instead of adding routes or hash history. The add form, search results and selected job live in one component so unsaved text and server-revision fences are untouched.
+- **Rationale.** No new API, route or persistence; existing tests and the five-destination shell stay valid. The cost is that the back button leaves the page rather than the pane.
+
+## D2.2 — Studios stay mounted; the preview reuses the print renderer (issue #62, 2026-12-10)
+- **Decision.** Switch studios by hiding, not unmounting, and render the A4 preview with the same `CleanDoc` as the print area under a different class inside `.no-print`.
+- **Rationale.** Hidden panes keep unsaved input without new persistence; one renderer prevents a preview that differs from the exported document, and the separate class keeps the `.print-doc` print path and its tests untouched.

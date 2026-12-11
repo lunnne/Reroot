@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { openPage, showJobForm } from '../support/nav';
 
 test('private application tracker persists and removes only its own record', async ({
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: '공고 연구', exact: true }).click();
+  await openPage(page, '공고 연구');
+  await showJobForm(page);
   await page.getByLabel('직무명').fill('Tracker synthetic role');
   await page.getByLabel('원문 링크').fill('https://example.org/tracker-only');
   await page
@@ -19,7 +21,7 @@ test('private application tracker persists and removes only its own record', asy
     page.getByText('이 공고는 지원 관리에 기록되어 있습니다.'),
   ).toBeVisible();
 
-  await page.getByRole('button', { name: '지원 관리', exact: true }).click();
+  await openPage(page, '지원 관리');
   await expect(
     page.getByRole('heading', { name: 'Tracker synthetic role' }),
   ).toBeVisible();
@@ -35,7 +37,7 @@ test('private application tracker persists and removes only its own record', asy
   ).toBeVisible();
 
   await page.reload();
-  await page.getByRole('button', { name: '지원 관리', exact: true }).click();
+  await openPage(page, '지원 관리');
   await expect(
     page.getByText('다음 행동 · Nachfassen per E-Mail'),
   ).toBeVisible();
@@ -57,7 +59,7 @@ test('private application tracker persists and removes only its own record', asy
   await expect(
     page.getByRole('heading', { name: 'Tracker synthetic role' }),
   ).toHaveCount(0);
-  await page.getByRole('button', { name: '공고 연구', exact: true }).click();
+  await openPage(page, '공고 연구');
   await expect(
     page.getByRole('option', { name: /Tracker synthetic role/ }),
   ).toBeAttached();

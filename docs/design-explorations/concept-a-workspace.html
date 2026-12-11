@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REROOT 탐색 A · 구조적 중립 워크스페이스 (합성 예시)</title>
+<!-- SYNTHETIC design exploration. Fictional text only. No real records, no network, no external assets. -->
+<style>
+:root{--canvas:#f6f6f3;--surface:#fff;--ink:#1a1f1c;--muted:#555d57;--line:#e2e3dc;--line-strong:#c9ccc2;--forest:#244a3c;--forest-soft:#e6efe9;--moss:#7a9a63;--clay:#9c4a32;--clay-soft:#f6e9e3;--focus:#8f4326;
+--sans:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;--display:Georgia,'Noto Serif KR',serif;--r:6px}
+*{box-sizing:border-box}html,body{margin:0}body{font:15px/1.55 var(--sans);color:var(--ink);background:var(--canvas);word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--forest)}:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.synthetic{background:#fff8e1;border-bottom:1px solid #e6d9a8;color:#5b4b12;font-size:12px;padding:4px 12px;text-align:center}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 25px)}
+.rail{background:var(--surface);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:calc(100vh - 25px)}
+.brand{display:flex;align-items:center;gap:8px;font:700 17px var(--sans);letter-spacing:.04em;padding:4px 8px 16px;color:var(--forest)}
+.rail a.nav{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r);color:var(--ink);text-decoration:none;min-height:40px}
+.rail a.nav[aria-current]{background:var(--forest-soft);color:var(--forest);font-weight:650}
+.rail .sub{font-size:13px;color:var(--muted);padding:2px 10px 2px 40px;display:block}
+.rail .grow{flex:1}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+main{padding:28px clamp(16px,3vw,40px) 48px;max-width:1120px;width:100%}
+.eyebrow{font-size:13px;color:var(--muted);margin:0}
+h1{font:650 26px/1.3 var(--sans);margin:2px 0 18px}h2{font:650 15px var(--sans);margin:0 0 10px}
+.cta{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--forest);border-radius:var(--r);padding:18px 20px;display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.cta h2{font-size:18px;margin:0 0 2px}.cta p{margin:0;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:var(--r);background:var(--forest);color:#fff;border:1px solid var(--forest);font:600 15px var(--sans);text-decoration:none}
+.btn.quiet{background:transparent;color:var(--forest);border-color:var(--line-strong)}
+.grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;margin-top:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.row{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0;padding-top:2px}.row b{font-weight:600}.row small{display:block;color:var(--muted)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line-strong);color:var(--muted);white-space:nowrap}
+.tag.ok{background:var(--forest-soft);color:var(--forest);border-color:#b9d1c3}.tag.gap{background:var(--clay-soft);color:var(--clay);border-color:#e5c3b7}.tag.unk{border-style:dashed}.tag.hyp{border-style:dotted;color:#3d4b8a}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--moss);display:inline-block;margin-right:8px}
+.quiet-line{margin:16px 2px 0;font-size:13px;color:var(--muted)}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--forest)}
+.md{display:grid;grid-template-columns:300px minmax(0,1fr) 280px;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);min-height:560px}
+.md>*{padding:16px 18px}.md>*+*{border-left:1px solid var(--line)}
+.item{padding:10px 12px;border-radius:var(--r);margin:0 -12px}.item[aria-current]{background:var(--forest-soft)}.item small{display:block;color:var(--muted)}
+.quote{border-left:3px solid var(--line-strong);margin:8px 0;padding:2px 12px;color:var(--ink)}
+.quote small{display:block;color:var(--muted)}
+.seg{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px}.seg a{padding:8px 14px;border-radius:99px;text-decoration:none;color:var(--ink);border:1px solid var(--line);background:var(--surface);min-height:40px;display:inline-flex;align-items:center}
+.seg a[aria-current]{background:var(--forest);color:#fff;border-color:var(--forest)}
+.studio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.paper{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px 24px;font-size:14px}
+.paper h3{margin:0 0 4px;font-size:17px}details{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}summary{min-height:40px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--forest)}
+.atlas{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+.atlas svg.map{width:100%;height:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.bottom{display:none}
+@media (max-width:959px){
+ .app{display:block}.rail{display:none}
+ .top{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line);height:48px;position:sticky;top:0;z-index:2}
+ .top .brand{padding:0}
+ main{padding:16px 16px 96px}
+ h1{font-size:22px;margin-bottom:14px}
+ .grid,.studio,.atlas{grid-template-columns:1fr}
+ .md{grid-template-columns:1fr}.md>*+*{border-left:0;border-top:1px solid var(--line)}
+ .md .list{display:none}
+ .bottom{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0 0;background:var(--surface);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:3}
+ .bottom a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:6px 0;color:var(--muted);text-decoration:none;min-height:48px;border-radius:var(--r)}
+ .bottom a[aria-current]{color:var(--forest);font-weight:650}
+ .cta{padding:14px 16px}.cta .btn{width:100%;justify-content:center}
+}
+@media (min-width:960px){.top{display:none}}
+</style>
+</head>
+<body>
+<div class="synthetic">합성 예시 · 가상의 공고와 기록입니다. 실제 개인 기록이나 데이터가 아닙니다.</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="today" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></symbol>
+<symbol id="story" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="8" cy="18" r="2"/><path d="M8 6c6 0 6 6 8 6M16 12c-4 0-4 6-6 6"/></symbol>
+<symbol id="explore" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></symbol>
+<symbol id="grow" viewBox="0 0 24 24"><path d="M12 21V9M12 13c0-4-3-6-6-6 0 4 2 6 6 6zM12 11c0-3 2-5 6-5 0 3-2 5-6 5z"/></symbol>
+<symbol id="apply" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M14 4v5h5M8 13h8M8 17h5"/></symbol>
+</defs></svg>
+<div class="top"><span class="brand"><svg class="i"><use href="#story"/></svg>REROOT</span></div>
+<div class="app">
+<nav class="rail" aria-label="주요 메뉴" id="rail"></nav>
+<main id="view"></main>
+</div>
+<nav class="bottom" aria-label="주요 메뉴" id="bottom"></nav>
+<script>
+const nav=[['today','오늘','today'],['story','나의 경험','story'],['explore','탐색','explore'],['grow','성장','grow'],['apply','지원','apply']];
+const q=new URLSearchParams(location.search);const view=q.get('view')||'today';
+const cur=({today:'today',explore:'explore',studio:'apply',atlas:'explore'})[view]||'today';
+const ic=n=>`<svg class="i"><use href="#${n}"/></svg>`;
+const href=k=>({today:'?view=today',explore:'?view=explore',apply:'?view=studio',story:'?view=today',grow:'?view=today'})[k];
+const subs={explore:['공고 연구','연결','커리어 지도'],apply:['지원 관리','서류 작성']};
+document.getElementById('rail').innerHTML=`<span class="brand">${ic('story')}REROOT</span>`+nav.map(([k,l,i])=>`<a class="nav" href="${href(k)}" ${k===cur?'aria-current="page"':''}>${ic(i)}${l}</a>`+(k===cur&&subs[k]?subs[k].map(s=>`<span class="sub">${s}</span>`).join(''):'')).join('')+`<span class="grow"></span><a class="nav" href="#">내 데이터</a>`;
+document.getElementById('bottom').innerHTML=nav.map(([k,l,i])=>`<a href="${href(k)}" ${k===cur?'aria-current="page"':''}>${ic(i)}${l}</a>`).join('');
+
+const V={};
+V.today=`<p class="eyebrow">12월 10일 목요일 · 베를린</p><h1>오늘</h1>
+<section class="cta" aria-labelledby="n"><div><h2 id="n">근거가 확인된 공고 검토하기</h2><p><span lang="de">Projektkoordinator Digitalisierung (m/w/d)</span> · 채용 상태는 원문에서 직접 확인해야 합니다.</p></div><a class="btn" href="?view=explore">검토 열기</a></section>
+<div class="grid"><section class="panel" aria-labelledby="a1"><h2 id="a1">저장한 공고와 기한</h2>
+<div class="row"><div><b lang="de">Projektkoordinator Digitalisierung (m/w/d)</b><small>Beispiel Gesundheit GmbH · 요건 4개 중 3개 확인</small></div><span class="tag ok">근거 확인</span></div>
+<div class="row"><div><b lang="de">Customer Success Manager DACH</b><small>Beispiel Software AG · 요건 1개 확인 필요</small></div><span class="tag unk">확인 필요</span></div>
+<div class="row"><div><b>지원 · Beispiel Logistik GmbH</b><small>다음 행동: 포트폴리오 PDF 확인</small></div><span class="tag gap">기한 12/12</span></div></section>
+<section class="panel" aria-labelledby="a2"><h2 id="a2">성장 과제</h2>
+<div class="row"><div><b>SQL 기초 · 수락한 과제</b><small>공고 2건에서 요구 · 내 기록: 없음</small></div></div>
+<div class="row"><div><b>독일어 B2 준비</b><small>학습 과제 1/3 완료</small><div class="bar" role="img" aria-label="3개 중 1개 완료"><i style="width:33%"></i></div></div></div></section></div>
+<p class="quiet-line"><span class="dot"></span>브리핑 · 12/09 08:00 생성, 이후 기록이 바뀌었습니다. <a href="#">브리핑 열기</a></p>`;
+V.explore=`<p class="eyebrow">탐색 · 공고 연구</p><h1>공고 연구</h1>
+<div class="md"><div class="list" aria-label="공고 목록"><h2>저장한 공고 3</h2>
+<div class="item" aria-current="true"><b lang="de">Projektkoordinator Digitalisierung (m/w/d)</b><small>Beispiel Gesundheit GmbH · Berlin</small></div>
+<div class="item"><b lang="de">Customer Success Manager DACH</b><small>Beispiel Software AG · Hybrid</small></div>
+<div class="item"><b lang="de">Operations Analyst (m/w/d)</b><small>Beispiel Logistik GmbH</small></div></div>
+<div><p class="eyebrow">출처: 사용자가 붙여 넣은 원문 · 12/08 저장</p><h2 style="font-size:18px" lang="de">Projektkoordinator Digitalisierung (m/w/d)</h2>
+<h2>요건별 검토</h2>
+<div class="row"><div><span lang="de">Projekterfahrung im Gesundheitswesen erforderlich</span><small>필수 · 원문 인용</small></div><span class="tag ok">확인</span></div>
+<div class="row"><div><span lang="de">Verhandlungssicheres Deutsch (B2)</span><small>필수 · 내 기록에 근거 없음</small></div><span class="tag gap">공백</span></div>
+<div class="row"><div><span lang="de">SQL-Kenntnisse von Vorteil</span><small>우대</small></div><span class="tag unk">모름</span></div>
+<p><a class="btn" href="?view=studio">지원 기록 만들기</a></p></div>
+<aside aria-label="근거 패널"><h2>연결된 내 경험</h2><div class="quote">고객사 프로젝트 일정을 조율하고 주간 보고를 작성했다.<small>확인한 사실 · 경력 노트 11/28</small></div>
+<span class="tag hyp">가설</span> <small>조율 역량 ↔ 프로젝트 관리 요건. 내가 확정하기 전에는 지원 문서에 쓰이지 않습니다.</small>
+<p class="quiet-line">점수는 채용 가능성이 아닙니다.</p></aside></div>`;
+V.studio=`<p class="eyebrow">지원 · 서류 작성</p><h1>서류 작성</h1>
+<div class="seg" role="tablist" aria-label="서류 종류"><a href="#" aria-current="page">이력서</a><a href="#">지원 서신</a><a href="#">프로필</a><a href="#">면접 연습</a><a href="#">후속 메시지</a></div>
+<div class="studio"><section class="panel"><h2>편집</h2><p class="eyebrow">줄마다 출처를 보고 수정합니다. 확정하지 않은 항목은 포함되지 않습니다.</p>
+<div class="row"><div>고객사 프로젝트 일정을 조율하고 주간 보고를 작성했다.<small>확인한 사실</small></div><a href="#" class="tag ok">포함</a></div>
+<div class="row"><div>[직접 작성] 데이터 분석 경험을 한 문장으로<small>자리표시자 · 비어 있음</small></div><span class="tag unk">비어 있음</span></div>
+<p><a class="btn" href="#">미리보기 확정</a> <a class="btn quiet" href="#">인쇄용 보기</a></p></section>
+<section class="paper" aria-label="미리보기"><h3>Mina Beispiel</h3><p>Projektkoordination · Berlin</p><h4>경력</h4><p>고객사 프로젝트 일정을 조율하고 주간 보고를 작성했다.</p>
+<details><summary>출처 보기</summary><p>경력 노트 11/28 · 확인한 사실. 원문 인용 1건.</p></details></section></div>
+<p class="quiet-line">이 앱은 지원서를 대신 제출하지 않습니다.</p>`;
+const path=`<svg class="map" viewBox="0 0 700 380" role="img" aria-labelledby="at"><title id="at">경험에서 요건과 직무로 이어지는 합성 경로. 아래 목록과 같은 내용입니다.</title>
+<g stroke="#9aa89a" stroke-width="1.5" fill="none"><path d="M80 70C170 70 170 110 260 110"/><path d="M80 190C170 190 170 110 260 110"/><path d="M260 110C340 110 340 70 430 70"/><path d="M260 110C340 110 340 190 430 190"/><path d="M430 70C500 70 500 110 560 110"/><path d="M80 300C170 300 250 300 430 300" stroke-dasharray="4 5"/></g>
+<g font-size="12" fill="#1a1f1c"><circle cx="80" cy="70" r="7" fill="#244a3c"/><text x="40" y="52">경험: 일정 조율</text>
+<circle cx="80" cy="190" r="7" fill="#244a3c"/><text x="40" y="172">경험: 주간 보고</text>
+<circle cx="260" cy="110" r="7" fill="#7a9a63"/><text x="215" y="140">역량: 프로젝트 관리</text>
+<circle cx="430" cy="70" r="7" fill="#fff" stroke="#244a3c" stroke-width="2"/><text x="385" y="52">요건: 프로젝트 경험</text>
+<circle cx="430" cy="190" r="7" fill="#fff" stroke="#9c4a32" stroke-width="2" stroke-dasharray="3 2"/><text x="385" y="172">요건: 독일어 B2 (공백)</text>
+<circle cx="560" cy="110" r="7" fill="#fff" stroke="#7a9a63" stroke-width="2"/><text x="505" y="92">직무: 프로젝트 코디네이터</text>
+<circle cx="80" cy="300" r="7" fill="#fff" stroke="#8a8f88" stroke-width="2" stroke-dasharray="2 2"/><text x="40" y="282">경험 없음</text><circle cx="430" cy="300" r="7" fill="#fff" stroke="#8a8f88" stroke-width="2" stroke-dasharray="2 2"/><text x="385" y="282">요건: SQL (모름)</text></g></svg>`;
+V.atlas=`<p class="eyebrow">탐색 · 커리어 지도 · 합성 개념</p><h1>커리어 지도</h1><div class="atlas">${path}<section class="panel"><h2>텍스트로 보기</h2>
+<div class="row"><div>일정 조율, 주간 보고 → 프로젝트 관리 → 프로젝트 경험 요건 → 프로젝트 코디네이터<small>확인한 사실에서 이어진 경로</small></div><span class="tag ok">확인</span></div>
+<div class="row"><div>독일어 B2 요건<small>연결된 경험 없음</small></div><span class="tag gap">공백</span></div>
+<div class="row"><div>SQL 요건<small>기록 없음</small></div><span class="tag unk">모름</span></div>
+<p class="quiet-line">합성 개념 화면입니다. 실제 기록으로는 아직 활성화되지 않습니다.</p></section></div>`;
+document.getElementById('view').innerHTML=V[view]||V.today;
+</script>
+</body></html>

@@ -406,3 +406,75 @@ Verification (local, synthetic, Linux): see [the test report](docs/TEST_REPORT.m
 Limitations: `forwardView` in `connections.ts` still lists duplicate vacancies per family without deduplication (not changed; the Atlas uses `sampleEntries`); the map shows one selected path, not the whole graph; no layout engine; rule hypotheses are not evidence until the owner reviews them; Windows and Ubuntu CI are read on the PR.
 
 Next: S8 readiness audit (no live call under this issue); S9 private release later. S4 durable plan and semantic document generation remain pending.
+
+## D1 — Product-wide Design & UX Sprint (branch `feature/design-ux-sprint`, issue #57)
+
+Started from main after PR #56 (Career Atlas) was merged by the owner's instruction and main was pulled. No migration, schema, endpoint, dependency, remote resource, live or paid call, real data or deployment. **Owner visual signoff is a separate gate and is not given.**
+
+Delivered:
+1. Reproducible current-state capture (`tests/capture/design-audit.spec.ts`, `npm run capture:design`, `DESIGN_PHASE=before|after`): synthetic fixtures, 11 pages, empty and populated, 1440/1024/390/375 px, unreachable-workspace error; screenshots in `docs/design-audit/before` and `after` (non-Daily pages keep 1440 and 375).
+2. `docs/DESIGN_UX_AUDIT.md`: coverage and what was not measured, 10 prioritized findings with screenshot references, design direction, journeys, prototype description, accessibility results, unresolved owner decisions, review checklist, D2 checklist and revised sequence.
+3. Bounded prototype: journey-stage navigation (시작/탐색/지원/관리) with all pages and names unchanged, smaller wordmark, reserved status line, Daily "다음 한 걸음" (one computed next step from the owner's records) and a first-use list from real counts.
+4. `tests/journey/y-design-shell.spec.ts` (4).
+
+Limitations: only Daily, 공고 연구 and 서류 작성 were reviewed in detail; other pages were captured and overflow-checked only. Desktop navigation uses two rows. The 375 px navigation is taller than before. Fonts remain system fonts. Screen reader, 200% zoom, high-contrast and real-device checks were not done. Real-data Atlas visual layer remains disabled.
+
+Next: owner visual review of `docs/design-audit/after`, then D2 roll-out, then S8 (live validation, separate approval) and S9.
+
+## D1 revision — senior design review of PR #58 (branch `feature/design-ux-sprint`, 2026-12-10)
+
+The review rejected the first prototype (uniform beige, heavy rules, ~440 px mobile navigation, long safety paragraphs, every studio exposed). This revision replaces the visual direction; owner visual signoff is still open and nothing is merged or deployed. No migration, schema, endpoint, dependency, remote resource, live or paid call or real data.
+
+Delivered: (1) two synthetic explorations, A structured workspace and B editorial discovery, each with Today, Explore job detail with evidence panel, Application Studio and an Atlas path concept at 1440×900 and 375×812, plus trade-offs, a recommendation (A) and three owner decisions in `docs/design-explorations/`; (2) the recommended shell and Today in the real app: five destinations (오늘, 나의 경험, 탐색, 성장, 지원) with a rail on desktop and a bottom bar with sub-menu on mobile, semantic tokens, local SVG icons, rebuilt Today (one CTA, real records only, progress only from records, secondary briefing status), clearer first-use and error states; every page, action and state kept; (3) DESIGN_SPEC sections 8–9 (tokens, states, recipes, responsive and copy rules, route matrix) and DESIGN_UX_AUDIT section 11; (4) real-app screenshots in `docs/design-revision/` from `tests/capture/design-revision.spec.ts`.
+
+Verified locally (Linux, synthetic): typecheck, lint, 783 unit tests passed, build, foundation e2e 7 passed, journal e2e 48 passed (contrast audit lowest rendered text ratio 6.28:1; journeys now navigate through `tests/support/nav.ts` because the mobile layout needs two taps). Not verified: GitHub Actions on this push, screen reader, Windows high contrast, real 200 % zoom and real devices, dialog focus (no dialogs added).
+
+Limitations: other pages inherit the new tokens but keep long single-column forms; 서류 작성 still stacks five studios; Connections still sit on the 성장 탐색 page; the Atlas visual layer remains off for real data. Next: owner visual decision on the three open questions in `docs/design-explorations/README.md`, then bounded D2 changes.
+
+## D1 revision 2 — PM review of PR #58 (2026-12-10)
+
+Fixed the five CI failures (one print regression: heading font and an "fi" ligature split "Profil" in the ATS PDF; four cascades from a left-over master header, HEADER_EXISTS 409), reproduced locally first, no test weakened; added `afterEach` isolation to the two specs. Tightened Today (hero + record-based dot path, quiet empty areas, single limits line, briefing status as a footer, underlined mobile sub-menu), re-rendered `docs/design-revision/`, and added `docs/design-explorations/SCREENSHOT_INDEX.md`. Details: [TEST_REPORT.md](docs/TEST_REPORT.md), [DESIGN_UX_AUDIT.md](docs/DESIGN_UX_AUDIT.md) section 12.
+
+Verified locally: typecheck, eslint, 783 unit tests, build, foundation 7, journal 48. Not verified: GitHub Actions on the new head, Windows, screen reader, real devices. Nothing merged or deployed; owner visual signoff still pending. Next: owner decisions in `docs/design-explorations/README.md`, then D2.
+
+## D1 design reset — design lab (PR #58, 2026-12-10)
+
+The owner rejected 87bc8cd's visual direction (CI repairs kept). Added a standalone synthetic design lab, `docs/design-lab/`: three art directions on one shared dataset, interactive in-browser mocks, 1440×900 and 390×844 renders, rationale and tokens. Production UI, tests and data are untouched. See [the visual index](docs/design-lab/SCREENSHOT_INDEX.md) and DESIGN_UX_AUDIT section 13. Next: owner picks a direction, then bounded D2 slices. Not done: typeface evidence, accessibility checks with assistive technology, real-device checks.
+
+Design lab follow-up (PR #58): fixed Atlas label/edge overlap and the tall mobile lab bar, and added a Career studio Application view (document editor with provenance, live German A4 preview, unsupported-claim warning). Synthetic only; no production files, migrations or live calls changed. Re-rendered with `scripts/capture-design-lab.mjs` (28 shots, no overflow, no console errors). Not verified: screen reader, real devices, CI on this head. Next: owner picks a direction.
+
+Canvas refinement (design lab only, PR #58): calmer palette tokens, motion tokens (press 120ms, hover 240ms, entrance 520ms), button/row/nav/graph micro-interactions, sticky header, scroll and focus kept on in-page state changes, tablet layout fix. Production app untouched. Verified: no overflow at 390/820/1024/1440, no console errors, click/keyboard flow checked in Chromium. Not verified: real devices, screen reader, CI on this head. Next: owner feedback, then port Canvas to the app in bounded slices.
+
+## D1.2 — lavender-indigo identity reset (issue #59, PR #58, owner signoff pending)
+
+The journal look is retired for the new direction. `docs/design-lab/v2/` is a synthetic, static, dependency-free prototype of one unified system and three screens: Today (one insight, one next action, an Evidence → Skill → Requirement path, small actions with real progress), Career Atlas (selectable nodes, focused paths, status filters, zoom/fit/pan, keyboard arrows, text list alternative, context drawer/sheet with source, why and limitation, explicit confirmation of hypotheses) and Application Studio (one document at a time, evidence-gated items, confirmed-evidence sentence suggestions with explicit confirmation, live German A4 preview, posting/evidence drawer, mobile edit/preview tabs). Open `docs/design-lab/v2/index.html` directly (`?data=empty` for empty states). Screens: [index](docs/design-lab/v2/SCREENSHOT_INDEX.md). Decision: [DECISIONS.md](DECISIONS.md); tokens: [DESIGN_SPEC §10](docs/DESIGN_SPEC.md). Production UI, routes, data and security are unchanged; no migration, no remote resource, no deploy.
+
+Verified locally (Linux, pre-installed Chromium via a temporary uncommitted config): `npm run typecheck` clean, `npm run lint` clean, `npx vitest run` 783 passed 2 skipped, `npm run build` ok, `npm run db:migrate:local` ok, Playwright foundation 7 + new `tests/e2e/design-lab-v2.spec.ts` 29 = 36 passed, journal 48 passed. Not verified: Windows, GitHub Actions on this commit (read on the PR), screen readers, real devices, 200% zoom, motion video (no encoder here; time-stamped frames instead). Next: owner visual signoff, then D2 production rollout in bounded slices.
+
+## D2.0 Phase A — Quiet Intelligence refinement (issue #60, PR #58, owner signoff pending)
+
+Lab only (`docs/design-lab/v2`, one test file, docs). Removed the saturated purple gradient hero, ambient wash and gradient logo; cool neutral canvas with dusty indigo #635C9E for primary action/selection/focus; hypothesis moved to slate blue; Today mobile hero shortened (436px, next action above the tab bar, safety note kept); Atlas and Studio neutralised. Before/after screenshots in `docs/design-lab/v2/SCREENSHOT_INDEX.md`. Details and contrast numbers: `docs/DESIGN_UX_AUDIT.md` §11.
+
+Verified locally (Linux, pre-installed Chromium via a temporary uncommitted config): `npm run typecheck` clean, `npx eslint` on changed files clean, `npx vitest run` 783 passed 2 skipped, `npm run build` ok, `design-lab-v2.spec.ts` 30 passed. Not run locally: full `npm run test:e2e`, Windows/Ubuntu CI on the new head, screen reader, real devices. No migration, remote resource, live call, deployment or merge.
+
+Next: owner reviews the revised screenshots; only after explicit approval start Phase B (production tokens, shared components, shell/Today; no real-data Atlas).
+
+## D2.0 Phase B — production foundation (issue #60, PR #58)
+
+Owner said "2단계 시행" after Phase A. Production tokens (`src/web/styles.css`) moved to Quiet Intelligence, legacy forest/moss names aliased to the accent, sans display type, mist next-step panel on Today; shell structure, 11 routes in five destinations, status lines, privacy notes, print output and data contracts unchanged. One test expectation updated for the new accent token (`tests/journey/contrast.spec.ts`); `tests/capture/design-audit.spec.ts` gained a `phase-b` output folder. Screenshots: `docs/design-audit/phase-b/`. Details: `docs/DESIGN_UX_AUDIT.md` §12.
+
+Verified locally (Linux): typecheck, eslint, build, foundation e2e 37 passed, journey e2e 48 passed. Not verified: CI on the new head, screen reader, real devices. No migration, remote resource, live call, deployment or merge.
+
+Next: owner visual review of the real app screenshots; then D2 slices (Explore and Atlas needs separate real-data authorization, Application Studio, My Story/Growth/Apply, final accessibility).
+
+## D2.1 — Explore workspace and Career Atlas (issue #61, PR #58)
+
+공고 연구 is now a list, add/search and detail workspace (one pane at a time below 960 px) with unsaved-edit confirmation, grouped requirements, a single next action and selection that survives navigation; 커리어 지도 got path rows, a nonmodal detail panel with Escape/back focus return, one filter disclosure and a reset button. No migration, API, schema, dependency, provider change, live call or real-data graph. Existing tests kept (three journey specs now open the add pane first via `showJobForm`; one contrast assertion was updated earlier for the new accent). New: `y-explore-workspace.spec.ts` (3), an Atlas test in `y-career-atlas.spec.ts`, capture `tests/capture/explore-d2.spec.ts`. Screenshots: `docs/design-audit/d2-1-explore/`. Details: `docs/DESIGN_UX_AUDIT.md` §13, results in `docs/TEST_REPORT.md`.
+
+Next: owner review of the actual-app screenshots; D2.2 Application Studio; S8/S9 unchanged and separately approved.
+
+## D2.2 — Application Studio (issue #62, PR #58)
+
+서류 작성 is a one-studio-at-a-time workspace (picker, all studios stay mounted). The CV and cover-letter studio has a live A4 preview that renders the same component as the printable document, an explicit draft/saved/reviewed/stale status chip, unsaved-change confirmation when type, language, target or version changes, a context view, and a collapsible master record. No schema, endpoint, dependency, AI or live-request change; the ATS print path (`.print-doc`, Arial, no ligatures, pdf.js assertions) is untouched. Tests: new `y-application-studio.spec.ts` (4), existing studio specs now select their studio first via `showStudio`, one CV spec opens the master disclosure and the context view. Capture `tests/capture/studio-d2.spec.ts`, screenshots `docs/design-audit/d2-2-studio/`. Details: `docs/DESIGN_UX_AUDIT.md` §14, results in `docs/TEST_REPORT.md`.
+
+Next: owner review of the actual-app screenshots; D2.3 My Story and Identity UX; S8/S9 unchanged and separately approved.

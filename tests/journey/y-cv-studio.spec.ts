@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 // pdf.js reads the Chromium-generated PDF back: this checks text, order and layout of the real
 // print output, not a screenshot.
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { openPage } from '../support/nav';
 
 // SYNTHETIC fictional data only (example.org). No provider call, no live model, no external PDF service.
 async function send(page: Page, command: unknown) {
@@ -26,12 +27,30 @@ interface Snapshot {
 const snapshot = (page: Page) => page.evaluate(async (): Promise<Snapshot> => (await fetch('/api/journal', { cache: 'no-store' })).json());
 const open = async (page: Page) => {
   await page.reload();
-  await page.getByRole('button', { name: '서류 작성', exact: true }).click();
+  await openPage(page, '서류 작성');
   return page.getByRole('region', { name: '서류 작성' });
 };
+// The master record is a disclosure and the document has edit / preview / context views (one at a time on small screens).
+const openMaster = async (region: ReturnType<Page['getByRole']>) => {
+  const fold = region.locator('details.master-fold');
+  if (!(await fold.evaluate((el: HTMLDetailsElement) => el.open))) await fold.locator(':scope > summary').click();
+};
+const view = (region: ReturnType<Page['getByRole']>, name: '편집' | 'A4 미리보기' | '근거와 한계') =>
+  region.getByRole('group', { name: '문서 보기' }).getByRole('button', { name, exact: true }).click();
 const F1 = 'Trained new kitchen staff on hygiene routines.';
 const F2 = 'Built Excel sheets for weekly staff rotas.';
 const F3 = '고객 응대를 담당했다.';
+
+// The journal specs share one database. A failed test must not leave its synthetic records behind:
+// a left-over header made later specs fail with HEADER_EXISTS (409) and hide the first real failure.
+test.afterEach(async ({ page }) => {
+  if (page.isClosed()) return;
+  await page.goto('/');
+  const snap = await snapshot(page);
+  for (const a of snap.applications) await send(page, { action: 'application_remove', id: a.id, confirm: true });
+  for (const f of snap.facts.filter((x) => [F1, F2, F3].includes(x.text))) await send(page, { action: 'remove', id: f.id });
+  for (const e of (await snapshot(page)).masterEntries) await send(page, { action: 'master_entry_delete', id: e.id });
+});
 
 test('cv studio: master record, tailored German CV, review, versions, clean ATS print output', async ({ page }) => {
   const hosts = new Set<string>();
@@ -55,6 +74,7 @@ test('cv studio: master record, tailored German CV, review, versions, clean ATS 
   await expect(region).toContainText('번역하거나 다듬지 않으므로');
 
   // Master record entry through the keyboard-reachable form. A missing end date stays a placeholder.
+  await openMaster(region);
   await region.getByLabel('직함(공고·증명서의 표기 그대로)').fill('Servicekraft');
   await region.getByLabel('회사·기관').fill('Café Fiktiv');
   await region.getByLabel('시작(YYYY 또는 YYYY-MM, 모르면 비움)').fill('2019-03');
@@ -76,10 +96,12 @@ test('cv studio: master record, tailored German CV, review, versions, clean ATS 
   await expect(editor).toContainText('[Ende fehlt]'); // no end date was entered: a visible placeholder, not a guess
   await expect(editor).toContainText(F2);
   await expect(editor).not.toContainText(F1); // no tie to this role: dropped from the tailored version
+  await view(region, '근거와 한계');
   const why = region.getByRole('region', { name: '근거와 한계' });
   await expect(why).toContainText('Excel Kenntnisse'); // the exact stored requirement is the stated reason
   await expect(why).toContainText('아직 모름');
   await expect(why).toContainText('충족했다고 주장하지 않습니다');
+  await view(region, '편집');
   await expect(editor).toContainText('공고 요건과 겹침');
 
   // An owner edit starts unverified and blocks "reviewed"; an invented number blocks it even when verified.
@@ -89,7 +111,9 @@ test('cv studio: master record, tailored German CV, review, versions, clean ATS 
   await expect(reviewedBtn).toBeDisabled();
   await editor.getByLabel('내가 이 문장을 확인했습니다').check();
   await expect(reviewedBtn).toBeDisabled();
+  await view(region, '근거와 한계');
   await expect(why).toContainText('근거에 없는 숫자·직함·자격이 있는 문장 1개');
+  await view(region, '편집');
   await sheetLine.fill(`${F2} Kept the rota current.`);
   await editor.getByLabel('내가 이 문장을 확인했습니다').check();
   await expect(reviewedBtn).toBeEnabled();
@@ -209,7 +233,7 @@ test('cv studio: cover letter from stored records, keyboard build, visible place
 test('cv studio: small screen has no horizontal overflow', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: '서류 작성', exact: true }).click();
+  await openPage(page, '서류 작성');
   await expect(page.getByRole('region', { name: '서류 작성' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });

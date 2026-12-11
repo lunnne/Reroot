@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage } from '../support/nav';
 
 // SYNTHETIC data only. A fictional restaurant trainer; no real owner detail and no live model.
 async function command(page: Page, cmd: unknown) {
@@ -29,7 +30,7 @@ test('adaptive question, original quote, then confirm, correct or reject', async
     },
   });
   await page.reload();
-  await page.getByRole('button', { name: '인터뷰', exact: true }).click();
+  await openPage(page, '인터뷰');
 
   // The question is planned from a recorded experience (it quotes it) and says why it is asked. The shared workspace may hold earlier synthetic facts, so only the shape is asserted.
   await expect(page.getByRole('heading', { level: 2 }).first()).toContainText(/“.+”/u);
@@ -94,7 +95,7 @@ test('keyboard reaches the confirm controls in order', async ({ page }) => {
     fact: { kind: 'project', mode: 'fact', text: 'Synthetic scripts project.', quote: '', source: 'manual' },
   });
   await page.reload();
-  await page.getByRole('button', { name: '인터뷰', exact: true }).click();
+  await openPage(page, '인터뷰');
   await page.getByLabel('내 답변').fill('매주 하던 정리를 스크립트로 자동화했습니다.');
   await page.getByRole('button', { name: '답변 기록' }).click();
   const area = page.getByLabel('내 말로 확인 또는 정정').first();

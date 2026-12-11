@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectPage, openPage } from '../support/nav';
 
 // SYNTHETIC fictional data only (example.org). The Atlas is a read-only computed view: no provider,
 // no model, no write. The visual prototype is shown only with the explicit synthetic query flag.
@@ -41,7 +42,7 @@ async function cleanup(page: Page) {
 }
 const open = async (page: Page) => {
   await page.reload();
-  await page.getByRole('button', { name: '커리어 지도', exact: true }).click();
+  await openPage(page, '커리어 지도');
   return page.getByRole('region', { name: '커리어 지도' });
 };
 
@@ -93,7 +94,7 @@ test('atlas: text-first exploration keeps gap and unknown apart, is keyboard ope
   // Navigation only opens an existing section.
   await unknown.getByRole('button', { name: new RegExp(SQLQ) }).click();
   await region.getByRole('button', { name: '공고 연구에서 이 공고 열기' }).click();
-  await expect(page.getByRole('button', { name: '공고 연구', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expectPage(page, '공고 연구');
   expect((await snapshot(page)).revision).toBe(before);
   expect(writes).toEqual([]);
   expect([...hosts].every((h) => h.startsWith('127.0.0.1') || h.startsWith('localhost'))).toBe(true);
@@ -140,5 +141,48 @@ test('atlas: small screen text view has no horizontal overflow', async ({ page }
   const region = await open(page);
   await expect(region.getByRole('region', { name: '아직 모르는 요건' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await cleanup(page);
+});
+
+test('atlas: path rows, nonmodal detail, Escape returns to the opened row, filters reset, no real-data graph', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await setup(page, 4);
+  const region = await open(page);
+  const unknown = region.getByRole('region', { name: '아직 모르는 요건' });
+  const detail = region.getByRole('region', { name: '선택한 항목' });
+  // Secondary filters stay behind one disclosure; search and the hypothesis switch are always visible.
+  await expect(region.getByRole('searchbox', { name: /^검색/ })).toBeVisible();
+  await expect(region.getByLabel(/규칙 가설도 보기/)).toBeVisible();
+  const more = region.getByText('세부 필터', { exact: false });
+  await expect(more).toBeVisible();
+  // Text legend names every connection state in words, not by colour alone.
+  await expect(region.getByRole('list', { name: '연결 상태 안내' })).toContainText('내가 확인한 연결');
+
+  // Opening an item puts the focus in the detail panel; Escape returns to that exact row.
+  const row = unknown.getByRole('button', { name: new RegExp(SQLQ) }).first(); // earlier specs leave their own synthetic jobs behind
+  await row.click();
+  await expect(detail).toBeFocused();
+  await expect(detail).toContainText('모름은 차이가 아니며');
+  await page.keyboard.press('Escape');
+  await expect(row).toBeFocused();
+  await expect(row).toHaveAttribute('aria-pressed', 'true'); // the selection itself persists
+
+  // A narrowed list explains itself and one button restores everything.
+  await region.getByRole('searchbox', { name: /^검색/ }).fill('zzz no match');
+  await expect(region).toContainText('조건에 맞는 항목이 없습니다');
+  await region.getByRole('button', { name: '필터 초기화' }).click();
+  await expect(region.getByRole('searchbox', { name: /^검색/ })).toHaveValue('');
+  await expect(row).toBeVisible();
+
+  // Small screen: the same detail follows the list, with a back button to the opened row.
+  await page.setViewportSize({ width: 375, height: 800 });
+  await row.click();
+  await expect(detail).toBeFocused();
+  await detail.getByRole('button', { name: '← 목록으로' }).click();
+  await expect(row).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  // Still no visual layer for real data.
+  await expect(region.getByRole('region', { name: '시각 지도 프로토타입' })).toHaveCount(0);
+  await expect(region).toContainText('시각 지도는 실제 데이터에는 아직 켜지 않았습니다');
   await cleanup(page);
 });
